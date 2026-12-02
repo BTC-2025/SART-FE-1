@@ -3,15 +3,15 @@ import { useSartStore } from '../../store/useSartStore';
 
 export default function SupportTab() {
   const { activeTab } = useSartStore();
-  
+
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
 
   if (activeTab !== 'support') return null;
 
   return (
-    <section className="tab-screen active" style={{ padding: '32px', maxWidth: '1000px', margin: '0 auto' }}>
-      
+    <section className="tab-screen active" style={{ maxWidth: '1000px', margin: '0 auto' }}>
+
       {/* Header Section */}
       <div style={{ marginBottom: '40px' }}>
         <h1 style={{ fontSize: '32px', fontWeight: 900, color: '#090d16', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '8px' }}>
@@ -24,7 +24,7 @@ export default function SupportTab() {
 
       {/* Info Cards Row */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginBottom: '40px' }}>
-        
+
         {/* Email Support Card */}
         <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '24px', display: 'flex', alignItems: 'flex-start', gap: '16px', boxShadow: '0 4px 10px rgba(0,0,0,0.02)' }}>
           <div style={{ background: '#eff6ff', color: '#3b82f6', width: '48px', height: '48px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', flexShrink: 0 }}>
@@ -68,13 +68,13 @@ export default function SupportTab() {
         <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#090d16', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
           <i className="fa-regular fa-comment-dots" style={{ color: '#f59e0b' }}></i> CREATE SUPPORT TICKET
         </h3>
-        
+
         <div style={{ height: '1px', background: '#e2e8f0', margin: '0 -32px 24px -32px' }}></div>
 
         <div style={{ marginBottom: '24px' }}>
           <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#4b5563', marginBottom: '8px', textTransform: 'uppercase' }}>Subject</label>
-          <input 
-            type="text" 
+          <input
+            type="text"
             placeholder="e.g. Services page loading delays or staff role updates"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
@@ -84,7 +84,7 @@ export default function SupportTab() {
 
         <div style={{ marginBottom: '32px' }}>
           <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#4b5563', marginBottom: '8px', textTransform: 'uppercase' }}>Message / Issue Details</label>
-          <textarea 
+          <textarea
             placeholder="Please describe your query or problem in detail..."
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -93,7 +93,7 @@ export default function SupportTab() {
           ></textarea>
         </div>
 
-        <button 
+        <button
           onClick={() => {
             if (!subject || !message) {
               alert('Please fill in both Subject and Message before submitting.');

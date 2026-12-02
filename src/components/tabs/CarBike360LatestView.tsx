@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { VEHICLE_SHOWCASE_DATA, VehicleShowcaseItem } from './storeData';
 import { Carbike360ChetakSidebarAd, Carbike360ChetakLeaderboardAd } from './CarBike360Views';
+import { getCarBrandLogoUrl } from './store/carBrandLogos';
 
 export interface LatestViewProps {
   userLocationCity: string;
@@ -52,7 +53,13 @@ export function Carbike360LatestView({
     { name: 'Kia', icon: 'fa-star' },
     { name: 'BMW', icon: 'fa-fan' },
     { name: 'Mercedes-Benz', icon: 'fa-certificate' },
-    { name: 'Audi', icon: 'fa-circle-notch' }
+    { name: 'Audi', icon: 'fa-circle-notch' },
+    { name: 'Porsche', icon: 'fa-shield-halved' },
+    { name: 'Jeep', icon: 'fa-compass' },
+    { name: 'BYD', icon: 'fa-bolt' },
+    { name: 'Tesla', icon: 'fa-bolt' },
+    { name: 'Volvo', icon: 'fa-circle-dot' },
+    { name: 'Land Rover', icon: 'fa-mountain' }
   ];
 
   const displayedBrands = showMoreBrands ? [...INITIAL_BRANDS, ...EXTRA_BRANDS] : INITIAL_BRANDS;
@@ -181,19 +188,33 @@ export function Carbike360LatestView({
           <div className="cb360-sidebar-brands-card">
             <h4>Explore Latest Cars Brands</h4>
             <div className="cb360-brands-3x3-grid">
-              {displayedBrands.map(b => (
-                <div
-                  key={b.name}
-                  className="cb360-brand-tile"
-                  onClick={() => onSelectBrand(b.name)}
-                  title={`View all ${b.name} cars`}
-                >
-                  <div className="brand-tile-icon">
-                    <i className={`fa-solid ${b.icon}`}></i>
+              {displayedBrands.map(b => {
+                const logoUrl = getCarBrandLogoUrl(b.name);
+                return (
+                  <div
+                    key={b.name}
+                    className="cb360-brand-tile"
+                    onClick={() => onSelectBrand(b.name)}
+                    title={`View all ${b.name} cars`}
+                  >
+                    <div className="brand-tile-icon">
+                      {logoUrl ? (
+                        <img
+                          src={logoUrl}
+                          alt={`${b.name} logo`}
+                          style={{ width: '40px', height: '28px', objectFit: 'contain' }}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <i className={`fa-solid ${b.icon}`}></i>
+                      )}
+                    </div>
+                    <span className="brand-tile-name">{b.name}</span>
                   </div>
-                  <span className="brand-tile-name">{b.name}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
             <button
               type="button"

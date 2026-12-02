@@ -1,7 +1,9 @@
 export interface UsedCarItem {
   id: string;
+  vehicleCategory?: string;
   name: string;
   brand: string;
+  brandLogo?: string;
   model: string;
   year: number;
   variant: string;
@@ -22,6 +24,7 @@ export interface UsedCarItem {
   saveAmount?: string; // 'Save ₹15k'
   discountNumber?: number; // 15000
   seats: number;
+  seatType?: string;
   badges: string[]; // ['Certified', 'Warranty', 'RC transfer', '5-Day Money Back']
   location: string;
   images: string[];
@@ -826,7 +829,7 @@ export const INITIAL_USED_CARS_FILTER: UsedCarsFilterState = {
   bodyTypes: [],
   sellerType: 'All Cars',
   premiumSellers: [],
-  rtoStates: ['Tamil nadu'],
+  rtoStates: [],
   seats: [],
   discounts: []
 };

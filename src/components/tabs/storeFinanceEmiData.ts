@@ -425,7 +425,7 @@ export const VEHICLE_EMI_CATALOG: VehicleModelItem[] = [
     name: 'Bajaj RE Compact 4S',
     brand: 'Bajaj Auto (RE)',
     category: 'Auto',
-    image: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80',
+    image: '/images/auto-bajaj-re.jpg',
     rating: 4.8,
     reviewCount: 160,
     priceRange: '₹2.34 - 2.55 Lakh',
@@ -434,8 +434,8 @@ export const VEHICLE_EMI_CATALOG: VehicleModelItem[] = [
       { id: 're-petrol', name: 'Compact 4S Petrol Passenger Auto', fuel: 'Petrol', transmission: '4-Speed Manual Hand Shift', exShowroom: 221000, onRoadPrice: 244000, engine: '236cc DTS-i Petrol', mileage: '28 kmpl' }
     ],
     alternatives: [
-      { name: 'Piaggio Ape DX', price: '₹2.25 - 2.45 Lakh', img: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80', emiBtn: 'Ape EMI' },
-      { name: 'Mahindra Alfa', price: '₹2.30 - 2.50 Lakh', img: 'https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=500&q=80', emiBtn: 'Alfa EMI' }
+      { name: 'Piaggio Ape DX', price: '₹2.25 - 2.45 Lakh', img: '/images/auto-piaggio-ape.jpg', emiBtn: 'Ape EMI' },
+      { name: 'Mahindra Alfa', price: '₹2.30 - 2.50 Lakh', img: '/images/auto-mahindra-alfa.jpg', emiBtn: 'Alfa EMI' }
     ]
   },
   {
@@ -443,7 +443,7 @@ export const VEHICLE_EMI_CATALOG: VehicleModelItem[] = [
     name: 'Piaggio Ape Auto DX',
     brand: 'Piaggio Ape',
     category: 'Auto',
-    image: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80',
+    image: '/images/auto-piaggio-ape.jpg',
     rating: 4.82,
     reviewCount: 135,
     priceRange: '₹2.25 - 2.65 Lakh',
@@ -452,8 +452,8 @@ export const VEHICLE_EMI_CATALOG: VehicleModelItem[] = [
       { id: 'ape-cng', name: 'Ape City Plus CNG Passenger', fuel: 'CNG', transmission: '4-Speed Constant Mesh', exShowroom: 225000, onRoadPrice: 250000, engine: '230cc 3-Valve CNG', mileage: '35 km/kg' }
     ],
     alternatives: [
-      { name: 'Bajaj RE Compact 4S', price: '₹2.34 - 2.55 Lakh', img: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80', emiBtn: 'Bajaj RE EMI' },
-      { name: 'TVS King Deluxe', price: '₹2.18 - 2.40 Lakh', img: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80', emiBtn: 'TVS King EMI' }
+      { name: 'Bajaj RE Compact 4S', price: '₹2.34 - 2.55 Lakh', img: '/images/auto-bajaj-re.jpg', emiBtn: 'Bajaj RE EMI' },
+      { name: 'TVS King Deluxe', price: '₹2.18 - 2.40 Lakh', img: '/images/auto-mahindra-alfa.jpg', emiBtn: 'TVS King EMI' }
     ]
   },
 

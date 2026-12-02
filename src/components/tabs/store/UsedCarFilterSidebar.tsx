@@ -528,7 +528,7 @@ export default function UsedCarFilterSidebar({
         {!collapsed.rto && (
           <div className="filter-block-body">
             <div className="filter-checkbox-grid">
-              {['Tamil nadu', 'Haryana', 'Pondicherry', 'Chandigarh', 'Punjab', 'Delhi'].map(rto => (
+              {['Tamil Nadu', 'Karnataka', 'Maharashtra', 'Telangana', 'Delhi', 'Haryana'].map(rto => (
                 <label key={rto} className="filter-checkbox-item">
                   <input
                     type="checkbox"

@@ -1,6 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import UsedCarValuationResults, {
+  SellChannelType,
+  ValuationDataPayload
+} from './UsedCarValuationResults';
 import './UsedCarValuationView.css';
 
 interface UsedCarValuationViewProps {
@@ -58,13 +62,9 @@ export default function UsedCarValuationView({
   const [ownership, setOwnership] = useState<string>('1st owner');
   const [regNumber, setRegNumber] = useState<string>('DL03-CW-3122');
 
-  const [valuationResult, setValuationResult] = useState<{
-    calculated: boolean;
-    fairMin: number;
-    fairMax: number;
-    instantOffer: number;
-    vehicleName: string;
-  } | null>(null);
+  const [valuationStep, setValuationStep] = useState<'calculator' | 'valuation' | 'choose_sell' | 'channel_page'>('calculator');
+  const [selectedChannel, setSelectedChannel] = useState<SellChannelType>('dealer');
+  const [valuationPayload, setValuationPayload] = useState<ValuationDataPayload | null>(null);
 
   const availableModels = MODELS_BY_BRAND[selectedBrand] || ['All Models'];
 
@@ -76,29 +76,52 @@ export default function UsedCarValuationView({
 
   const handleCalculate = (e: React.FormEvent) => {
     e.preventDefault();
-    const vehName = `${selectedYear} ${selectedBrand} ${selectedModel} ${selectedVariant}`;
 
-    // Compute realistic price bracket
-    const basePrice = selectedBrand === 'BMW' || selectedBrand === 'Mercedes-Benz' || selectedBrand === 'Audi'
-      ? 28.5
-      : selectedBrand === 'Toyota' || selectedBrand === 'Mahindra'
-        ? 14.8
-        : 8.2;
+    // Compute realistic market base price in Lakhs
+    const basePriceLakhs =
+      selectedBrand === 'BMW' || selectedBrand === 'Mercedes-Benz' || selectedBrand === 'Audi'
+        ? 28.5
+        : selectedBrand === 'Toyota' || selectedBrand === 'Mahindra'
+          ? 14.8
+          : selectedBrand === 'Hyundai' && selectedModel === 'Creta'
+            ? 12.1
+            : 8.6;
 
-    const fairMin = parseFloat((basePrice * 0.92).toFixed(2));
-    const fairMax = parseFloat((basePrice * 1.08).toFixed(2));
-    const instantOffer = parseFloat((basePrice * 1.02).toFixed(2));
-
-    setValuationResult({
-      calculated: true,
-      fairMin,
-      fairMax,
-      instantOffer,
-      vehicleName: vehName
+    setValuationPayload({
+      brand: selectedBrand,
+      model: selectedModel,
+      year: selectedYear,
+      variant: selectedVariant,
+      city: cityOrPincode || 'Chennai',
+      kilometers: kilometers || '45,000',
+      ownership: ownership || '1st Owner',
+      regNumber: regNumber || 'DL03-CW-3122',
+      basePriceLakhs
     });
-
-    showToast(`Instant Market Valuation generated for ${selectedBrand} ${selectedModel}!`);
+    setValuationStep('valuation');
+    showToast(`Estimated Market Value ready for ${selectedYear} ${selectedBrand} ${selectedModel}!`);
   };
+
+  if (valuationStep !== 'calculator' && valuationPayload) {
+    return (
+      <div className="used-car-valuation-wrapper animate-fade-in">
+        <UsedCarValuationResults
+          data={valuationPayload}
+          step={valuationStep}
+          selectedChannel={selectedChannel}
+          onBackToCalculator={() => setValuationStep('calculator')}
+          onGoToValuation={() => setValuationStep('valuation')}
+          onGoToChooseSell={() => setValuationStep('choose_sell')}
+          onOpenChannelPage={(ch) => {
+            setSelectedChannel(ch);
+            setValuationStep('channel_page');
+          }}
+          onBackToSellVehicle={onBackToSell}
+          showToast={showToast}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="used-car-valuation-wrapper animate-fade-in">
@@ -304,83 +327,6 @@ export default function UsedCarValuationView({
           </div>
         </div>
       </div>
-
-      {/* INSTANT VALUATION BREAKDOWN MODAL/POPUP (ON CHECK VALUE CLICK) */}
-      {valuationResult && (
-        <div className="val-result-modal-backdrop" onClick={() => setValuationResult(null)}>
-          <div className="val-result-card animate-scale" onClick={(e) => e.stopPropagation()}>
-            <div className="val-result-header">
-              <div className="val-badge-top">
-                <i className="fa-solid fa-shield-halved"></i>
-                <span>Verified Market Valuation</span>
-              </div>
-              <button
-                type="button"
-                className="btn-val-close"
-                onClick={() => setValuationResult(null)}
-              >
-                <i className="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-
-            <h3 className="val-result-veh-name">{valuationResult.vehicleName}</h3>
-            <p className="val-result-meta">
-              📍 {cityOrPincode} • 🛣️ {kilometers} km • 👤 {ownership}
-            </p>
-
-            <div className="val-result-price-box">
-              <span className="price-box-label">Estimated Fair Market Resale Value</span>
-              <div className="price-big-highlight">
-                ₹ {valuationResult.fairMin} Lakh - ₹ {valuationResult.fairMax} Lakh
-              </div>
-              <span className="price-sub-note">
-                Instant SART Verified Buyer Buyout: <strong>₹ {valuationResult.instantOffer} Lakh</strong>
-              </span>
-            </div>
-
-            <div className="val-condition-tier-row">
-              <div className="tier-col">
-                <span className="tier-name">Excellent Condition</span>
-                <span className="tier-amt">₹ {valuationResult.fairMax} L</span>
-              </div>
-              <div className="tier-col active">
-                <span className="tier-name">Good Condition</span>
-                <span className="tier-amt">₹ {valuationResult.instantOffer} L</span>
-              </div>
-              <div className="tier-col">
-                <span className="tier-name">Fair Condition</span>
-                <span className="tier-amt">₹ {valuationResult.fairMin} L</span>
-              </div>
-            </div>
-
-            <div className="val-result-actions">
-              <button
-                type="button"
-                className="btn-val-sell-now"
-                onClick={() => {
-                  showToast('Connecting you with 15+ verified buyers in ' + cityOrPincode);
-                  if (onBackToSell) onBackToSell();
-                }}
-              >
-                <i className="fa-solid fa-handshake"></i>
-                <span>Sell to Verified Buyers</span>
-              </button>
-
-              <button
-                type="button"
-                className="btn-val-book-inspection"
-                onClick={() => {
-                  showToast('Doorstep inspection requested! SART team will call you shortly.');
-                  setValuationResult(null);
-                }}
-              >
-                <i className="fa-solid fa-calendar-check"></i>
-                <span>Book Free Doorstep Inspection</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

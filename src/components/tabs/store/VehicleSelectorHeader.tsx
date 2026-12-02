@@ -6,6 +6,7 @@ import {
   getBrandsForCategory,
   BrandInfo
 } from './vehicleBrandsModelsData';
+import { buildVehicleImageUrl } from './allBrandVehiclesCatalog';
 import './VehicleSelectorHeader.css';
 
 interface VehicleSelectorHeaderProps {
@@ -18,6 +19,7 @@ interface VehicleSelectorHeaderProps {
   showToast: (msg: string) => void;
   onOpenSellVehicle: () => void;
   userCity: string;
+  baseRouteMode?: 'buy_sell' | 'explore_new';
 }
 
 const CATEGORY_TABS: { id: VehicleCategoryType; label: string; icon: string; desc: string }[] = [
@@ -41,7 +43,8 @@ export default function VehicleSelectorHeader({
   onModelChange,
   showToast,
   onOpenSellVehicle,
-  userCity
+  userCity,
+  baseRouteMode = 'buy_sell'
 }: VehicleSelectorHeaderProps) {
   // Category dropdown state
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
@@ -151,6 +154,17 @@ export default function VehicleSelectorHeader({
               <div className="choose-dropdown-list">
                 {CATEGORY_TABS.map(tab => {
                   const isSelected = selectedVehicleType === tab.id;
+                  const categorySlugMap: Record<VehicleCategoryType, string> = {
+                    All: '/store/Buy&Sell',
+                    Car: '/store/Buy&Sell/Cars&SUVs',
+                    Bike: '/store/Buy&Sell/Bikes&Scooters',
+                    Van: '/store/Buy&Sell/CommercialVans',
+                    Bus: '/store/Buy&Sell/Buses',
+                    Truck: '/store/Buy&Sell/Trucks&Lorries',
+                    Tractor: '/store/Buy&Sell/AgriTractors',
+                    Auto: '/store/Buy&Sell/3-Wheelers',
+                    Electric: '/store/Buy&Sell/ElectricEV'
+                  };
                   return (
                     <div
                       key={tab.id}
@@ -160,6 +174,16 @@ export default function VehicleSelectorHeader({
                         onBrandChange('');
                         onModelChange('');
                         setCategoryDropdownOpen(false);
+                        if (typeof window !== 'undefined') {
+                          const targetUrl =
+                            baseRouteMode === 'explore_new'
+                              ? tab.id === 'All'
+                                ? '/store/ExploreNewVehicles'
+                                : `/store/ExploreNewVehicles?type=${encodeURIComponent(tab.id)}`
+                              : categorySlugMap[tab.id] || '/store/Buy&Sell';
+                          window.history.pushState({}, '', targetUrl);
+                          window.dispatchEvent(new PopStateEvent('popstate'));
+                        }
                         showToast(`Selected: ${tab.label}`);
                       }}
                     >
@@ -207,6 +231,10 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item"
                 onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/ExploreNewVehicles');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
                   showToast(`Explore all New ${typeLabel}`);
                   setNewMenuOpen(false);
                 }}
@@ -219,6 +247,10 @@ export default function VehicleSelectorHeader({
                 onMouseEnter={() => setActiveSubMenu('electric')}
                 onClick={() => {
                   onVehicleTypeChange('Electric');
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/AllElectricVehicles');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
                   showToast(`Showing All Electric ${typeLabel}`);
                   setNewMenuOpen(false);
                 }}
@@ -244,6 +276,10 @@ export default function VehicleSelectorHeader({
                         onClick={(e) => {
                           e.stopPropagation();
                           onBrandChange(m.split(' ')[0]);
+                          if (typeof window !== 'undefined') {
+                            window.history.pushState({}, '', '/store/AllElectricVehicles');
+                            window.dispatchEvent(new PopStateEvent('popstate'));
+                          }
                           showToast(`Selected ${m}`);
                           setNewMenuOpen(false);
                         }}
@@ -259,6 +295,14 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item has-flyout"
                 onMouseEnter={() => setActiveSubMenu('popular')}
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/PopularVehicles');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
+                  showToast(`Showing Popular ${typeLabel}`);
+                  setNewMenuOpen(false);
+                }}
               >
                 <span>Popular {typeLabel}</span>
                 <i className="fa-solid fa-chevron-right flyout-arrow"></i>
@@ -282,6 +326,10 @@ export default function VehicleSelectorHeader({
                         className="flyout-item"
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (typeof window !== 'undefined') {
+                            window.history.pushState({}, '', '/store/PopularVehicles');
+                            window.dispatchEvent(new PopStateEvent('popstate'));
+                          }
                           showToast(`Selected Popular ${p}`);
                           setNewMenuOpen(false);
                         }}
@@ -297,6 +345,10 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item"
                 onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/UpcomingVehicles');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
                   showToast(`Viewing Upcoming ${typeLabel} 2026`);
                   setNewMenuOpen(false);
                 }}
@@ -307,6 +359,10 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item"
                 onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/NewLaunches');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
                   showToast(`New Launches in ${typeLabel}`);
                   setNewMenuOpen(false);
                 }}
@@ -317,6 +373,10 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item has-badge"
                 onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/VehicleInsurance');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
                   showToast(`${singularLabel} Commercial & Personal Insurance: Save up to 75%`);
                   setNewMenuOpen(false);
                 }}
@@ -328,6 +388,14 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item has-flyout"
                 onMouseEnter={() => setActiveSubMenu('brands')}
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/PopularBrands');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
+                  showToast('Exploring Popular Vehicle Brands');
+                  setNewMenuOpen(false);
+                }}
               >
                 <span>Popular Brands</span>
                 <i className="fa-solid fa-chevron-right flyout-arrow"></i>
@@ -343,6 +411,10 @@ export default function VehicleSelectorHeader({
                           onClick={(e) => {
                             e.stopPropagation();
                             onBrandChange(bName);
+                            if (typeof window !== 'undefined') {
+                              window.history.pushState({}, '', `/store/ExploreNewVehicles?brand=${encodeURIComponent(bName)}`);
+                              window.dispatchEvent(new PopStateEvent('popstate'));
+                            }
                             showToast(`Selected ${bName}`);
                             setNewMenuOpen(false);
                           }}
@@ -359,6 +431,10 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item"
                 onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/CompareVehicles');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
                   showToast(`Compare ${typeLabel}`);
                   setNewMenuOpen(false);
                 }}
@@ -369,6 +445,10 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item"
                 onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/NewVehicleOffers');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
                   showToast(`Active Offers & Discounts on ${typeLabel}`);
                   setNewMenuOpen(false);
                 }}
@@ -379,6 +459,10 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item"
                 onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/FindVehicleDealers');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
                   showToast(`Finding Authorized ${typeLabel} Dealers near ${userCity}`);
                   setNewMenuOpen(false);
                 }}
@@ -468,6 +552,10 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item"
                 onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/BuyUsedCars');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
                   showToast(`Browsing Certified Used ${typeLabel}`);
                   setUsedMenuOpen(false);
                 }}
@@ -490,7 +578,11 @@ export default function VehicleSelectorHeader({
                         className="flyout-item"
                         onClick={(e) => {
                           e.stopPropagation();
-                          showToast(`Selected city: ${c}`);
+                          if (typeof window !== 'undefined') {
+                            window.history.pushState({}, '', `/store/UsedCarsInYourCity?city=${encodeURIComponent(c)}`);
+                            window.dispatchEvent(new PopStateEvent('popstate'));
+                          }
+                          showToast(`Showing Used ${typeLabel} in ${c}`);
                           setUsedMenuOpen(false);
                         }}
                       >
@@ -516,11 +608,10 @@ export default function VehicleSelectorHeader({
                 className="dropdown-menu-item"
                 onClick={() => {
                   if (typeof window !== 'undefined') {
-                    window.history.pushState({}, '', '/store/Buy&Sell/UsedCarValuation');
+                    window.history.pushState({}, '', '/store/UsedCarValuation');
                     window.dispatchEvent(new PopStateEvent('popstate'));
                   }
                   showToast(`Instant Used ${singularLabel} Valuation Calculator`);
-                  onOpenSellVehicle();
                   setUsedMenuOpen(false);
                 }}
               >
@@ -530,6 +621,10 @@ export default function VehicleSelectorHeader({
               <div
                 className="dropdown-menu-item"
                 onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState({}, '', '/store/DealershipNearMe');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
                   showToast(`Verified Certified Dealerships in ${userCity}`);
                   setUsedMenuOpen(false);
                 }}
@@ -621,7 +716,14 @@ export default function VehicleSelectorHeader({
                         }}
                       >
                         <div className="brand-tile-logo-box">
-                          <img src={b.logo} alt={bName} className="tile-logo-img" />
+                          <img
+                            src={buildVehicleImageUrl(bName, b.models[0] || '', selectedVehicleType)}
+                            alt=""
+                            className="tile-logo-img"
+                            onError={(e) => {
+                              e.currentTarget.src = b.logo;
+                            }}
+                          />
                         </div>
                         <span className="brand-tile-name">{bName}</span>
                       </div>
@@ -648,7 +750,16 @@ export default function VehicleSelectorHeader({
               }}
             >
               {selectedModel ? (
-                <span className="selected-model-text">{selectedModel}</span>
+                <div className="selected-brand-pill">
+                  {selectedBrand && (
+                    <img
+                      src={buildVehicleImageUrl(selectedBrand, selectedModel, selectedVehicleType)}
+                      alt=""
+                      className="brand-pill-logo"
+                    />
+                  )}
+                  <span className="selected-model-text">{selectedModel}</span>
+                </div>
               ) : (
                 <span className="placeholder-text">
                   {selectedBrand ? `2. Choose ${selectedBrand} Model` : '2. Select Model'}
@@ -662,20 +773,31 @@ export default function VehicleSelectorHeader({
                 <div className="model-panel-header">
                   <span>Models for <strong>{selectedBrand}</strong> ({availableModels.length}):</span>
                 </div>
-                <div className="model-chips-grid">
+                <div className="model-chips-grid with-images">
                   {availableModels.map((m) => (
                     <button
                       key={m}
                       type="button"
-                      className={`model-select-chip ${selectedModel === m ? 'active' : ''}`}
+                      className={`model-select-card ${selectedModel === m ? 'active' : ''}`}
                       onClick={() => {
                         onModelChange(m);
                         setModelDropdownOpen(false);
                         showToast(`Selected ${selectedBrand} ${m}`);
                       }}
                     >
-                      <span>{m}</span>
-                      {selectedModel === m && <i className="fa-solid fa-check"></i>}
+                      <div className="model-card-thumb-wrap">
+                        <img
+                          src={buildVehicleImageUrl(selectedBrand, m, selectedVehicleType)}
+                          alt=""
+                          className="model-card-thumb"
+                          loading="lazy"
+                          onError={(e) => {
+                            if (currentBrandInfo?.logo) e.currentTarget.src = currentBrandInfo.logo;
+                          }}
+                        />
+                      </div>
+                      <span className="model-card-title">{m}</span>
+                      {selectedModel === m && <i className="fa-solid fa-circle-check model-check-badge"></i>}
                     </button>
                   ))}
                 </div>

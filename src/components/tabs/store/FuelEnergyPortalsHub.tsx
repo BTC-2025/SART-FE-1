@@ -5,7 +5,6 @@ import FuelStationsView from './FuelStationsView';
 import CheckFuelPricesView from './CheckFuelPricesView';
 import EVChargingStationsView from './EVChargingStationsView';
 import ServiceCentersView from './ServiceCentersView';
-import StoreFuelHub from './StoreFuelHub';
 
 interface FuelEnergyPortalsHubProps {
   showToast: (msg: string) => void;
@@ -62,54 +61,52 @@ export default function FuelEnergyPortalsHub({
     }
   };
 
+  const syncCity = (city: string) => {
+    setSelectedFuelCity(city);
+    if (setUserLocationCity) {
+      setUserLocationCity(city);
+    }
+  };
+
   return (
     <section className="fuel-energy-portals-hub">
-      {/* 1. FIND FUEL STATIONS (MATCHING IMAGE 1: http://localhost:3005/store/FuelStations) */}
+      {/* 1. FIND FUEL STATIONS (http://localhost:3005/store/FuelStations) */}
       {activePortal === 'fuel_stations' && (
         <FuelStationsView
           showToast={showToast}
-          userLocationCity={userLocationCity || selectedFuelCity}
-          setUserLocationCity={setUserLocationCity}
+          userLocationCity={selectedFuelCity || userLocationCity}
+          setUserLocationCity={syncCity}
           onNavigateTab={handleNavigate}
         />
       )}
 
-      {/* 2. CHECK FUEL PRICES (MATCHING IMAGE 2: http://localhost:3005/store/CheckFuelPrices) */}
-      {activePortal === 'check_prices' && (
+      {/* 2. EV & FUEL HUB + CHECK FUEL PRICES (/store/EV&Fuel and /store/CheckFuelPrices) */}
+      {(activePortal === 'check_prices' || activePortal === 'hub_overview') && (
         <CheckFuelPricesView
           showToast={showToast}
-          userLocationCity={userLocationCity || selectedFuelCity}
-          setUserLocationCity={setUserLocationCity}
+          userLocationCity={selectedFuelCity || userLocationCity}
+          setUserLocationCity={syncCity}
           onNavigateTab={handleNavigate}
         />
       )}
 
-      {/* 3. FIND EV CHARGING STATIONS (MATCHING IMAGE 3: http://localhost:3005/store/FindEVChargingStations) */}
+      {/* 3. FIND EV CHARGING STATIONS (http://localhost:3005/store/FindEVChargingStations) */}
       {activePortal === 'ev_charging' && (
         <EVChargingStationsView
           showToast={showToast}
-          userLocationCity={userLocationCity || selectedFuelCity}
-          setUserLocationCity={setUserLocationCity}
+          userLocationCity={selectedFuelCity || userLocationCity}
+          setUserLocationCity={syncCity}
           onNavigateTab={handleNavigate}
         />
       )}
 
-      {/* 4. SERVICE CENTERS (MATCHING IMAGE 4: http://localhost:3005/store/ServiceCenters) */}
+      {/* 4. SERVICE CENTERS (http://localhost:3005/store/ServiceCenters) */}
       {activePortal === 'service_centers' && (
         <ServiceCentersView
           showToast={showToast}
-          userLocationCity={userLocationCity || selectedFuelCity}
-          setUserLocationCity={setUserLocationCity}
+          userLocationCity={selectedFuelCity || userLocationCity}
+          setUserLocationCity={syncCity}
           onNavigateTab={handleNavigate}
-        />
-      )}
-
-      {/* 5. DEFAULT EV & FUEL LIVE DIRECTORY OVERVIEW */}
-      {activePortal === 'hub_overview' && (
-        <StoreFuelHub
-          showToast={showToast}
-          selectedFuelCity={selectedFuelCity}
-          setSelectedFuelCity={setSelectedFuelCity}
         />
       )}
     </section>

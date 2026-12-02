@@ -162,68 +162,12 @@ export function Carbike360OnRoadPriceModal({
 /* 2. SHARED CHETAK AD BANNERS (User First Image Reference)           */
 /* ------------------------------------------------------------------ */
 
-export function Carbike360ChetakLeaderboardAd({ showToast }: { showToast: (msg: string) => void }) {
-  return (
-    <div className="cb360-ad-leaderboard animate-fade-in" onClick={() => showToast('Opened Bajaj Chetak Sport Mode Special Offer • ₹99,800/-')}>
-      <div className="cb360-ad-leaderboard-inner">
-        <div className="cb360-ad-tag-col">
-          <span className="cb360-ad-pill">Featured Ad</span>
-          <div className="cb360-ad-brand">
-            <span className="brand-name">Chetak</span>
-            <span className="badge-sport">SPORT MODE</span>
-          </div>
-        </div>
-        <div className="cb360-ad-content-col">
-          <h4 className="cb360-ad-headline">STAY TECHPROOF WITH GOOGLE MAPS ONBOARD</h4>
-          <p className="cb360-ad-desc">Fully Lifeproof • Top Speed 80 km/h • Real World Range 126 km • Zero Emissions</p>
-        </div>
-        <div className="cb360-ad-cta-col">
-          <div className="cb360-ad-price-block">
-            <span className="price-lbl">Starting at</span>
-            <span className="price-num">₹ 99,800/-*</span>
-          </div>
-          <button type="button" className="cb360-ad-btn">
-            <span>Explore Chetak</span>
-            <i className="fa-solid fa-arrow-right"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+export function Carbike360ChetakLeaderboardAd(_props: { showToast: (msg: string) => void }) {
+  return null;
 }
 
-export function Carbike360ChetakSidebarAd({ showToast }: { showToast: (msg: string) => void }) {
-  return (
-    <div className="cb360-sidebar-ad-card" onClick={() => showToast('Opening Bajaj Chetak EV Details')}>
-      <div className="cb360-sidebar-ad-top">
-        <span className="ad-sponsor-label">Sponsored Ad</span>
-        <div className="cb360-sidebar-chetak-logo">
-          <span className="chetak-logo-text">Chetak</span>
-          <span className="chetak-life-tag">FULLY LIFEPROOF</span>
-        </div>
-      </div>
-      <div className="cb360-sidebar-ad-image-box">
-        <img
-          src="https://images.unsplash.com/photo-1558981420-87aa9dad1c89?auto=format&fit=crop&w=400&q=80"
-          alt="Bajaj Chetak Electric"
-        />
-        <div className="cb360-sidebar-ad-overlay">
-          <span className="ad-pill-badge"><i className="fa-solid fa-bolt"></i> SPORT MODE</span>
-          <span className="ad-pill-badge map"><i className="fa-solid fa-location-arrow"></i> Google Maps</span>
-        </div>
-      </div>
-      <div className="cb360-sidebar-ad-footer">
-        <div className="ad-price-group">
-          <span className="label">Starting Price</span>
-          <span className="price">₹ 99,800/-*</span>
-        </div>
-        <button type="button" className="btn-chetak-sidebar">
-          <span>Book Test Ride</span>
-          <i className="fa-solid fa-chevron-right"></i>
-        </button>
-      </div>
-    </div>
-  );
+export function Carbike360ChetakSidebarAd(_props: { showToast: (msg: string) => void }) {
+  return null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -895,8 +839,6 @@ export function Carbike360ElectricView({
           <span>Back to Portal Overview</span>
         </button>
       </div>
-
-      <Carbike360ChetakLeaderboardAd showToast={showToast} />
 
       <div className="cb360-page-header-card">
         <h1 className="cb360-page-title">⚡ 100% Electric Vehicles in India</h1>

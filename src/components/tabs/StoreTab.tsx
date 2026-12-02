@@ -31,6 +31,10 @@ import { ACCESSORIES_POINTS } from './storeSparesAccessoriesData';
 import StoreBuySellHub from './store/StoreBuySellHub';
 import StoreSparesHub from './store/StoreSparesHub';
 import StoreServicesHub from './store/StoreServicesHub';
+import {
+  DEFAULT_VEHICLE_PRESETS,
+  resolveMechanicVehicleFromUrl,
+} from './store/vehicleExclusiveServicesData';
 import StoreCompareHub from './store/StoreCompareHub';
 import StoreFuelHub from './store/StoreFuelHub';
 import FuelEnergyPortalsHub from './store/FuelEnergyPortalsHub';
@@ -128,9 +132,20 @@ export default function StoreTab() {
     }
   };
 
-  // Location & Top Search
+  // Location & Top Search (synced bidirectionally with Navbar)
   const [userLocationCity, setUserLocationCity] = useState<string>('Chennai');
   const [selectedFuelCity, setSelectedFuelCity] = useState<string>('Chennai');
+  const handleLocationCityUpdate = (city: string) => {
+    const cleanCity = (city || '').trim() || 'Chennai';
+    setUserLocationCity(cleanCity);
+    setSelectedFuelCity(cleanCity);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('sart_user_location', cleanCity);
+        window.dispatchEvent(new CustomEvent('updateLocation', { detail: cleanCity }));
+      } catch {}
+    }
+  };
   const [topVehicleSearch, setTopVehicleSearch] = useState<string>('');
 
   // On-Road Price Modal
@@ -144,9 +159,15 @@ export default function StoreTab() {
 
     const resolveTab = (path: string): StoreHubTab | null => {
       const s = decodeURIComponent(path.toLowerCase());
-      if (s.includes('emi') || s.includes('loan') || s.includes('finance') || s.includes('insurance')) return 'finance_insurance';
       if (s.includes('compare')) return 'compare_vehicles';
-      if (s.includes('buy') || s.includes('sell')) return 'buy_sell';
+      if (
+        s.includes('buy') || s.includes('sell') || s.includes('usedcar') || s.includes('valuation') ||
+        s.includes('dealership') || s.includes('findvehicledealers') || s.includes('explorenew') ||
+        s.includes('allelectric') || s.includes('popularvehicle') || s.includes('upcomingvehicle') ||
+        s.includes('newlaunch') || s.includes('popularbrand') || s.includes('newvehicleoffer') ||
+        s.includes('vehicleinsurance')
+      ) return 'buy_sell';
+      if (s.includes('emi') || s.includes('loan') || s.includes('finance') || s.includes('insurance')) return 'finance_insurance';
       if (s.includes('spare') || s.includes('accessori')) return 'spare_parts';
       if (
         s.includes('fuelstations') ||
@@ -164,20 +185,80 @@ export default function StoreTab() {
     };
 
     if (typeof window !== 'undefined') {
+      try {
+        const storedLoc = localStorage.getItem('sart_user_location');
+        if (storedLoc && storedLoc.trim()) {
+          setUserLocationCity(storedLoc.trim());
+          setSelectedFuelCity(storedLoc.trim());
+        }
+      } catch {}
+
+      const handleNavbarLocSync = (e: Event) => {
+        const nextLoc = (e as CustomEvent<string>).detail;
+        if (typeof nextLoc === 'string' && nextLoc.trim()) {
+          setUserLocationCity(nextLoc.trim());
+          setSelectedFuelCity(nextLoc.trim());
+        }
+      };
+      window.addEventListener('updateLocation', handleNavbarLocSync);
+
       const p = window.location.pathname;
       if (p.startsWith('/store/')) {
         const found = resolveTab(p.replace('/store/', ''));
         if (found) setActiveHubTab(found);
+        const mechVehicle = resolveMechanicVehicleFromUrl(p);
+        if (mechVehicle) {
+          const preset = DEFAULT_VEHICLE_PRESETS[mechVehicle];
+          setSelectedVehicleType(mechVehicle);
+          if (preset) {
+            setSelectedBrand(preset.brand);
+            setSelectedModel(preset.model);
+            setSelectedYear(preset.year);
+            setSelectedFuel(preset.fuel);
+            setAppliedVehicleSearch({
+              type: mechVehicle,
+              brand: preset.brand,
+              model: preset.model,
+              year: preset.year,
+              fuel: preset.fuel,
+              category: 'All Categories',
+            });
+          }
+          setGarageActive(true);
+        }
       }
       const handlePop = () => {
         const cur = window.location.pathname;
         if (cur.startsWith('/store/')) {
           const f = resolveTab(cur.replace('/store/', ''));
           if (f) setActiveHubTab(f);
+          const mechVeh = resolveMechanicVehicleFromUrl(cur);
+          if (mechVeh) {
+            const preset = DEFAULT_VEHICLE_PRESETS[mechVeh];
+            setSelectedVehicleType(mechVeh);
+            if (preset) {
+              setSelectedBrand(preset.brand);
+              setSelectedModel(preset.model);
+              setSelectedYear(preset.year);
+              setSelectedFuel(preset.fuel);
+              setAppliedVehicleSearch({
+                type: mechVeh,
+                brand: preset.brand,
+                model: preset.model,
+                year: preset.year,
+                fuel: preset.fuel,
+                category: 'All Categories',
+              });
+            }
+            setGarageActive(true);
+          }
         } else if (cur === '/store') setActiveHubTab('buy_sell');
       };
       window.addEventListener('popstate', handlePop);
-      return () => window.removeEventListener('popstate', handlePop);
+      return () => {
+        window.removeEventListener('popstate', handlePop);
+        window.removeEventListener('updateLocation', handleNavbarLocSync);
+      };
     }
   }, []);
 
@@ -278,16 +359,21 @@ export default function StoreTab() {
       showToast('Please select a Vehicle Type first');
       return;
     }
+    const preset = DEFAULT_VEHICLE_PRESETS[selectedVehicleType];
+    const resolvedBrand = selectedBrand || preset?.brand || 'Universal';
+    const resolvedModel = selectedModel || preset?.model || 'All Models';
+    const resolvedYear = selectedYear || preset?.year || '2024';
+    const resolvedFuel = selectedFuel || preset?.fuel || 'Petrol';
     setGarageActive(true);
     setAppliedVehicleSearch({
       type: selectedVehicleType,
-      brand: selectedBrand || 'Universal',
-      model: selectedModel || 'All Models',
-      year: selectedYear || '2024',
-      fuel: selectedFuel || 'Petrol',
+      brand: resolvedBrand,
+      model: resolvedModel,
+      year: resolvedYear,
+      fuel: resolvedFuel,
       category: selectedVehicleCategory,
     });
-    showToast(`Showing guaranteed parts & accessories for: ${selectedBrand || ''} ${selectedModel || ''} (${selectedVehicleType})`);
+    showToast(`Showing guaranteed services for: ${resolvedBrand} ${resolvedModel} (${selectedVehicleType})`);
   };
 
   const filteredNearbyStores = useMemo(() => {
@@ -335,16 +421,14 @@ export default function StoreTab() {
       id: `${product.id}-${Date.now()}`,
       name: details,
       price: getProductTotalPrice(product),
+      originalPrice: product.originalPrice,
+      image: product.image,
       icon: product.icon || 'fa-box',
       category: product.category,
       quantity: 1,
     });
 
     showToast(`Added to Cart: ${product.name}`);
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('openReactModal', { detail: 'modal-cart' }));
-    }
   };
 
   if (!mounted) return null;
@@ -402,7 +486,7 @@ export default function StoreTab() {
           <StoreBuySellHub
             showToast={showToast}
             userLocationCity={userLocationCity}
-            setUserLocationCity={setUserLocationCity}
+            setUserLocationCity={handleLocationCityUpdate}
             topVehicleSearch={topVehicleSearch}
             setTopVehicleSearch={setTopVehicleSearch}
             setOnRoadPriceModalVehicle={setOnRoadPriceModalVehicle}
@@ -465,7 +549,7 @@ export default function StoreTab() {
             setSelectedYear={setSelectedYear}
             handleApplyVehicleSearch={handleApplyVehicleSearch}
             userLocationCity={userLocationCity}
-            setUserLocationCity={setUserLocationCity}
+            setUserLocationCity={handleLocationCityUpdate}
             selectedEquipment={selectedEquipment}
             getProductTotalPrice={getProductTotalPrice}
           />
@@ -487,7 +571,7 @@ export default function StoreTab() {
             selectedFuelCity={selectedFuelCity}
             setSelectedFuelCity={setSelectedFuelCity}
             userLocationCity={userLocationCity}
-            setUserLocationCity={setUserLocationCity}
+            setUserLocationCity={handleLocationCityUpdate}
           />
         )}
 
@@ -506,7 +590,7 @@ export default function StoreTab() {
         )}
 
         {/* 6. TRUST & BRAND BENEFITS (AutoZone / Boodmo style trust badges) */}
-        <div className="store-trust-grid">
+        <div className={`store-trust-grid ${activeHubTab === 'compare_vehicles' ? 'cb-compare-trust-theme' : ''}`}>
           <div className="trust-card">
             <div className="trust-icon-box">
               <i className="fa-solid fa-certificate"></i>

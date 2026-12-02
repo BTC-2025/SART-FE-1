@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import './StoreSparesCardActions.css';
 import {
   StoreProduct,
   formatPrice,
@@ -74,6 +76,7 @@ export default function StoreSparesHub({
   setSearch,
   onOpenAccessoriesPointModal
 }: StoreSparesHubProps) {
+  const router = useRouter();
   // Selected category filter
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [selectedSubItem, setSelectedSubItem] = useState<string | null>(null);
@@ -411,14 +414,7 @@ export default function StoreSparesHub({
               })}
             </div>
 
-            {/* Direct Seller / Amazon Self-Ship Trust Box */}
-            <div className="sidebar-trust-box boodmo-trust" style={{ marginTop: '14px' }}>
-              <i className="fa-solid fa-truck-ramp-box"></i>
-              <div>
-                <strong>Direct Seller / Self-Ship Hub</strong>
-                <p>Verified local dealers dispatch OEM parts directly to your doorstep with instant transit tracking.</p>
-              </div>
-            </div>
+           
           </div>
         </aside>
 
@@ -564,6 +560,9 @@ export default function StoreSparesHub({
                         <span className="original-price">{formatPrice(product.originalPrice)}</span>
                       )}
                     </div>
+                  </div>
+
+                  <div className="boodmo-card-actions-grid">
                     <button
                       type="button"
                       className="btn-boodmo-add-cart"
@@ -573,7 +572,20 @@ export default function StoreSparesHub({
                       }}
                     >
                       <i className="fa-solid fa-cart-shopping"></i>
-                      <span>Add</span>
+                      <span>Add to Cart</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn-boodmo-pay"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleAddToCart(product);
+                        router.push('/home/cart');
+                      }}
+                    >
+                      <i className="fa-regular fa-credit-card"></i>
+                      <span>Pay</span>
                     </button>
                   </div>
                 </div>

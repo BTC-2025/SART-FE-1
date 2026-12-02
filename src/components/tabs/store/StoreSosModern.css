@@ -1,0 +1,980 @@
+/* RoadSideAssist 3-Section Visual Layout */
+.rsa-page-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* SECTION 1: HERO + BOOKING ONLINE + CONNECT WITH US */
+.rsa-hero-shell {
+  position: relative;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #fff5ee 0%, #fffaf6 52%, #fef2e8 100%);
+  border: 1px solid #fed7aa;
+  padding: 28px 28px 24px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(234, 88, 12, 0.07);
+}
+
+.rsa-hero-top-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.rsa-eyebrow {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #ea580c;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.rsa-hero-title {
+  margin: 0 0 10px;
+  font-size: 32px;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.15;
+}
+
+.rsa-hero-desc {
+  margin: 0 0 16px;
+  font-size: 14.5px;
+  color: #475569;
+  line-height: 1.5;
+  max-width: 540px;
+}
+
+.rsa-hero-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rsa-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+
+.rsa-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.rsa-hero-visual-box {
+  position: relative;
+  height: 220px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #fed7aa;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.09);
+}
+
+.rsa-hero-visual-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rsa-hero-visual-badge {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rsa-booking-connect-grid {
+  display: grid;
+  grid-template-columns: 1.95fr 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.rsa-booking-card,
+.rsa-connect-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+
+.rsa-card-head-title {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.rsa-card-head-sub {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.rsa-form-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.rsa-form-row-action {
+  display: grid;
+  grid-template-columns: 1fr 1fr 180px;
+  gap: 10px;
+  align-items: end;
+}
+
+.rsa-field label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.rsa-field input {
+  width: 100%;
+  height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  color: #0f172a;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.rsa-book-now-btn {
+  height: 38px;
+  width: 100%;
+  background: #f97316;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rsa-book-now-btn:hover {
+  background: #ea580c;
+}
+
+.rsa-trust-line {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: #64748b;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rsa-hotline-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  text-decoration: none;
+}
+
+.rsa-hotline-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #f97316;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.rsa-hotline-meta small {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ea580c;
+  letter-spacing: 0.04em;
+}
+
+.rsa-hotline-meta strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.rsa-hotline-meta span {
+  font-size: 11.5px;
+  color: #475569;
+}
+
+.rsa-wa-btn {
+  width: 100%;
+  height: 38px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #15803d;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rsa-wa-btn:hover {
+  background: #f0fdf4;
+  border-color: #16a34a;
+}
+
+/* SECTION 2: OUR ASSISTANCE & REPAIR SERVICES */
+.rsa-services-directory {
+  background: linear-gradient(180deg, #fffaf6 0%, #ffffff 100%);
+  border: 1px solid #f1f5f9;
+  border-radius: 20px;
+  padding: 26px 24px;
+}
+
+.rsa-dir-header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.rsa-dir-header h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.rsa-dir-header p {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.rsa-vtype-pills {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rsa-vtype-pill {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rsa-vtype-pill.active {
+  background: #f97316;
+  border-color: #f97316;
+  color: #ffffff;
+}
+
+.rsa-3col-directory {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr 1fr;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.rsa-col-heading {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rsa-tiles-2col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rsa-tiles-1col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rsa-service-tile {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.rsa-service-tile:hover,
+.rsa-service-tile.highlighted {
+  border-color: #f97316;
+  background: #fffaf5;
+}
+
+.rsa-tile-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rsa-tile-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #ea580c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.rsa-tile-book-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f97316;
+  color: #ffffff;
+}
+
+.rsa-service-tile strong {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.rsa-service-tile span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* SECTION 3: LIVE LOCATION + FILTER BY ISSUE + 6 DISPATCH CARDS */
+.rsa-live-loc-bar {
+  background: #ffffff;
+  border: 1px solid #fed7aa;
+  border-radius: 14px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rsa-loc-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rsa-loc-pin {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff7ed;
+  color: #ea580c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rsa-loc-meta small {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  color: #ea580c;
+  letter-spacing: 0.05em;
+}
+
+.rsa-loc-meta strong {
+  display: block;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.rsa-loc-meta span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.rsa-change-loc-btn {
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid #fed7aa;
+  background: #fffaf5;
+  color: #c2410c;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rsa-issue-pills-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rsa-dispatch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rsa-dispatch-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+
+.rsa-eta-pill {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.rsa-dispatch-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rsa-dispatch-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.rsa-dispatch-bullets {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: #475569;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rsa-dispatch-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.rsa-dispatch-price strong {
+  display: block;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.rsa-dispatch-price span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.rsa-dispatch-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: none;
+  background: #f97316;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rsa-dispatch-btn:hover {
+  background: #ea580c;
+}
+
+.rsa-command-footer {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 18px;
+  text-align: center;
+  font-size: 13px;
+  color: #475569;
+}
+
+@media (max-width: 980px) {
+  .rsa-hero-top-grid,
+  .rsa-booking-connect-grid,
+  .rsa-3col-directory,
+  .rsa-dispatch-grid,
+  .rsa-confirm-2col,
+  .rsa-safety-4grid {
+    grid-template-columns: 1fr;
+  }
+  .rsa-form-row-3,
+  .rsa-form-row-action,
+  .rsa-confirm-fields-3,
+  .rsa-confirm-fields-2,
+  .rsa-confirm-map-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* CONFIRM EMERGENCY BOOKING & DISPATCH VIEW (IMAGE 1) */
+.rsa-confirm-wrap {
+  background: linear-gradient(180deg, #fff8f3 0%, #ffffff 100%);
+  border: 1px solid #fed7aa;
+  border-radius: 20px;
+  padding: 22px 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rsa-confirm-back-link {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+}
+
+.rsa-confirm-back-link:hover {
+  color: #ea580c;
+}
+
+.rsa-confirm-heading-block h2 {
+  margin: 0 0 4px;
+  font-size: 23px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.rsa-confirm-heading-block p {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.rsa-dispatched-alert-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: #166534;
+  font-size: 13px;
+}
+
+.rsa-dispatched-alert-strip strong {
+  display: block;
+}
+
+.rsa-confirm-2col {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.rsa-confirm-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+}
+
+.rsa-selected-service-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+
+.rsa-selected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+
+.rsa-priority-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ea580c;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rsa-confirm-fields-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.rsa-confirm-fields-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.rsa-book-dispatch-btn {
+  width: 100%;
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  background: #f97316;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.rsa-book-dispatch-btn:hover {
+  background: #ea580c;
+}
+
+.rsa-confirm-subnote {
+  text-align: center;
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 10px;
+}
+
+.rsa-map-preview-box {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  height: 196px;
+  margin-bottom: 12px;
+}
+
+.rsa-map-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rsa-map-badge-stranded {
+  position: absolute;
+  left: 16px;
+  top: 56%;
+  background: #ffffff;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.rsa-map-badge-unit {
+  position: absolute;
+  right: 14px;
+  top: 24px;
+  background: #ffffff;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.rsa-map-badge-unit strong {
+  display: block;
+  color: #0f172a;
+}
+
+.rsa-map-badge-unit span {
+  color: #475569;
+}
+
+.rsa-map-loc-footer {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rsa-confirm-map-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.rsa-call-sos-outline {
+  height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #ea580c;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rsa-wa-live-orange {
+  height: 38px;
+  border: none;
+  border-radius: 9px;
+  background: #f97316;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rsa-safety-protocol-block h3 {
+  margin: 0 0 2px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.rsa-safety-protocol-block > p {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.rsa-safety-4grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rsa-safety-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.rsa-safety-card h4 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rsa-safety-card p {
+  margin: 0;
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.rsa-booked-confirmed-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rsa-booked-banner-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  border-radius: 16px;
+  padding: 18px 22px;
+}
+
+.rsa-booked-check-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rsa-booked-status-pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #15803d;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+
+.rsa-booked-banner-top h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 900;
+  color: #14532d;
+}
+
+.rsa-booked-banner-top p {
+  margin: 0;
+  font-size: 13px;
+  color: #166534;
+}
+
+.rsa-receipt-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 6px;
+}
+
+.rsa-receipt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.rsa-receipt-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.rsa-receipt-row span {
+  color: #64748b;
+}
+
+.rsa-receipt-row strong {
+  color: #0f172a;
+  text-align: right;
+}
+
+

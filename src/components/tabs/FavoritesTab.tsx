@@ -7,6 +7,7 @@ import { ALL_STORE_PRODUCTS, StoreProduct } from '@/components/tabs/StoreTab';
 import { USED_CARS_MOCK_DATA, UsedCarItem } from './store/usedCarsData';
 import { USED_BIKES_MOCK_DATA } from './store/usedBikesData';
 import { USED_COMMERCIAL_MOCK_DATA } from './store/commercialVehiclesData';
+import { FULL_INDIA_VEHICLE_CATALOG } from './store/allBrandVehiclesCatalog';
 
 export default function FavoritesTab() {
   const router = useRouter();
@@ -19,7 +20,8 @@ export default function FavoritesTab() {
     return [
       ...USED_CARS_MOCK_DATA,
       ...USED_BIKES_MOCK_DATA,
-      ...USED_COMMERCIAL_MOCK_DATA
+      ...USED_COMMERCIAL_MOCK_DATA,
+      ...FULL_INDIA_VEHICLE_CATALOG
     ];
   }, []);
 
@@ -49,14 +51,13 @@ export default function FavoritesTab() {
       id: `${item.id}-${Date.now()}`,
       name: item.name,
       price: item.price,
+      originalPrice: item.originalPrice,
+      image: item.image,
       icon: item.icon || 'fa-box',
       category: item.category,
       quantity: 1,
     });
     showToast(`Added to cart: ${item.name}`);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('openReactModal', { detail: 'modal-cart' }));
-    }
   };
 
   const handleAddVehicleToCart = (vehicle: UsedCarItem) => {

@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import { UsedCarItem } from './usedCarsData';
 import { useSartStore } from '@/store/useSartStore';
+import './UsedCarsImage1Cards.css';
 
 interface UsedCarGridCardProps {
   car: UsedCarItem;
+  catalogMode?: 'used' | 'new_explore';
   onMakeOffer: (car: UsedCarItem) => void;
   onViewSellerDetails: (car: UsedCarItem) => void;
   showToast: (msg: string) => void;
@@ -14,197 +16,154 @@ interface UsedCarGridCardProps {
 
 export default function UsedCarGridCard({
   car,
-  onMakeOffer,
+  catalogMode = 'used',
   onViewSellerDetails,
   showToast
 }: UsedCarGridCardProps) {
   const router = useRouter();
   const { wishlist, toggleWishlist, addToCart } = useSartStore();
-  const [currentImgIndex, setCurrentImgIndex] = useState(0);
 
   const isFavorited = wishlist.includes(car.id);
+  const primaryImage =
+    car.images && car.images.length > 0
+      ? car.images[0]
+      : 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=700&q=80';
 
-  const images = car.images && car.images.length > 0 ? car.images : [
-    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=700&q=80'
-  ];
+  const ownerLabel =
+    car.ownership === 'Second owner'
+      ? '2nd Owner'
+      : car.ownership === 'Third owner or more'
+        ? '3rd+ Owner'
+        : '1st Owner';
 
-  const handlePrevImg = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setCurrentImgIndex(prev => (prev === 0 ? images.length - 1 : prev - 1));
-  };
+  const cityShort = car.location.includes(',')
+    ? car.location.split(',').pop()?.trim() || car.location
+    : car.location;
 
-  const handleNextImg = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setCurrentImgIndex(prev => (prev === images.length - 1 ? 0 : prev + 1));
-  };
+  const badgeText =
+    car.seats >= 1
+      ? `${car.seats}-Seater ${car.vehicleCategory && car.vehicleCategory !== 'Car' ? car.vehicleCategory : car.bodyType}`
+      : car.bodyType;
+
+  const seatDescription =
+    car.seatType || `${car.seats}-Seater • ${car.transmission} Cabin`;
 
   const handleFavoriteToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
     toggleWishlist(car.id);
     if (!isFavorited) {
-      showToast(`Saved ${car.name} to Wishlist. View in Cart & Wishlist.`);
+      showToast(`Saved ${car.brand} ${car.model} to Wishlist`);
     } else {
-      showToast(`Removed ${car.name} from Wishlist`);
+      showToast(`Removed ${car.brand} ${car.model} from Wishlist`);
     }
   };
+
+  const buildCartPayload = () => ({
+    id: car.id,
+    name: `${car.year} ${car.brand} ${car.model} (${car.fuel})`,
+    price: car.rawPrice,
+    originalPrice: car.rawPrice + (car.discountNumber || 25000),
+    icon: car.vehicleCategory === 'Bike' ? 'fa-motorcycle' : 'fa-car-side',
+    image: primaryImage,
+    quantity: 1,
+    category: `${car.vehicleCategory || car.bodyType} - Buy & Sell`,
+    brand: car.brand,
+    description: `${car.year} • ${car.kmsDisplay} • ${car.fuel} • ${car.location}`,
+    rating: car.sellerDetails.rating || 4.8,
+    inStock: true
+  });
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
-    addToCart({
-      id: car.id,
-      name: `${car.name} (${car.year} • ${car.variant})`,
-      price: car.rawPrice,
-      originalPrice: car.rawPrice + 25000,
-      icon: 'fa-car-side',
-      image: images[0],
-      quantity: 1,
-      category: `${car.bodyType} - Verified Pre-Owned`,
-      brand: car.brand,
-      description: `Verified seller: ${car.sellerDetails.name} • ${car.location}`,
-      rating: car.sellerDetails.rating || 4.8,
-      inStock: true
-    });
-    showToast(`Added ${car.name} to Cart! Opening Cart...`);
+    addToCart(buildCartPayload());
+    showToast(`Added ${car.brand} ${car.model} to Cart`);
+  };
+
+  const handlePayBookingAmount = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    addToCart(buildCartPayload());
+    showToast(`Proceeding to Pay Booking Amount for ${car.brand} ${car.model}`);
     router.push('/home/cart');
   };
 
-  const handleWhatsApp = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const message = encodeURIComponent(`Hi, I am interested in buying the ${car.name} (${car.variant}, ${car.price}) listed on SART. Please share more details.`);
-    const phone = car.sellerDetails.phone.replace(/[^0-9]/g, '');
-    const url = `https://wa.me/${phone || '919840123456'}?text=${message}`;
-    if (typeof window !== 'undefined') {
-      window.open(url, '_blank');
-    }
-    showToast(`Opening WhatsApp chat for ${car.name}`);
-  };
-
   return (
-    <article className="used-car-card animate-fade-in">
-      {/* 1. TOP IMAGE MEDIA AREA */}
-      <div className="used-car-card-media" onClick={() => onViewSellerDetails(car)}>
+    <article className="used-car-card image1-style-card animate-fade-in">
+      {/* 1. CLEAN VEHICLE IMAGE WITH BADGE & HEART */}
+      <div className="used-car-card-media image1-media" onClick={() => onViewSellerDetails(car)}>
         <img
-          src={images[currentImgIndex]}
-          alt={`${car.name} - ${car.variant}`}
+          src={primaryImage}
+          alt={`${car.brand} ${car.model}`}
           className="used-car-card-img"
           loading="lazy"
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (!img.dataset.fallbackApplied) {
+              img.dataset.fallbackApplied = '1';
+              img.src = 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=700&q=80';
+            }
+          }}
         />
 
-        {/* Top-Left Partner / Seller Tag */}
-        {car.partnerTag && (
-          <div className={`card-top-partner-tag ${car.partnerTag.toLowerCase().includes('spinny') ? 'tag-spinny' : car.partnerTag.toLowerCase().includes('crest') ? 'tag-crest' : ''}`}>
-            <span>{car.partnerTag}</span>
-          </div>
-        )}
+        <span className="image1-bottom-left-badge">{badgeText}</span>
 
-        {/* Top-Right Favorite Heart */}
         <button
           type="button"
-          className={`card-heart-btn ${isFavorited ? 'favorited' : ''}`}
+          className={`card-heart-btn image1-heart-btn ${isFavorited ? 'favorited' : ''}`}
           onClick={handleFavoriteToggle}
-          title={isFavorited ? 'Remove from Saved' : 'Save to Shortlist'}
+          title={isFavorited ? 'Saved to Wishlist' : 'Save to Wishlist'}
         >
           <i className={`fa-${isFavorited ? 'solid' : 'regular'} fa-heart`}></i>
         </button>
-
-        {/* Carousel Prev/Next Arrows */}
-        {images.length > 1 && (
-          <>
-            <button
-              type="button"
-              className="card-media-arrow arrow-left"
-              onClick={handlePrevImg}
-              title="Previous Photo"
-            >
-              <i className="fa-solid fa-chevron-left"></i>
-            </button>
-            <button
-              type="button"
-              className="card-media-arrow arrow-right"
-              onClick={handleNextImg}
-              title="Next Photo"
-            >
-              <i className="fa-solid fa-chevron-right"></i>
-            </button>
-
-            {/* Carousel Dots */}
-            <div className="card-carousel-dots">
-              {images.map((_, idx) => (
-                <span
-                  key={idx}
-                  className={`dot ${idx === currentImgIndex ? 'active' : ''}`}
-                />
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* Bottom-Right Green Save Badge */}
-        {car.saveAmount && (
-          <div className="card-save-badge">
-            <span className="save-dot">●</span>
-            <span>{car.saveAmount}</span>
-          </div>
-        )}
       </div>
 
-      {/* 2. CARD CONTENT DETAILS */}
-      <div className="used-car-card-body">
-        {/* Row 1: Vehicle Title + Price */}
-        <div className="card-title-price-row">
-          <h4 className="card-vehicle-name" title={car.name}>{car.name}</h4>
-          <span className="card-price-value">{car.price}</span>
+      {/* 2. IMAGE-1 CLEAN CONTENT BODY */}
+      <div className="used-car-card-body image1-body" onClick={() => onViewSellerDetails(car)}>
+        <div className="image1-brand-row">
+          {car.brandLogo && (
+            <img
+              src={car.brandLogo}
+              alt={car.brand}
+              className="image1-brand-logo"
+            />
+          )}
+          <span className="image1-brand-name">{car.brand.toUpperCase()}</span>
         </div>
 
-        {/* Row 2: Subtitle / Variant + EMI */}
-        <div className="card-variant-emi-row">
-          <span className="card-variant-name" title={car.variant}>{car.variant}</span>
-          <span className="card-emi-value">{car.emi}</span>
-        </div>
+        <h4 className="image1-model-title" title={`${car.brand} ${car.model}`}>
+          {car.model} <span className="image1-variant-inline">{car.fuel}</span>
+        </h4>
 
-        {/* Row 3: Specs + Make Offer */}
-        <div className="card-specs-offer-row">
-          <span className="card-specs-text">
-            {car.kmsDisplay} • {car.fuel} • {car.transmission} • {car.rto}
+        <div className="image1-meta-pills-row">
+          <span className="image1-meta-text">
+            {catalogMode === 'new_explore'
+              ? 'Brand New • 2026 • 0 km'
+              : `${car.year} • ${car.kms.toLocaleString('en-IN')} km • ${ownerLabel}`}
           </span>
-          <button
-            type="button"
-            className="card-make-offer-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onMakeOffer(car);
-            }}
-          >
-            Make Offer
-          </button>
+          <span className="image1-mini-pill">{car.fuel}</span>
+          <span className="image1-mini-pill">{cityShort}</span>
         </div>
 
-        {/* Row 4: Trust & Assurance Badges */}
-        <div className="card-badges-row">
-          {car.badges.map((badge, bIdx) => (
-            <span key={bIdx} className="card-assurance-badge">
-              {badge.includes('★') ? '' : <i className="fa-solid fa-check"></i>}
-              <span>{badge}</span>
-            </span>
-          ))}
+        <div className="image1-seat-box">
+          <i className="fa-solid fa-couch"></i>
+          <span>
+            Seat Type: <strong>{seatDescription}</strong>
+          </span>
         </div>
 
-        {/* Row 5: Action Buttons (WhatsApp + Add to Cart + Orange View Seller Details) */}
-        <div className="card-actions-row">
-          <button
-            type="button"
-            className="card-whatsapp-btn"
-            onClick={handleWhatsApp}
-            title="Chat with Seller on WhatsApp"
-          >
-            <i className="fa-brands fa-whatsapp"></i>
-          </button>
+        <div className="image1-price-block">
+          <div className="image1-price-val">{car.price}</div>
+          <div className="image1-price-sub">
+            {catalogMode === 'new_explore'
+              ? `Authorized Ex-Showroom Price • EMI ${car.emi}`
+              : `Estimated Market Value • EMI ${car.emi}`}
+          </div>
+        </div>
 
+        <div className="image1-actions-row">
           <button
             type="button"
-            className="card-add-to-cart-btn"
+            className="image1-add-cart-btn"
             onClick={handleAddToCart}
-            title="Add Vehicle to Cart"
           >
             <i className="fa-solid fa-cart-shopping"></i>
             <span>Add to Cart</span>
@@ -212,18 +171,23 @@ export default function UsedCarGridCard({
 
           <button
             type="button"
-            className="card-view-seller-btn"
-            onClick={() => onViewSellerDetails(car)}
-            title="View Seller & Vehicle Details"
+            className="image1-pay-booking-btn"
+            onClick={handlePayBookingAmount}
           >
-            View Seller Details
+            <i className="fa-regular fa-credit-card"></i>
+            <span>Pay Booking Amount</span>
           </button>
         </div>
 
-        {/* Row 6: Location */}
-        <div className="card-location-row">
-          <i className="fa-solid fa-location-dot"></i>
-          <span>{car.location}</span>
+        <div className="image1-wishlist-footer">
+          <button
+            type="button"
+            className={`image1-wishlist-link ${isFavorited ? 'active' : ''}`}
+            onClick={handleFavoriteToggle}
+          >
+            <i className={`fa-${isFavorited ? 'solid' : 'regular'} fa-heart`}></i>
+            <span>{isFavorited ? 'Saved to Wishlist' : 'Save to Wishlist'}</span>
+          </button>
         </div>
       </div>
     </article>

@@ -542,13 +542,29 @@ export function getBrandsForCategory(cat: VehicleCategoryType): Record<string, B
       });
       return evMap;
     }
-    case 'All':
-      return {
-        ...CAR_BRANDS_DATA,
-        ...BIKE_BRANDS_DATA,
-        ...TRUCK_BRANDS_DATA,
-        ...AUTO_BRANDS_DATA
-      };
+    case 'All': {
+      const merged: Record<string, BrandInfo> = {};
+      const maps = [
+        CAR_BRANDS_DATA,
+        BIKE_BRANDS_DATA,
+        COMMERCIAL_VAN_BRANDS_DATA,
+        BUS_BRANDS_DATA,
+        TRUCK_BRANDS_DATA,
+        TRACTOR_BRANDS_DATA,
+        AUTO_BRANDS_DATA
+      ];
+      maps.forEach(map => {
+        Object.entries(map).forEach(([k, v]) => {
+          if (!merged[k]) {
+            merged[k] = { ...v, models: [...v.models] };
+          } else {
+            const combined = Array.from(new Set([...merged[k].models, ...v.models]));
+            merged[k] = { ...merged[k], models: combined };
+          }
+        });
+      });
+      return merged;
+    }
     case 'Car':
     default:
       return CAR_BRANDS_DATA;
