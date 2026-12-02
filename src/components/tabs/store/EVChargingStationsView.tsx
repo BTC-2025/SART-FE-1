@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { getCarBrandLogoUrl } from './carBrandLogos';
 import './EVChargingStationsView.css';
 
 interface ChargingStation {
@@ -71,6 +72,33 @@ const EV_BRANDS = [
   { id: 'mercedes', name: 'Mercedes-Benz', icon: 'fa-solid fa-certificate' }
 ];
 
+const EXTRA_EV_BRANDS = [
+  { id: 'maruti', name: 'Maruti Suzuki', icon: 'fa-solid fa-car' },
+  { id: 'kia', name: 'Kia', icon: 'fa-solid fa-star' },
+  { id: 'toyota', name: 'Toyota', icon: 'fa-solid fa-crown' },
+  { id: 'hyundai', name: 'Hyundai', icon: 'fa-solid fa-bolt' },
+  { id: 'mahindra', name: 'Mahindra', icon: 'fa-solid fa-truck-pickup' },
+  { id: 'honda', name: 'Honda', icon: 'fa-solid fa-road' },
+  { id: 'mg', name: 'MG Motor', icon: 'fa-solid fa-circle-dot' },
+  { id: 'skoda', name: 'Skoda', icon: 'fa-solid fa-award' },
+  { id: 'jeep', name: 'Jeep', icon: 'fa-solid fa-compass' },
+  { id: 'renault', name: 'Renault', icon: 'fa-solid fa-gem' },
+  { id: 'volkswagen', name: 'Volkswagen', icon: 'fa-solid fa-car-side' },
+  { id: 'citroen', name: 'Citroen', icon: 'fa-solid fa-car' },
+  { id: 'byd', name: 'BYD', icon: 'fa-solid fa-bolt' },
+  { id: 'tesla', name: 'Tesla', icon: 'fa-solid fa-bolt' },
+  { id: 'volvo', name: 'Volvo', icon: 'fa-solid fa-circle-dot' },
+  { id: 'land-rover', name: 'Land Rover', icon: 'fa-solid fa-mountain' },
+  { id: 'jaguar', name: 'Jaguar', icon: 'fa-solid fa-car' },
+  { id: 'lexus', name: 'Lexus', icon: 'fa-solid fa-car' },
+  { id: 'mini', name: 'Mini', icon: 'fa-solid fa-car' },
+  { id: 'bentley', name: 'Bentley', icon: 'fa-solid fa-crown' },
+  { id: 'aston-martin', name: 'Aston Martin', icon: 'fa-solid fa-car' },
+  { id: 'rolls-royce', name: 'Rolls-Royce', icon: 'fa-solid fa-crown' },
+  { id: 'bajaj', name: 'Bajaj', icon: 'fa-solid fa-bolt' },
+  { id: 'vinfast', name: 'VinFast', icon: 'fa-solid fa-bolt' }
+];
+
 interface EVChargingStationsViewProps {
   showToast: (msg: string) => void;
   userLocationCity?: string;
@@ -87,6 +115,7 @@ export default function EVChargingStationsView({
   const [selectedCity, setSelectedCity] = useState<string>('Chennai');
   const [isCityModalOpen, setIsCityModalOpen] = useState<boolean>(false);
   const [selectedBrand, setSelectedBrand] = useState<string>('');
+  const [showAllBrands, setShowAllBrands] = useState<boolean>(false);
 
   const navigateTo = (path: string) => {
     if (onNavigateTab) {
@@ -170,7 +199,7 @@ export default function EVChargingStationsView({
         </h2>
 
         <div className="ev-brands-grid">
-          {EV_BRANDS.map((brand) => (
+          {(showAllBrands ? [...EV_BRANDS, ...EXTRA_EV_BRANDS] : EV_BRANDS).map((brand) => (
             <div
               key={brand.id}
               className={`ev-brand-item-card ${selectedBrand === brand.name ? 'selected' : ''}`}
@@ -181,7 +210,15 @@ export default function EVChargingStationsView({
               }}
             >
               <div className="ev-brand-logo-circle">
-                <i className={brand.icon}></i>
+                {getCarBrandLogoUrl(brand.name) ? (
+                  <img
+                    src={getCarBrandLogoUrl(brand.name)}
+                    alt={`${brand.name} logo`}
+                    style={{ width: '44px', height: '30px', objectFit: 'contain' }}
+                  />
+                ) : (
+                  <i className={brand.icon}></i>
+                )}
               </div>
               <span className="ev-brand-name">{brand.name}</span>
             </div>
@@ -192,10 +229,14 @@ export default function EVChargingStationsView({
           <button
             type="button"
             className="btn-view-all-brands"
-            onClick={() => showToast('Displaying 24+ global EV manufacturers')}
+            onClick={() => {
+              const next = !showAllBrands;
+              setShowAllBrands(next);
+              showToast(next ? 'Displaying all 30 EV & car manufacturers' : 'Showing top 6 EV manufacturers');
+            }}
           >
-            <span>View All Brands</span>
-            <i className="fa-solid fa-circle-chevron-down"></i>
+            <span>{showAllBrands ? 'Show Less Brands' : 'View All Brands'}</span>
+            <i className={`fa-solid ${showAllBrands ? 'fa-circle-chevron-up' : 'fa-circle-chevron-down'}`}></i>
           </button>
         </div>
       </div>
