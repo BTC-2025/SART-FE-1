@@ -469,8 +469,9 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Direct Owner',
     seats: 4,
     images: [
-      'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80'
+      '/images/auto-bajaj-re.jpg',
+      '/images/auto-piaggio-ape.jpg',
+      '/images/auto-mahindra-alfa.jpg'
     ]
   },
   {
@@ -500,8 +501,9 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Certified Commercial Dealer',
     seats: 4,
     images: [
-      'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80'
+      '/images/auto-piaggio-ape.jpg',
+      '/images/auto-bajaj-re.jpg',
+      '/images/auto-mahindra-alfa.jpg'
     ]
   },
   {

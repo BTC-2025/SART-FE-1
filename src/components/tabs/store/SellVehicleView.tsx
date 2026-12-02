@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './SellVehicleView.css';
 import UsedCarValuationView from './UsedCarValuationView';
 
@@ -15,7 +15,7 @@ export default function SellVehicleView({
   showToast,
   userLocationCity = 'Chennai'
 }: SellVehicleViewProps) {
-  // Toggle between Sell Vehicle form and Used Car Price Calculator (User Image)
+  // Toggle between Sell Vehicle form and Used Car Price Calculator
   const [showPriceCalculator, setShowPriceCalculator] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const p = decodeURIComponent(window.location.pathname.toLowerCase());
@@ -23,6 +23,18 @@ export default function SellVehicleView({
     }
     return false;
   });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const syncFromUrl = () => {
+        const p = decodeURIComponent(window.location.pathname.toLowerCase());
+        setShowPriceCalculator(p.includes('valuation') || p.includes('checkprice'));
+      };
+      syncFromUrl();
+      window.addEventListener('popstate', syncFromUrl);
+      return () => window.removeEventListener('popstate', syncFromUrl);
+    }
+  }, []);
 
   // Vehicle type toggle (defaults to Car as in user's image)
   const [selectedType, setSelectedType] = useState<'Car' | 'Bike' | 'Truck' | 'Auto'>('Car');

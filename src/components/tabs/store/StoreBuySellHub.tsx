@@ -3,6 +3,13 @@
 import React, { useState, useEffect } from 'react';
 import UsedCarCatalogView from './UsedCarCatalogView';
 import SellVehicleView from './SellVehicleView';
+import LocationMapPickerModal from './LocationMapPickerModal';
+import './LocationMapPickerModal.css';
+import {
+  NewVehicleInsuranceView,
+  PopularBrandsView,
+  NewVehicleOffersView
+} from './NewVehicleExtrasViews';
 import { VehicleShowcaseItem } from '../storeData';
 import {
   Carbike360FindNewView,
@@ -40,35 +47,103 @@ export default function StoreBuySellHub({
   const [cardekhoSelectedType, setCardekhoSelectedType] = useState<string>('All');
   const [cardekhoCityFilter, setCardekhoCityFilter] = useState<string>('All Cities');
 
-  // Synchronize with URL /store/Buy&Sell/SellVehicle
+  const [cityCatalogFilter, setCityCatalogFilter] = useState<string>('');
+  const [showLocationMapModal, setShowLocationMapModal] = useState<boolean>(false);
+
+  // Synchronize with URLs:
+  // /store/BuyUsedCars | /store/UsedCarsInYourCity | /store/SellMyCar | /store/UsedCarValuation | /store/DealershipNearMe
+  // /store/ExploreNewVehicles | /store/AllElectricVehicles | /store/PopularVehicles | /store/UpcomingVehicles
+  // /store/NewLaunches | /store/VehicleInsurance | /store/PopularBrands | /store/NewVehicleOffers | /store/FindVehicleDealers
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const checkSellUrl = () => {
+      const checkBuySellUrl = () => {
         const p = decodeURIComponent(window.location.pathname.toLowerCase());
-        if (p.includes('sellvehicle') || p.includes('valuation') || p.includes('checkprice')) {
+        const searchParams = new URLSearchParams(window.location.search);
+        const qCity = searchParams.get('city');
+        const qBrand = searchParams.get('brand');
+        const qType = searchParams.get('type');
+
+        if (qBrand) setCb360SelectedBrands([qBrand]);
+        if (qType) setCardekhoSelectedType(qType);
+
+        if (p.includes('dealership') || p.includes('findvehicledealers')) {
+          setCardekhoViewMode('buy');
+          setCarbike360PageMode('dealerships');
+          setCityCatalogFilter('');
+        } else if (p.includes('explorenew')) {
+          setCardekhoViewMode('buy');
+          setCarbike360PageMode('explore_new');
+          setCityCatalogFilter('');
+        } else if (p.includes('allelectric')) {
+          setCardekhoViewMode('buy');
+          setCarbike360PageMode('electric');
+          setCityCatalogFilter('');
+        } else if (p.includes('popularvehicle')) {
+          setCardekhoViewMode('buy');
+          setCarbike360PageMode('trending');
+          setCityCatalogFilter('');
+        } else if (p.includes('upcomingvehicle')) {
+          setCardekhoViewMode('buy');
+          setCarbike360PageMode('upcoming');
+          setCityCatalogFilter('');
+        } else if (p.includes('newlaunch')) {
+          setCardekhoViewMode('buy');
+          setCarbike360PageMode('latest');
+          setCityCatalogFilter('');
+        } else if (p.includes('vehicleinsurance')) {
+          setCardekhoViewMode('buy');
+          setCarbike360PageMode('insurance');
+          setCityCatalogFilter('');
+        } else if (p.includes('popularbrand')) {
+          setCardekhoViewMode('buy');
+          setCarbike360PageMode('brands');
+          setCityCatalogFilter('');
+        } else if (p.includes('newvehicleoffer')) {
+          setCardekhoViewMode('buy');
+          setCarbike360PageMode('offers');
+          setCityCatalogFilter('');
+        } else if (p.includes('sellvehicle') || p.includes('sellmycar') || p.includes('valuation') || p.includes('checkprice')) {
           setCardekhoViewMode('sell');
+          setCarbike360PageMode('portal_home');
+          setCityCatalogFilter('');
+        } else if (p.includes('usedcarsinyourcity')) {
+          setCardekhoViewMode('buy');
+          setCarbike360PageMode('portal_home');
+          if (qCity) {
+            setUserLocationCity(qCity);
+            setCityCatalogFilter(qCity);
+          } else {
+            setCityCatalogFilter(userLocationCity || 'Chennai');
+          }
         } else {
           setCardekhoViewMode('buy');
+          setCarbike360PageMode('portal_home');
+          setCityCatalogFilter('');
         }
       };
-      checkSellUrl();
-      window.addEventListener('popstate', checkSellUrl);
-      return () => window.removeEventListener('popstate', checkSellUrl);
+      checkBuySellUrl();
+      window.addEventListener('popstate', checkBuySellUrl);
+      return () => window.removeEventListener('popstate', checkBuySellUrl);
     }
-  }, []);
+  }, [userLocationCity, setUserLocationCity]);
 
   const handleNavigateToSell = () => {
     setCardekhoViewMode('sell');
+    setCarbike360PageMode('portal_home');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/store/Buy&Sell/SellVehicle');
+      window.history.pushState({}, '', '/store/SellMyCar');
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
     showToast('Switched to Sell Vehicle Portal');
   };
 
   const handleNavigateToBuy = () => {
     setCardekhoViewMode('buy');
+    setCarbike360PageMode('portal_home');
+    setCityCatalogFilter('');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/store/Buy&Sell');
+      window.history.pushState({}, '', '/store/BuyUsedCars');
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
     showToast('Returned to Certified Vehicles Catalog');
   };
@@ -76,6 +151,7 @@ export default function StoreBuySellHub({
   // CarBike360.com page mode
   const [carbike360PageMode, setCarbike360PageMode] = useState<
     | 'portal_home'
+    | 'explore_new'
     | 'find_new'
     | 'latest'
     | 'upcoming'
@@ -83,6 +159,9 @@ export default function StoreBuySellHub({
     | 'trending'
     | 'used_catalog'
     | 'dealerships'
+    | 'insurance'
+    | 'brands'
+    | 'offers'
   >('portal_home');
 
   // CarBike360 Left Sidebar Filters
@@ -109,44 +188,63 @@ export default function StoreBuySellHub({
           showToast={showToast}
           userLocationCity={userLocationCity}
         />
-      ) : carbike360PageMode === 'portal_home' ? (
-        /* 2. DEFAULT OVERVIEW ON http://localhost:3005/store/Buy&Sell */
-        /* SPLIT 2-COLUMN LAYOUT: IMAGE 1 (LEFT SIDEBAR FILTERS) + IMAGE 2 (RIGHT USED CARS GRID) */
+      ) : carbike360PageMode === 'portal_home' || carbike360PageMode === 'explore_new' ? (
+        /* 2. OVERVIEW ON /store/Buy&Sell AND /store/ExploreNewVehicles (Identical Clean Store Catalog UI) */
         <UsedCarCatalogView
+          catalogMode={carbike360PageMode === 'explore_new' ? 'new_explore' : 'used'}
           showToast={showToast}
           userLocationCity={userLocationCity}
           setUserLocationCity={setUserLocationCity}
           onSelectSellVehicle={handleNavigateToSell}
+          cityCatalogFilter={cityCatalogFilter}
+          onClearCityCatalogFilter={() => {
+            setCityCatalogFilter('');
+            if (typeof window !== 'undefined') {
+              window.history.pushState({}, '', '/store/BuyUsedCars');
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            }
+          }}
         />
       ) : (
         /* 3. DEDICATED CARBIKE360 SUB-PAGES */
         <>
           <div className="cb360-quick-status-bar animate-fade-in">
-            <div className="cb360-quick-status-left">
-              <span className="cb360-active-mode-badge">
-                <i className="fa-solid fa-layer-group"></i>
-                {carbike360PageMode === 'find_new' ? 'CarBike360 • New Cars in India' :
-                  carbike360PageMode === 'latest' ? 'CarBike360 • Latest Cars in India' :
-                    carbike360PageMode === 'upcoming' ? 'CarBike360 • Upcoming Cars 2026' :
-                      carbike360PageMode === 'electric' ? 'CarBike360 • 100% Electric Vehicles' :
-                        carbike360PageMode === 'trending' ? 'CarBike360 • Trending Cars' :
-                          carbike360PageMode === 'used_catalog' ? 'CarBike360 • Certified Pre-Owned' : 'CarBike360 • Dealerships'}
-              </span>
-              <span className="cb360-active-city-note">
-                <i className="fa-solid fa-location-dot"></i> City: <strong>{userLocationCity}</strong>
-              </span>
-            </div>
             <button
               type="button"
               className="cb360-top-return-portal-btn"
-              onClick={() => {
-                setCarbike360PageMode('portal_home');
-                showToast('Returned to Certified Cars Catalog');
-              }}
+              onClick={handleNavigateToBuy}
             >
               <i className="fa-solid fa-arrow-left"></i>
               <span>Back to Certified Cars</span>
             </button>
+            <div className="cb360-quick-status-right">
+              <span className="cb360-active-mode-badge">
+                <i className="fa-solid fa-layer-group"></i>
+                {carbike360PageMode === 'find_new' ? 'CarBike360 • New Cars in India' :
+                  carbike360PageMode === 'latest' ? 'CarBike360 • Latest Cars in India' :
+                    carbike360PageMode === 'upcoming' ? 'Upcoming Cars' :
+                      carbike360PageMode === 'electric' ? 'CarBike360 • 100% Electric Vehicles' :
+                        carbike360PageMode === 'trending' ? 'CarBike360 • Trending Vehicles' :
+                          carbike360PageMode === 'insurance' ? 'SART Shield • Vehicle Insurance' :
+                            carbike360PageMode === 'brands' ? 'CarBike360 • Popular Brands' :
+                              carbike360PageMode === 'offers' ? 'CarBike360 • Active Offers & Discounts' :
+                                carbike360PageMode === 'used_catalog' ? 'CarBike360 • Certified Pre-Owned' : 'CarBike360 • Dealerships'}
+              </span>
+              <div className="cb360-location-control-group">
+                <span className="cb360-active-city-note">
+                  <i className="fa-solid fa-location-dot"></i> City: <strong>{userLocationCity}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="cb360-edit-city-btn"
+                  onClick={() => setShowLocationMapModal(true)}
+                  title="Edit location on Google Map"
+                >
+                  <i className="fa-solid fa-pen-to-square"></i>
+                  <span>Edit</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           {carbike360PageMode === 'find_new' && (
@@ -169,7 +267,7 @@ export default function StoreBuySellHub({
               setCb360SortBy={setCb360SortBy}
               userLocationCity={userLocationCity}
               onSelectOnRoadPrice={(v) => setOnRoadPriceModalVehicle(v)}
-              onBackToPortal={() => setCarbike360PageMode('portal_home')}
+              onBackToPortal={handleNavigateToBuy}
               showToast={showToast}
             />
           )}
@@ -178,7 +276,7 @@ export default function StoreBuySellHub({
             <Carbike360LatestView
               userLocationCity={userLocationCity}
               onSelectOnRoadPrice={(v) => setOnRoadPriceModalVehicle(v)}
-              onBackToPortal={() => setCarbike360PageMode('portal_home')}
+              onBackToPortal={handleNavigateToBuy}
               showToast={showToast}
               onSelectBrand={(brand) => {
                 setCarbike360PageMode('find_new');
@@ -199,7 +297,7 @@ export default function StoreBuySellHub({
               setCb360UpcomingBudget={setCb360UpcomingBudget}
               cb360FaqOpenIndex={cb360FaqOpenIndex}
               setCb360FaqOpenIndex={setCb360FaqOpenIndex}
-              onBackToPortal={() => setCarbike360PageMode('portal_home')}
+              onBackToPortal={handleNavigateToBuy}
               showToast={showToast}
             />
           )}
@@ -208,7 +306,7 @@ export default function StoreBuySellHub({
             <Carbike360ElectricView
               userLocationCity={userLocationCity}
               onSelectOnRoadPrice={(v) => setOnRoadPriceModalVehicle(v)}
-              onBackToPortal={() => setCarbike360PageMode('portal_home')}
+              onBackToPortal={handleNavigateToBuy}
               showToast={showToast}
             />
           )}
@@ -217,7 +315,7 @@ export default function StoreBuySellHub({
             <Carbike360TrendingView
               userLocationCity={userLocationCity}
               onSelectOnRoadPrice={(v) => setOnRoadPriceModalVehicle(v)}
-              onBackToPortal={() => setCarbike360PageMode('portal_home')}
+              onBackToPortal={handleNavigateToBuy}
               showToast={showToast}
             />
           )}
@@ -230,7 +328,7 @@ export default function StoreBuySellHub({
               setUserLocationCity={setUserLocationCity}
               cardekhoCityFilter={cardekhoCityFilter}
               setCardekhoCityFilter={setCardekhoCityFilter}
-              onBackToPortal={() => setCarbike360PageMode('portal_home')}
+              onBackToPortal={handleNavigateToBuy}
               showToast={showToast}
             />
           )}
@@ -239,12 +337,54 @@ export default function StoreBuySellHub({
             <Carbike360DealershipsView
               userLocationCity={userLocationCity}
               setUserLocationCity={setUserLocationCity}
-              onBackToPortal={() => setCarbike360PageMode('portal_home')}
+              onBackToPortal={handleNavigateToBuy}
+              showToast={showToast}
+            />
+          )}
+
+          {carbike360PageMode === 'insurance' && (
+            <NewVehicleInsuranceView
+              userLocationCity={userLocationCity}
+              onBackToPortal={handleNavigateToBuy}
+              showToast={showToast}
+            />
+          )}
+
+          {carbike360PageMode === 'brands' && (
+            <PopularBrandsView
+              userLocationCity={userLocationCity}
+              onBackToPortal={handleNavigateToBuy}
+              showToast={showToast}
+              onSelectBrandToExplore={(brandName, category) => {
+                setCb360SelectedBrands([brandName]);
+                if (category && category !== 'Electric') setCardekhoSelectedType(category);
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', `/store/ExploreNewVehicles?brand=${encodeURIComponent(brandName)}`);
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                }
+              }}
+            />
+          )}
+
+          {carbike360PageMode === 'offers' && (
+            <NewVehicleOffersView
+              userLocationCity={userLocationCity}
+              onBackToPortal={handleNavigateToBuy}
               showToast={showToast}
             />
           )}
         </>
       )}
+
+      <LocationMapPickerModal
+        isOpen={showLocationMapModal}
+        currentCity={userLocationCity}
+        onClose={() => setShowLocationMapModal(false)}
+        onSelectLocation={(city) => {
+          setUserLocationCity(city);
+          showToast(`Location updated to ${city}`);
+        }}
+      />
     </section>
   );
 }

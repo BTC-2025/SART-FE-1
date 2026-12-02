@@ -1,0 +1,240 @@
+/* Image-1 Clean 2-Column Card Styling across ALL vehicles */
+.image1-style-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.image1-style-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+}
+
+.image1-media {
+  position: relative;
+  width: 100%;
+  height: 225px;
+  background: #f3f4f6;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.image1-media .used-car-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image1-bottom-left-badge {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f2937;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  z-index: 2;
+}
+
+.image1-heart-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  cursor: pointer;
+  z-index: 2;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.image1-heart-btn.favorited,
+.image1-heart-btn:hover {
+  color: #ef4444;
+}
+
+.image1-body {
+  padding: 16px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  cursor: pointer;
+}
+
+.image1-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.image1-brand-logo {
+  width: 22px;
+  height: 18px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #e5e7eb;
+}
+
+.image1-brand-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+  letter-spacing: 0.05em;
+}
+
+.image1-model-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.image1-variant-inline {
+  font-weight: 600;
+  color: #475569;
+  font-size: 14px;
+}
+
+.image1-meta-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.image1-meta-text {
+  font-size: 12.5px;
+  color: #4b5563;
+  font-weight: 500;
+}
+
+.image1-mini-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.image1-seat-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #334155;
+}
+
+.image1-seat-box i {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.image1-price-block {
+  margin-top: 2px;
+}
+
+.image1-price-val {
+  font-size: 19px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.image1-price-sub {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.image1-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.image1-add-cart-btn {
+  height: 38px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.image1-add-cart-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.image1-pay-booking-btn {
+  height: 38px;
+  background: #f97316;
+  color: #ffffff;
+  border: none;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s ease;
+}
+
+.image1-pay-booking-btn:hover {
+  background: #ea580c;
+}
+
+.image1-wishlist-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+.image1-wishlist-link {
+  background: none;
+  border: none;
+  color: #4b5563;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.image1-wishlist-link.active,
+.image1-wishlist-link:hover {
+  color: #ef4444;
+}

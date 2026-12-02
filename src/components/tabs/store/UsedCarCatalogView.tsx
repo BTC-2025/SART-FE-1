@@ -10,23 +10,40 @@ import {
 import { USED_BIKES_MOCK_DATA } from './usedBikesData';
 import { USED_COMMERCIAL_MOCK_DATA } from './commercialVehiclesData';
 import { VehicleCategoryType } from './vehicleBrandsModelsData';
+import {
+  ALL_BRAND_CAR_CATALOG,
+  ALL_BRAND_BIKE_CATALOG,
+  ALL_BRAND_TRUCK_CATALOG,
+  ALL_BRAND_AUTO_CATALOG,
+  ALL_BRAND_BUS_CATALOG,
+  ALL_BRAND_TRACTOR_CATALOG,
+  ALL_BRAND_VAN_CATALOG,
+  FULL_INDIA_VEHICLE_CATALOG
+} from './allBrandVehiclesCatalog';
 import UsedCarFilterSidebar from './UsedCarFilterSidebar';
 import UsedCarGridCard from './UsedCarGridCard';
 import VehicleSelectorHeader from './VehicleSelectorHeader';
+import VerifiedSellerDetailsModal from './VerifiedSellerDetailsModal';
 import './UsedCarsLayout.css';
 
 interface UsedCarCatalogViewProps {
+  catalogMode?: 'used' | 'new_explore';
   showToast: (msg: string) => void;
   userLocationCity?: string;
   setUserLocationCity?: (city: string) => void;
   onSelectSellVehicle?: () => void;
+  cityCatalogFilter?: string;
+  onClearCityCatalogFilter?: () => void;
 }
 
 export default function UsedCarCatalogView({
+  catalogMode = 'used',
   showToast,
   userLocationCity = 'Chennai',
   setUserLocationCity,
-  onSelectSellVehicle
+  onSelectSellVehicle,
+  cityCatalogFilter = '',
+  onClearCityCatalogFilter
 }: UsedCarCatalogViewProps) {
   // Primary vehicle category switcher
   const [vehicleType, setVehicleType] = useState<VehicleCategoryType>('All');
@@ -37,7 +54,73 @@ export default function UsedCarCatalogView({
   const [topSearchKeyword, setTopSearchKeyword] = useState('');
   const [sortBy, setSortBy] = useState<'relevance' | 'price_asc' | 'price_desc' | 'year_desc' | 'km_asc'>('relevance');
   const [currentPage, setCurrentPage] = useState(1);
-  const ITEMS_PER_PAGE = 6; // Exactly 2 rows of 3 columns
+  const [backendVehicles, setBackendVehicles] = useState<UsedCarItem[] | null>(null);
+  const [backendSourceLoaded, setBackendSourceLoaded] = useState(false);
+  const ITEMS_PER_PAGE = 8; // 2 columns per row x 4 rows
+
+  // Sync URL /store/Buy&Sell/<Category> and /store/ExploreNewVehicles(?brand=..&type=..)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncCategoryFromUrl = () => {
+      const p = decodeURIComponent(window.location.pathname.toLowerCase());
+      const params = new URLSearchParams(window.location.search);
+      const qType = params.get('type') as VehicleCategoryType | null;
+      const qBrand = params.get('brand');
+
+      if (qBrand) {
+        setSelectedBrand(qBrand);
+      }
+      if (qType) {
+        setVehicleType(qType);
+      } else if (p.includes('explorenew')) {
+        if (!qType) setVehicleType('All');
+      } else if (p.includes('buy&sell') || p.includes('buyusedcars')) {
+        if (p.includes('cars&suvs') || p.includes('/cars')) setVehicleType('Car');
+        else if (p.includes('bikes&scooters') || p.includes('/bikes')) setVehicleType('Bike');
+        else if (p.includes('commercialvans') || p.includes('/vans')) setVehicleType('Van');
+        else if (p.includes('/buses')) setVehicleType('Bus');
+        else if (p.includes('trucks&lorries') || p.includes('/trucks')) setVehicleType('Truck');
+        else if (p.includes('agritractors') || p.includes('/tractors')) setVehicleType('Tractor');
+        else if (p.includes('3-wheelers') || p.includes('/autos')) setVehicleType('Auto');
+        else if (p.includes('electricev') || p.includes('/electric')) setVehicleType('Electric');
+        else if (p.endsWith('/buy&sell') || p.endsWith('/buyusedcars')) setVehicleType('All');
+      }
+    };
+    syncCategoryFromUrl();
+    window.addEventListener('popstate', syncCategoryFromUrl);
+    return () => window.removeEventListener('popstate', syncCategoryFromUrl);
+  }, []);
+
+  // Fetch all brands, models & vehicles from Backend API (/api/vehicles)
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    fetch(`/api/vehicles?category=${encodeURIComponent(vehicleType)}&limit=1000`, {
+      cache: 'no-store',
+      signal: controller.signal
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        if (data && data.success && Array.isArray(data.items) && data.items.length > 0) {
+          setBackendVehicles(data.items as UsedCarItem[]);
+          setBackendSourceLoaded(true);
+        } else {
+          setBackendVehicles(null);
+          setBackendSourceLoaded(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBackendVehicles(null);
+          setBackendSourceLoaded(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [vehicleType]);
 
   // Modals state
   const [offerModalCar, setOfferModalCar] = useState<UsedCarItem | null>(null);
@@ -46,91 +129,23 @@ export default function UsedCarCatalogView({
 
   const [sellerModalCar, setSellerModalCar] = useState<UsedCarItem | null>(null);
 
-  // Switch base dataset depending on vehicleType
+  // Switch base dataset cleanly depending on vehicleType using Backend API (with instant local fallback)
   const baseVehicles = useMemo(() => {
-    if (vehicleType === 'Bike') {
-      return USED_BIKES_MOCK_DATA;
-    }
-    if (vehicleType === 'Truck') {
-      return USED_COMMERCIAL_MOCK_DATA.filter(
-        c =>
-          c.bodyType.includes('Truck') ||
-          c.bodyType.includes('Tipper') ||
-          [
-            'Ashok Leyland',
-            'Tata Motors',
-            'Eicher Motors',
-            'BharatBenz',
-            'Mahindra',
-            'Euler Motors',
-            'Isuzu',
-            'Volvo Trucks',
-            'Scania'
-          ].includes(c.brand)
-      );
-    }
-    if (vehicleType === 'Auto') {
-      return USED_COMMERCIAL_MOCK_DATA.filter(
-        c =>
-          c.bodyType.includes('3-Wheeler') ||
-          [
-            'Bajaj',
-            'Piaggio',
-            'Atul Auto',
-            'Altigreen',
-            'TVS',
-            'Omega Seiki Mobility (OSM)'
-          ].includes(c.brand)
-      );
-    }
-    if (vehicleType === 'Bus') {
-      return USED_COMMERCIAL_MOCK_DATA.filter(
-        c =>
-          c.bodyType.includes('Bus') ||
-          c.name.includes('Starbus') ||
-          c.name.includes('Traveller') ||
-          c.name.includes('Viking')
-      );
-    }
-    if (vehicleType === 'Tractor') {
-      return USED_COMMERCIAL_MOCK_DATA.filter(
-        c =>
-          c.bodyType.includes('Tractor') ||
-          c.bodyType.includes('Earthmover') ||
-          [
-            'Mahindra',
-            'Swaraj',
-            'John Deere',
-            'Sonalika',
-            'JCB',
-            'Massey Ferguson',
-            'Escorts',
-            'New Holland',
-            'Kubota'
-          ].includes(c.brand)
-      );
-    }
-    if (vehicleType === 'Van') {
-      return USED_COMMERCIAL_MOCK_DATA.filter(
-        c => c.bodyType.includes('Van') || c.bodyType.includes('Mini Truck')
-      );
-    }
+    if (backendVehicles && backendVehicles.length > 0) return backendVehicles;
+    if (vehicleType === 'Bike') return ALL_BRAND_BIKE_CATALOG;
+    if (vehicleType === 'Truck') return ALL_BRAND_TRUCK_CATALOG;
+    if (vehicleType === 'Auto') return ALL_BRAND_AUTO_CATALOG;
+    if (vehicleType === 'Bus') return ALL_BRAND_BUS_CATALOG;
+    if (vehicleType === 'Tractor') return ALL_BRAND_TRACTOR_CATALOG;
+    if (vehicleType === 'Van') return ALL_BRAND_VAN_CATALOG;
     if (vehicleType === 'Electric') {
-      return [
-        ...USED_CARS_MOCK_DATA.filter(c => c.fuel === 'Electric'),
-        ...USED_BIKES_MOCK_DATA.filter(b => b.fuel === 'Electric'),
-        ...USED_COMMERCIAL_MOCK_DATA.filter(v => v.fuel === 'Electric')
-      ];
+      return FULL_INDIA_VEHICLE_CATALOG.filter(v => v.fuel === 'Electric');
     }
     if (vehicleType === 'All') {
-      return [
-        ...USED_CARS_MOCK_DATA,
-        ...USED_BIKES_MOCK_DATA.slice(0, 6),
-        ...USED_COMMERCIAL_MOCK_DATA
-      ];
+      return FULL_INDIA_VEHICLE_CATALOG;
     }
-    return USED_CARS_MOCK_DATA;
-  }, [vehicleType]);
+    return ALL_BRAND_CAR_CATALOG;
+  }, [backendVehicles, vehicleType]);
 
   // Filter application
   const filteredVehicles = useMemo(() => {
@@ -182,7 +197,14 @@ export default function UsedCarCatalogView({
       }
 
       // 4. Brand + Model from Sidebar
-      if (filters.selectedBrands.length > 0 && !filters.selectedBrands.includes(car.brand)) {
+      if (
+        filters.selectedBrands.length > 0 &&
+        !filters.selectedBrands.some(
+          (b) =>
+            car.brand.toLowerCase().includes(b.toLowerCase()) ||
+            b.toLowerCase().includes(car.brand.toLowerCase())
+        )
+      ) {
         return false;
       }
       if (filters.brandSearchText.trim()) {
@@ -231,8 +253,11 @@ export default function UsedCarCatalogView({
       }
 
       // 12. Seller Type
-      if (filters.sellerType !== 'All Cars' && !filters.sellerType.startsWith('All') && car.sellerType !== filters.sellerType) {
-        return false;
+      if (filters.sellerType && !filters.sellerType.startsWith('All')) {
+        const wantPrefix = filters.sellerType.split(' ')[0].toLowerCase();
+        if (!car.sellerType.toLowerCase().startsWith(wantPrefix)) {
+          return false;
+        }
       }
 
       // 13. Premium Sellers
@@ -243,12 +268,15 @@ export default function UsedCarCatalogView({
       }
 
       // 14. RTO
-      if (filters.rtoStates.length > 0 && !filters.rtoStates.includes(car.rtoState)) {
+      if (
+        filters.rtoStates.length > 0 &&
+        !filters.rtoStates.some((s) => s.toLowerCase() === car.rtoState.toLowerCase())
+      ) {
         return false;
       }
 
       // 15. Seats (for cars)
-      if (vehicleType === 'Car' && filters.seats.length > 0 && !filters.seats.includes(car.seats)) {
+      if (vehicleType === 'Car' && filters.seats.length > 0 && !filters.seats.includes(Number(car.seats))) {
         return false;
       }
 
@@ -265,7 +293,13 @@ export default function UsedCarCatalogView({
         if (!matchesDisc) return false;
       }
 
-      // 17. Top keyword search
+      // 17. City in Your City Route Filter (if active)
+      if (cityCatalogFilter) {
+        const cityNorm = cityCatalogFilter.toLowerCase().replace('delhi ncr', 'delhi');
+        if (!car.location.toLowerCase().includes(cityNorm)) return false;
+      }
+
+      // 18. Top keyword search
       if (topSearchKeyword.trim()) {
         const q = topSearchKeyword.toLowerCase();
         const fullStr = `${car.name} ${car.brand} ${car.model} ${car.variant} ${car.location} ${car.rto}`.toLowerCase();
@@ -280,7 +314,7 @@ export default function UsedCarCatalogView({
       if (sortBy === 'km_asc') return a.kms - b.kms;
       return 0; // relevance
     });
-  }, [baseVehicles, selectedBrand, selectedModel, filters, topSearchKeyword, sortBy, vehicleType]);
+  }, [baseVehicles, selectedBrand, selectedModel, filters, topSearchKeyword, sortBy, vehicleType, cityCatalogFilter]);
 
   const handleResetFilters = () => {
     setFilters(INITIAL_USED_CARS_FILTER);
@@ -344,13 +378,12 @@ export default function UsedCarCatalogView({
           setVehicleType(t);
           setSelectedBrand('');
           setSelectedModel('');
-          setFilters(p => ({
-            ...p,
+          setTopSearchKeyword('');
+          setFilters({
+            ...INITIAL_USED_CARS_FILTER,
             maxBudget: t === 'Bike' ? 500000 : 50000000,
-            maxKms: t === 'Bike' ? 60000 : 260000,
-            selectedBrands: [],
-            budgetTiers: []
-          }));
+            maxKms: t === 'Bike' ? 60000 : 260000
+          });
         }}
         selectedBrand={selectedBrand}
         onBrandChange={(b) => setSelectedBrand(b)}
@@ -359,13 +392,32 @@ export default function UsedCarCatalogView({
         showToast={showToast}
         onOpenSellVehicle={onSelectSellVehicle || (() => {})}
         userCity={userLocationCity}
+        baseRouteMode={catalogMode === 'new_explore' ? 'explore_new' : 'buy_sell'}
       />
 
       {/* 2. CATALOG HEADER STRIP */}
       <div className="catalog-top-header-strip">
         <div className="catalog-top-title-group">
           <h2>
-            {vehicleType === 'Truck'
+            {catalogMode === 'new_explore'
+              ? vehicleType === 'Truck'
+                ? `Explore New Commercial Trucks & Lorries in ${userLocationCity}`
+                : vehicleType === 'Auto'
+                ? `Explore New 3-Wheelers & Auto Rickshaws in ${userLocationCity}`
+                : vehicleType === 'Bus'
+                ? `Explore New Buses & Tourist Coaches in ${userLocationCity}`
+                : vehicleType === 'Tractor'
+                ? `Explore New Agri Tractors & Equipment in ${userLocationCity}`
+                : vehicleType === 'Van'
+                ? `Explore New Commercial Delivery Vans in ${userLocationCity}`
+                : vehicleType === 'Bike'
+                ? `Explore New Bikes & Scooters in ${userLocationCity}`
+                : vehicleType === 'Electric'
+                ? `Explore New 100% Electric Vehicles (EV) in ${userLocationCity}`
+                : vehicleType === 'Car'
+                ? `Explore New Cars & SUVs in ${userLocationCity}`
+                : `Explore All New Vehicles in ${userLocationCity}`
+              : vehicleType === 'Truck'
               ? `Certified Commercial Trucks & Lorries for Sale in ${userLocationCity}`
               : vehicleType === 'Auto'
               ? `Certified 3-Wheelers & Auto Rickshaws in ${userLocationCity}`
@@ -385,7 +437,7 @@ export default function UsedCarCatalogView({
             {selectedBrand && <span> • {selectedBrand} {selectedModel}</span>}
           </h2>
           <span className="catalog-cars-count-badge">
-            {filteredVehicles.length} of {baseVehicles.length} Vehicles Available
+            {filteredVehicles.length} of {baseVehicles.length} Vehicles Available {backendSourceLoaded ? '• Live Backend Catalog' : ''}
           </span>
         </div>
 
@@ -431,6 +483,7 @@ export default function UsedCarCatalogView({
       {/* 3. ACTIVE FILTER CHIPS (IF ANY ACTIVE) */}
       {(selectedBrand ||
         selectedModel ||
+        cityCatalogFilter ||
         filters.selectedBrands.length > 0 ||
         filters.fuelTypes.length > 0 ||
         filters.transmissions.length > 0 ||
@@ -438,6 +491,11 @@ export default function UsedCarCatalogView({
         topSearchKeyword) && (
         <div className="active-filters-chips-strip animate-fade-in">
           <span className="active-filters-label">Active Filters:</span>
+          {cityCatalogFilter && (
+            <span className="active-chip brand-chip">
+              City: {cityCatalogFilter} <i className="fa-solid fa-xmark" onClick={() => onClearCityCatalogFilter?.()}></i>
+            </span>
+          )}
           {selectedBrand && (
             <span className="active-chip brand-chip">
               Brand: {selectedBrand} <i className="fa-solid fa-xmark" onClick={() => setSelectedBrand('')}></i>
@@ -496,6 +554,7 @@ export default function UsedCarCatalogView({
                   <UsedCarGridCard
                     key={car.id}
                     car={car}
+                    catalogMode={catalogMode}
                     onMakeOffer={handleOpenOfferModal}
                     onViewSellerDetails={handleOpenSellerModal}
                     showToast={showToast}
@@ -503,58 +562,71 @@ export default function UsedCarCatalogView({
                 ))}
               </div>
 
-              {/* Dynamic Pagination Controls: Page 1, 2, 3, 4, 5... */}
-              {totalPages > 1 && (
-                <div className="used-cars-pagination-wrap">
-                  <button
-                    type="button"
-                    className="pagination-btn"
-                    onClick={() => {
-                      setCurrentPage((prev) => Math.max(1, prev - 1));
-                      document.querySelector('.catalog-grid-column')?.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    disabled={currentPage === 1}
-                    title="Previous Page"
-                  >
-                    <i className="fa-solid fa-chevron-left"></i>
-                  </button>
+              {/* Dynamic Pagination Controls: max 10 visible page numbers (< 1..10 >) */}
+              {totalPages > 1 && (() => {
+                const maxVisible = 10;
+                const startPage = Math.max(
+                  1,
+                  Math.min(currentPage - Math.floor(maxVisible / 2), totalPages - maxVisible + 1)
+                );
+                const endPage = Math.min(totalPages, startPage + maxVisible - 1);
+                const visiblePages = Array.from(
+                  { length: endPage - startPage + 1 },
+                  (_, i) => startPage + i
+                );
 
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                return (
+                  <div className="used-cars-pagination-wrap">
                     <button
-                      key={pageNum}
                       type="button"
-                      className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                      className="pagination-btn pagination-arrow"
                       onClick={() => {
-                        setCurrentPage(pageNum);
+                        setCurrentPage((prev) => Math.max(1, prev - 1));
                         document.querySelector('.catalog-grid-column')?.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
+                      disabled={currentPage === 1}
+                      title="Previous Page"
                     >
-                      {pageNum}
+                      <i className="fa-solid fa-chevron-left"></i>
                     </button>
-                  ))}
 
-                  <button
-                    type="button"
-                    className="pagination-btn"
-                    onClick={() => {
-                      setCurrentPage((prev) => Math.min(totalPages, prev + 1));
-                      document.querySelector('.catalog-grid-column')?.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    disabled={currentPage === totalPages}
-                    title="Next Page"
-                  >
-                    <i className="fa-solid fa-chevron-right"></i>
-                  </button>
-                </div>
-              )}
+                    {visiblePages.map((pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                        onClick={() => {
+                          setCurrentPage(pageNum);
+                          document.querySelector('.catalog-grid-column')?.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        {pageNum}
+                      </button>
+                    ))}
+
+                    <button
+                      type="button"
+                      className="pagination-btn pagination-arrow"
+                      onClick={() => {
+                        setCurrentPage((prev) => Math.min(totalPages, prev + 1));
+                        document.querySelector('.catalog-grid-column')?.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      disabled={currentPage === totalPages}
+                      title="Next Page"
+                    >
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </button>
+                  </div>
+                );
+              })()}
             </>
           ) : (
             <div className="used-cars-empty-state animate-fade-in">
               <div className="empty-state-icon">
                 <i className={`fa-solid ${vehicleType === 'Bike' ? 'fa-motorcycle' : 'fa-car-side'}`}></i>
               </div>
-              <h3>No matching {vehicleType === 'Bike' ? 'bikes' : 'cars'} found</h3>
-              <p>We couldn&apos;t find any {vehicleType === 'Bike' ? 'bikes' : 'cars'} matching your selected brand, model, or filter criteria.</p>
+              <h3>No matching {vehicleType === 'Bike' ? 'bikes' : vehicleType === 'Truck' ? 'trucks' : vehicleType === 'Van' ? 'commercial vans' : vehicleType === 'Bus' ? 'buses' : vehicleType === 'Tractor' ? 'tractors' : vehicleType === 'Auto' ? '3-wheelers' : 'vehicles'} found</h3>
+              <p>We couldn&apos;t find any {vehicleType.toLowerCase()} matching your selected brand, model, or filter criteria.</p>
               <button
                 type="button"
                 className="btn-empty-reset"
@@ -632,103 +704,12 @@ export default function UsedCarCatalogView({
         </div>
       )}
 
-      {/* MODAL 2: VIEW SELLER DETAILS */}
-      {sellerModalCar && (
-        <div className="used-car-modal-overlay" onClick={handleCloseSellerModal}>
-          <div className="used-car-modal-card animate-scale seller-details-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <div className="modal-header-title">
-                <i className="fa-solid fa-store"></i>
-                <span>Verified Seller Details</span>
-              </div>
-              <button type="button" className="modal-close-btn" onClick={handleCloseSellerModal}>
-                <i className="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-
-            <div className="seller-modal-body">
-              <div className="seller-info-banner">
-                <div className="seller-avatar">
-                  <i className="fa-solid fa-building-user"></i>
-                </div>
-                <div>
-                  <h3 className="seller-name">{sellerModalCar.sellerDetails.name}</h3>
-                  <div className="seller-type-tag">
-                    <i className="fa-solid fa-circle-check"></i>
-                    <span>{sellerModalCar.sellerDetails.type}</span>
-                    <span className="seller-star-rating">★ {sellerModalCar.sellerDetails.rating}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="seller-details-list">
-                <div className="detail-item">
-                  <i className="fa-solid fa-phone"></i>
-                  <div>
-                    <label>Contact Number</label>
-                    <a href={`tel:${sellerModalCar.sellerDetails.phone}`} className="phone-link">
-                      {sellerModalCar.sellerDetails.phone}
-                    </a>
-                  </div>
-                </div>
-
-                <div className="detail-item">
-                  <i className="fa-solid fa-location-dot"></i>
-                  <div>
-                    <label>Hub / Dealership Address</label>
-                    <p>{sellerModalCar.sellerDetails.address}</p>
-                  </div>
-                </div>
-
-                <div className="detail-item">
-                  <i className="fa-solid fa-certificate"></i>
-                  <div>
-                    <label>Quality &amp; Inspection Status</label>
-                    <p className="inspection-text">{sellerModalCar.sellerDetails.inspectionScore}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="seller-modal-car-specs">
-                <h4>{sellerModalCar.name} • {sellerModalCar.price}</h4>
-                <div className="specs-badges-cloud">
-                  <span>{sellerModalCar.kmsDisplay}</span>
-                  <span>{sellerModalCar.fuel}</span>
-                  <span>{sellerModalCar.transmission}</span>
-                  <span>RTO: {sellerModalCar.rto}</span>
-                  <span>{sellerModalCar.ownership}</span>
-                </div>
-              </div>
-
-              <div className="seller-actions-btn-group">
-                <button
-                  type="button"
-                  className="btn-call-seller"
-                  onClick={() => {
-                    if (typeof window !== 'undefined') window.location.href = `tel:${sellerModalCar.sellerDetails.phone}`;
-                    showToast(`Calling ${sellerModalCar.sellerDetails.name}`);
-                  }}
-                >
-                  <i className="fa-solid fa-phone-volume"></i>
-                  <span>Call Seller Now</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="btn-book-testdrive"
-                  onClick={() => {
-                    showToast(`Test drive appointment requested for ${sellerModalCar.name}! Executive will confirm schedule.`);
-                    handleCloseSellerModal();
-                  }}
-                >
-                  <i className="fa-solid fa-key"></i>
-                  <span>Book Free Doorstep Inspection</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* MODAL 2: VERIFIED SELLER & 6-ANGLE VEHICLE DETAILS */}
+      <VerifiedSellerDetailsModal
+        car={sellerModalCar}
+        onClose={handleCloseSellerModal}
+        showToast={showToast}
+      />
     </div>
   );
 }

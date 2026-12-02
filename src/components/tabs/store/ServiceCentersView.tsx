@@ -234,13 +234,7 @@ export default function ServiceCentersView({
           SERVICE CENTERS
         </button>
 
-        <button
-          type="button"
-          className="sc-top-tab-btn"
-          onClick={() => navigateTo('/store/Buy&Sell')}
-        >
-          BUY &amp; SELL VEHICLES
-        </button>
+
       </div>
 
       {/* 2. VEHICLE CATEGORY SELECTOR CHIPS (Bike, Car, Truck, Auto, Bus, Tractor, EV) */}

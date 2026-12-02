@@ -32,25 +32,27 @@
   color: #38bdf8;
 }
 
-/* Top Fitment Bar: Sticky below the Top Nav */
+/* Top Fitment Bar: Scrolls naturally with the page (not sticky/overlapping cards) */
 .boodmo-fitment-selector-card {
-  position: sticky !important;
-  top: 70px !important;
-  z-index: 950 !important;
+  position: relative !important;
+  top: auto !important;
+  z-index: 10 !important;
   background: #ffffff !important;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04) !important;
 }
 
-/* Left Sidebar: Sticky and clean container */
+/* Left Sidebar: Tall, clean sticky category panel */
 .store-left-sidebar {
   position: sticky !important;
-  top: 260px !important;
-  height: calc(100vh - 280px) !important;
-  max-height: calc(100vh - 280px) !important;
+  top: 82px !important;
+  height: calc(100vh - 96px) !important;
+  max-height: calc(100vh - 96px) !important;
+  min-height: 560px !important;
+  align-self: start !important;
   display: flex !important;
   flex-direction: column !important;
   overflow: visible !important;
-  z-index: 900 !important;
+  z-index: 20 !important;
 }
 
 .store-left-sidebar .sidebar-card {
@@ -371,6 +373,7 @@
   align-items: center;
   justify-content: space-between;
   background: #f8fafc;
+  flex-shrink: 0;
 }
 
 .acc-point-title-group {
@@ -398,25 +401,32 @@
 }
 
 .acc-point-city-tabs {
-  padding: 10px 24px;
+  padding: 14px 24px;
   background: #ffffff;
   border-bottom: 1px solid #f1f5f9;
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  overflow: visible;
+  flex-shrink: 0;
 }
 
 .acc-city-tab-btn {
-  padding: 6px 14px;
+  padding: 8px 16px;
+  min-height: 36px;
   border-radius: 9999px;
   border: 1px solid #cbd5e1;
   background: #ffffff;
   color: #475569;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .acc-city-tab-btn.active {
@@ -426,6 +436,8 @@
 }
 
 .acc-point-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 20px 24px;
   overflow-y: auto;
   display: flex;

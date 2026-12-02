@@ -969,7 +969,7 @@ const CATALOG_ITEMS: StoreProduct[] = [
     rating: 4.98,
     reviewsCount: 3100,
     icon: 'fa-truck-pickup',
-    image: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=600&q=80',
+    image: '/images/sos-highway-breakdown-2.jpg',
     vehicle: 'Universal',
     category: 'Emergency',
     section: 'Emergency & Roadside Assistance',
