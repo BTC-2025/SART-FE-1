@@ -22,6 +22,7 @@ export function Carbike360LatestView({
 }: LatestViewProps) {
   const [showMoreBrands, setShowMoreBrands] = useState(false);
   const [latestSort, setLatestSort] = useState<'newest' | 'low' | 'high'>('newest');
+  const [latestPage, setLatestPage] = useState(1);
 
   // Filter latest cars
   const latestCars = useMemo(() => {
@@ -66,22 +67,7 @@ export function Carbike360LatestView({
 
   return (
     <div className="cb360-page-container animate-fade-in">
-      {/* 1. Breadcrumbs */}
-      <div className="cb360-breadcrumb-row">
-        <div className="cb360-crumbs-list">
-          <span className="crumb-link" onClick={onBackToPortal}>Home</span>
-          <i className="fa-solid fa-chevron-right crumb-sep"></i>
-          <span className="crumb-link" onClick={onBackToPortal}>Cars</span>
-          <i className="fa-solid fa-chevron-right crumb-sep"></i>
-          <span className="crumb-current">Latest Cars in India</span>
-        </div>
-        <button type="button" className="cb360-back-portal-btn" onClick={onBackToPortal}>
-          <i className="fa-solid fa-arrow-left"></i>
-          <span>Back to Portal Overview</span>
-        </button>
-      </div>
-
-      {/* 2. Top Chetak Banner Ad */}
+      {/* 1. Top Chetak Banner Ad */}
       <Carbike360ChetakLeaderboardAd showToast={showToast} />
 
       {/* 3. Header Text matching Image 2 */}
@@ -106,67 +92,125 @@ export function Carbike360LatestView({
 
       {/* 4. Two-Column Layout (Image 2: Left Main Column + Right Sidebar) */}
       <div className="cb360-image2-layout">
-        {/* LEFT / MAIN COLUMN: LATEST CARS */}
+        {/* LEFT / MAIN COLUMN: LATEST CARS (3 cols x 2 rows = 6 per page) */}
         <div className="cb360-image2-main-col">
-          <div className="cb360-cards-container">
-            {latestCars.map((veh, index) => (
-              <React.Fragment key={veh.id}>
-                <div className="cb360-horizontal-card animate-fade-in">
-                  <div className="cb360-card-media">
-                    <img src={veh.image} alt={veh.name} loading="lazy" />
-                    <span className="cb360-photo-count-pill"><i className="fa-regular fa-image"></i> 1/12</span>
-                    <span className="cb360-360-badge"><i className="fa-solid fa-rotate"></i> 360°</span>
-                  </div>
-
-                  <div className="cb360-card-content">
-                    <div className="cb360-card-head-row">
-                      <div className="cb360-name-block">
-                        <h3 className="cb360-car-name">{veh.name}</h3>
-                        {veh.badgeTag && (
-                          <span className={`cb360-tag-pill ${veh.badgeTag.toLowerCase()}`}>
-                            {veh.badgeTag}
-                          </span>
-                        )}
+          {(() => {
+            const itemsPerPage = 6;
+            const totalPages = Math.max(1, Math.ceil(latestCars.length / itemsPerPage));
+            const safePage = Math.min(latestPage, totalPages);
+            const pagedLatestCars = latestCars.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
+            return (
+              <>
+                <div
+                  className="cb360-cards-container"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                    gap: '16px'
+                  }}
+                >
+                  {pagedLatestCars.map((veh) => (
+                    <div
+                      key={veh.id}
+                      className="cb360-horizontal-card animate-fade-in"
+                      style={{ flexDirection: 'column', height: '100%' }}
+                    >
+                      <div className="cb360-card-media" style={{ width: '100%', height: '165px' }}>
+                        <img src={veh.image} alt={veh.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <span className="cb360-photo-count-pill"><i className="fa-regular fa-image"></i> 1/12</span>
+                        <span className="cb360-360-badge"><i className="fa-solid fa-rotate"></i> 360°</span>
                       </div>
-                      <div className="cb360-rating-block">
-                        <span className="cb360-star-pill"><i className="fa-solid fa-star"></i> {veh.rating}</span>
-                        <button type="button" className="cb360-heart-fav" onClick={() => showToast(`Saved ${veh.name} to Wishlist`)}>
-                          <i className="fa-regular fa-heart"></i>
-                        </button>
+
+                      <div className="cb360-card-content" style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                        <div>
+                          <div className="cb360-card-head-row">
+                            <div className="cb360-name-block">
+                              <h3 className="cb360-car-name">{veh.name}</h3>
+                              {veh.badgeTag && (
+                                <span className={`cb360-tag-pill ${veh.badgeTag.toLowerCase()}`}>
+                                  {veh.badgeTag}
+                                </span>
+                              )}
+                            </div>
+                            <div className="cb360-rating-block">
+                              <span className="cb360-star-pill"><i className="fa-solid fa-star"></i> {veh.rating}</span>
+                              <button type="button" className="cb360-heart-fav" onClick={() => showToast(`Saved ${veh.name} to Wishlist`)}>
+                                <i className="fa-regular fa-heart"></i>
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="cb360-specs-row">
+                            <span className="cb360-spec-col"><i className="fa-solid fa-gas-pump"></i> <span>{veh.fuel}</span></span>
+                            <span className="cb360-spec-col"><i className="fa-solid fa-gauge-high"></i> <span>{veh.mileage}</span></span>
+                            <span className="cb360-spec-col"><i className="fa-solid fa-gears"></i> <span>{veh.transmission || 'Automatic'}</span></span>
+                          </div>
+                        </div>
+
+                        <div className="cb360-card-bottom-row">
+                          <div className="cb360-price-wrap">
+                            <span className="cb360-price-tag">{veh.priceRange}</span>
+                            <span className="cb360-price-sub">Avg. Ex-Showroom price</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="cb360-btn-onroad"
+                            onClick={() => onSelectOnRoadPrice(veh)}
+                          >
+                            <span>Get on-road price</span>
+                            <i className="fa-solid fa-chevron-right"></i>
+                          </button>
+                        </div>
                       </div>
                     </div>
-
-                    <div className="cb360-specs-row">
-                      <span className="cb360-spec-col"><i className="fa-solid fa-gas-pump"></i> <span>{veh.fuel}</span></span>
-                      <span className="cb360-spec-col"><i className="fa-solid fa-gauge-high"></i> <span>{veh.mileage}</span></span>
-                      <span className="cb360-spec-col"><i className="fa-solid fa-gears"></i> <span>{veh.transmission || 'Automatic'}</span></span>
-                      <span className="cb360-spec-col"><i className="fa-solid fa-users"></i> <span>{veh.seating || '5 Seater'}</span></span>
-                    </div>
-
-                    <div className="cb360-card-bottom-row">
-                      <div className="cb360-price-wrap">
-                        <span className="cb360-price-tag">{veh.priceRange}</span>
-                        <span className="cb360-price-sub">Avg. Ex-Showroom price</span>
-                      </div>
-                      <button
-                        type="button"
-                        className="cb360-btn-onroad"
-                        onClick={() => onSelectOnRoadPrice(veh)}
-                      >
-                        <span>Get on-road price</span>
-                        <i className="fa-solid fa-chevron-right"></i>
-                      </button>
-                    </div>
-                  </div>
+                  ))}
                 </div>
 
-                {/* Chetak leaderboard ad every 3 cars */}
-                {(index + 1) % 3 === 0 && index + 1 < latestCars.length && (
-                  <Carbike360ChetakLeaderboardAd showToast={showToast} />
+                {totalPages > 1 && (
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', marginTop: '24px' }}>
+                    <button
+                      type="button"
+                      disabled={safePage === 1}
+                      onClick={() => setLatestPage((p) => Math.max(1, p - 1))}
+                      style={{
+                        width: '38px', height: '38px', borderRadius: '10px', border: '1px solid #e2e8f0',
+                        background: '#ffffff', color: safePage === 1 ? '#cbd5e1' : '#0f172a', cursor: safePage === 1 ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      <i className="fa-solid fa-chevron-left"></i>
+                    </button>
+                    {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => setLatestPage(pageNum)}
+                        style={{
+                          width: '38px', height: '38px', borderRadius: '10px',
+                          border: safePage === pageNum ? 'none' : '1px solid #e2e8f0',
+                          background: safePage === pageNum ? '#f97316' : '#ffffff',
+                          color: safePage === pageNum ? '#ffffff' : '#0f172a',
+                          fontWeight: 700, cursor: 'pointer'
+                        }}
+                      >
+                        {pageNum}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      disabled={safePage === totalPages}
+                      onClick={() => setLatestPage((p) => Math.min(totalPages, p + 1))}
+                      style={{
+                        width: '38px', height: '38px', borderRadius: '10px', border: '1px solid #e2e8f0',
+                        background: '#ffffff', color: safePage === totalPages ? '#cbd5e1' : '#0f172a', cursor: safePage === totalPages ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </button>
+                  </div>
                 )}
-              </React.Fragment>
-            ))}
-          </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* RIGHT SIDEBAR (Matching Image 2: Chetak Ad + Explore Latest Cars Brands Grid) */}

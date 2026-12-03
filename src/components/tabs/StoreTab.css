@@ -21,7 +21,6 @@
   background: #ffffff;
   color: #1e293b;
   min-height: 100vh;
-  padding-bottom: 80px;
 }
 
 #tab-store.active {
@@ -62,9 +61,8 @@
   padding: 12px 0;
   border-bottom: 1px solid #eef2f6;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-  position: sticky;
-  top: 0;
-  z-index: 1000;
+  position: relative;
+  z-index: 100;
 }
 
 .store-top-bar-content {
@@ -2222,13 +2220,18 @@
   flex-wrap: nowrap !important;
 }
 
-/* 6 BUTTONS STRIP IN SINGLE ROW */
+/* 6 BUTTONS STRIP IN SINGLE ROW - HORIZONTALLY SCROLLABLE */
 .sart-super-hub-nav.single-row-nav {
   display: flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
-  gap: 6px !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
   width: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-behavior: smooth !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: thin !important;
   padding: 6px !important;
   margin: 0 !important;
   background: #f1f5f9 !important;
@@ -2243,7 +2246,7 @@
   justify-content: center !important;
   gap: 8px !important;
   height: 44px !important;
-  padding: 0 16px !important;
+  padding: 0 18px !important;
   border-radius: 10px !important;
   border: 1px solid transparent !important;
   background: transparent !important;
@@ -2254,9 +2257,9 @@
   white-space: nowrap !important;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
   text-decoration: none !important;
-  flex: 1 1 0 !important;
+  flex: 0 0 auto !important;
   width: auto !important;
-  min-width: 0 !important;
+  min-width: max-content !important;
   box-sizing: border-box !important;
 }
 

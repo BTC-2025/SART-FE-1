@@ -480,10 +480,11 @@ function ParkingUserDetailsContent() {
                       </span>
                     </div>
                     <input
-                      type="text"
+                      type="tel"
+                      maxLength={10}
                       value={mobileNumber}
-                      onChange={(e) => setMobileNumber(e.target.value)}
-                      placeholder="+91 98765 43210"
+                      onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      placeholder="9876543210"
                       style={{
                         width: '100%',
                         padding: '10px 12px',
@@ -585,9 +586,10 @@ function ParkingUserDetailsContent() {
                     </label>
                     <input
                       type="text"
+                      maxLength={13}
                       value={numberPlate}
-                      onChange={(e) => setNumberPlate(e.target.value.toUpperCase())}
-                      placeholder="DL 3C AB 2324"
+                      onChange={(e) => setNumberPlate(e.target.value.replace(/[^A-Za-z0-9\s-]/g, '').toUpperCase().slice(0, 13))}
+                      placeholder="AP39AB1234"
                       style={{
                         width: '100%',
                         padding: '10px 12px',
@@ -613,8 +615,9 @@ function ParkingUserDetailsContent() {
                     </label>
                     <input
                       type="text"
+                      maxLength={20}
                       value={rcNumber}
-                      onChange={(e) => setRcNumber(e.target.value)}
+                      onChange={(e) => setRcNumber(e.target.value.replace(/[^A-Za-z0-9/-\s]/g, '').toUpperCase().slice(0, 20))}
                       placeholder="RC/DL3C/2021/45678"
                       style={{
                         width: '100%',
@@ -637,9 +640,10 @@ function ParkingUserDetailsContent() {
                     </label>
                     <input
                       type="text"
+                      maxLength={16}
                       value={drivingLicense}
-                      onChange={(e) => setDrivingLicense(e.target.value)}
-                      placeholder="DL-1320140023456"
+                      onChange={(e) => setDrivingLicense(e.target.value.replace(/[^A-Za-z0-9-\s]/g, '').toUpperCase().slice(0, 16))}
+                      placeholder="AP0120200012345"
                       style={{
                         width: '100%',
                         padding: '10px 12px',
@@ -662,8 +666,9 @@ function ParkingUserDetailsContent() {
                     <div style={{ position: 'relative' }}>
                       <input
                         type="text"
+                        maxLength={10}
                         value={panCardNumber}
-                        onChange={(e) => setPanCardNumber(e.target.value.toUpperCase())}
+                        onChange={(e) => setPanCardNumber(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10))}
                         placeholder="ABCDE1234F"
                         style={{
                           width: '100%',

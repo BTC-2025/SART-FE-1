@@ -314,6 +314,28 @@ export default function TrainBookingView() {
   const [selectedClassFilter, setSelectedClassFilter] = useState('All Classes');
   const [selectedQuotaFilter, setSelectedQuotaFilter] = useState('GENERAL');
   const [selectedQuota, setSelectedQuota] = useState<'general' | 'tatkal' | 'ladies' | 'senior'>('general');
+  const [tatkalTimingInfo, setTatkalTimingInfo] = useState<{ acOpen: boolean; slOpen: boolean; currentIST: string } | null>(null);
+
+  useEffect(() => {
+    if (selectedQuota !== 'tatkal' && !filterTatkal) return;
+    let active = true;
+    Promise.all([
+      fetch('/api/trains/tatkal-status?classCode=3A', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+      fetch('/api/trains/tatkal-status?classCode=SL', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+    ])
+      .then(([acRes, slRes]) => {
+        if (!active) return;
+        setTatkalTimingInfo({
+          acOpen: Boolean(acRes?.isOpen),
+          slOpen: Boolean(slRes?.isOpen),
+          currentIST: acRes?.currentISTTime || slRes?.currentISTTime || ''
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [selectedQuota, filterTatkal]);
   const [selectedDepTimeRanges, setSelectedDepTimeRanges] = useState<string[]>([]);
   const [selectedArrTimeRanges, setSelectedArrTimeRanges] = useState<string[]>([]);
   const [selectedDepStations, setSelectedDepStations] = useState<string[]>([]);
@@ -908,7 +930,31 @@ export default function TrainBookingView() {
           dateOfJourney={dateOfJourney}
         />
       ) : activeMode === 'train' ? (
-        <div className="tb-main-grid">
+        <>
+          {(selectedQuota === 'tatkal' || filterTatkal) && tatkalTimingInfo && (
+            <div
+              style={{
+                background: '#fff7ed',
+                border: '1px solid #fed7aa',
+                borderRadius: '10px',
+                padding: '10px 14px',
+                marginBottom: '12px',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                color: '#9a3412',
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                gap: '8px'
+              }}
+            >
+              <span>
+                <strong>Tatkal Timings:</strong> AC Classes (1A/2A/3A/CC/EC/EA) open at <strong>10:00 AM IST</strong> ({tatkalTimingInfo.acOpen ? 'OPEN' : 'Closed'}) • Sleeper (SL / 2S) opens at <strong>11:00 AM IST</strong> ({tatkalTimingInfo.slOpen ? 'OPEN' : 'Closed'})
+              </span>
+              {tatkalTimingInfo.currentIST && <span>Current Time: {tatkalTimingInfo.currentIST}</span>}
+            </div>
+          )}
+          <div className="tb-main-grid">
           {/* Left Filter Sidebar */}
           <TrainFilterSidebar
             source={source}
@@ -1059,6 +1105,7 @@ export default function TrainBookingView() {
             })}
           </main>
         </div>
+        </>
       ) : null}
 
       {/* Route Timeline Modal */}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSartStore } from '@/store/useSartStore';
 import { ALL_STORE_PRODUCTS, StoreProduct } from '@/components/tabs/StoreTab';
@@ -14,23 +14,73 @@ export default function FavoritesTab() {
   const { activeTab, wishlist, toggleWishlist, addToCart, setActiveTab } = useSartStore();
   const [filter, setFilter] = useState<'ALL' | 'VEHICLES' | 'STORE' | 'RIDES' | 'CARRIERS' | 'RENTALS' | 'DRIVERS' | 'PARKINGS'>('ALL');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [backendSpares, setBackendSpares] = useState<StoreProduct[]>([]);
+  const [backendVehicles, setBackendVehicles] = useState<UsedCarItem[]>([]);
+
+  useEffect(() => {
+    if (activeTab !== 'favorites') return;
+    let active = true;
+    fetch('/api/spares', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.success || !Array.isArray(data.items)) return;
+        const mapped: StoreProduct[] = data.items.map((item: any) => ({
+          id: item.id,
+          name: item.name,
+          brand: item.brand,
+          category: item.systemCategory || 'Genuine Spares',
+          vehicle: item.vehicleType === 'bike' ? 'Bike' : 'Car',
+          price: Number(item.price),
+          originalPrice: Number(item.originalPrice || item.price),
+          rating: Number(item.rating || 4.8),
+          reviews: Number(item.reviews || 1),
+          desc: item.desc || '',
+          compatibleWith: Array.isArray(item.compatible) ? item.compatible.join(', ') : '',
+          image: item.image,
+          inStock: item.inStock !== false,
+          isService: false,
+          deliveryType: 'Self-Ship'
+        }));
+        setBackendSpares(mapped);
+      })
+      .catch(() => {
+        if (active) setBackendSpares([]);
+      });
+
+    fetch('/api/vehicles', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const list = Array.isArray(data.vehicles) ? data.vehicles : Array.isArray(data.items) ? data.items : Array.isArray(data) ? data : [];
+        setBackendVehicles(list);
+      })
+      .catch(() => {
+        if (active) setBackendVehicles([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeTab]);
 
   // All vehicles pooled
   const allVehicles = useMemo<UsedCarItem[]>(() => {
     return [
+      ...backendVehicles,
       ...USED_CARS_MOCK_DATA,
       ...USED_BIKES_MOCK_DATA,
       ...USED_COMMERCIAL_MOCK_DATA,
       ...FULL_INDIA_VEHICLE_CATALOG
     ];
-  }, []);
+  }, [backendVehicles]);
 
   // Map wishlist IDs to actual Store accessories & parts
   const storeWishlistItems = useMemo(() => {
+    const allProducts = [...backendSpares, ...ALL_STORE_PRODUCTS];
     return (wishlist || [])
-      .map((id) => ALL_STORE_PRODUCTS.find((p) => p.id === id))
+      .map((id) => allProducts.find((p) => p.id === id))
       .filter((p): p is StoreProduct => Boolean(p));
-  }, [wishlist]);
+  }, [wishlist, backendSpares]);
 
   // Map wishlist IDs to actual Vehicles saved by user
   const vehicleWishlistItems = useMemo(() => {
@@ -370,41 +420,7 @@ export default function FavoritesTab() {
               border: '1.5px dashed #cbd5e1',
               marginBottom: '32px'
             }}>
-              <div style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '50%',
-                background: '#fee2e2',
-                color: '#ef4444',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '28px',
-                margin: '0 auto 16px auto'
-              }}>
-                <i className="fa-regular fa-heart"></i>
-              </div>
-              <h3 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: '800', color: '#0f172a' }}>
-                No vehicles saved in wishlist yet
-              </h3>
-              <p style={{ margin: '0 0 20px 0', color: '#64748b', fontSize: '14px', maxWidth: '440px', marginLeft: 'auto', marginRight: 'auto' }}>
-                Browse verified cars, bikes, and trucks in the Buy &amp; Sell Store, and click the heart icon on any card to save it here.
-              </p>
-              <button
-                onClick={() => setActiveTab('store')}
-                style={{
-                  background: '#ef4444',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '10px 24px',
-                  borderRadius: '10px',
-                  fontSize: '14px',
-                  fontWeight: '700',
-                  cursor: 'pointer'
-                }}
-              >
-                <i className="fa-solid fa-car-side"></i> Explore Verified Vehicles
-              </button>
+              <div style={{ display: 'none' }} />
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px', marginBottom: '32px' }}>

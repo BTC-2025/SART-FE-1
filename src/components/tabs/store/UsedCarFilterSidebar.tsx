@@ -247,8 +247,8 @@ export default function UsedCarFilterSidebar({
             </div>
 
             <div className="filter-checkbox-grid">
-              {filteredBrands.map(b => (
-                <label key={b.name} className="filter-checkbox-item">
+              {filteredBrands.map((b, idx) => (
+                <label key={`${b.name}-${idx}`} className="filter-checkbox-item">
                   <input
                     type="checkbox"
                     checked={filters.selectedBrands.includes(b.name)}

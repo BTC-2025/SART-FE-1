@@ -1376,14 +1376,14 @@
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+  /* box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25); */
   transition: all 0.2s ease;
 }
 
 .bb-view-seats-cta-img3:hover {
   background: #6057C9;
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35);
+  /* box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35); */
 }
 
 /* Seat availability pill container under CTA button (matching Image 2 & 3) */

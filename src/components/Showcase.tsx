@@ -1266,7 +1266,21 @@ export default function Showcase() {
                       {/* <div className="operator-price-label">Starting at</div> */}
                       {/* <div className="operator-price-val">{item.price}</div> */}
                     </div>
-                    <button type="button" className="showcase-operator-hire-btn">
+                    <button
+                      type="button"
+                      className="showcase-operator-hire-btn"
+                      onClick={() => {
+                        const t = (item.title || '').toLowerCase();
+                        if (t.includes('flight')) window.location.href = '/home/ride/flight';
+                        else if (t.includes('train')) window.location.href = '/home/ride/train';
+                        else if (t.includes('helicopter')) window.location.href = '/home/ride/helicopter';
+                        else if (t.includes('ship') || t.includes('cruise')) window.location.href = '/home/ride/ship';
+                        else if (t.includes('bus')) window.location.href = '/home/ride/bus';
+                        else if (t.includes('bike')) window.location.href = '/home/ride/bike';
+                        else if (t.includes('auto')) window.location.href = '/home/ride/auto';
+                        else window.location.href = '/home/ride/car';
+                      }}
+                    >
                       {item.btnText || 'Book Now'}
                     </button>
                   </div>
@@ -1369,7 +1383,13 @@ export default function Showcase() {
                       {/* <div className="operator-price-label">Starting at</div>
                       <div className="operator-price-val">{item.price}</div> */}
                     </div>
-                    <button type="button" className="showcase-operator-hire-btn">
+                    <button
+                      type="button"
+                      className="showcase-operator-hire-btn"
+                      onClick={() => {
+                        window.location.href = '/home/carrier';
+                      }}
+                    >
                       {item.btnText || 'Book Carrier'}
                     </button>
                   </div>
@@ -1454,7 +1474,21 @@ export default function Showcase() {
                       {/* <div className="operator-price-label">Starting at</div>
                       <div className="operator-price-val">{item.price}</div> */}
                     </div>
-                    <button type="button" className="showcase-operator-hire-btn">
+                    <button
+                      type="button"
+                      className="showcase-operator-hire-btn"
+                      onClick={() => {
+                        const t = (item.title || '').toLowerCase();
+                        if (t.includes('flight')) window.location.href = '/home/ride/flight';
+                        else if (t.includes('train')) window.location.href = '/home/ride/train';
+                        else if (t.includes('helicopter')) window.location.href = '/home/ride/helicopter';
+                        else if (t.includes('ship') || t.includes('cruise')) window.location.href = '/home/ride/ship';
+                        else if (t.includes('bus')) window.location.href = '/home/ride/bus';
+                        else if (t.includes('bike')) window.location.href = '/home/ride/bike';
+                        else if (t.includes('auto')) window.location.href = '/home/ride/auto';
+                        else window.location.href = '/home/ride/car';
+                      }}
+                    >
                       {item.btnText || 'Book Now'}
                     </button>
                   </div>
@@ -1558,7 +1592,16 @@ export default function Showcase() {
                       {/* <div className="operator-price-label">Starting at</div>
                       <div className="operator-price-val">{rental.price}</div> */}
                     </div>
-                    <button type="button" className="showcase-operator-hire-btn">
+                    <button
+                      type="button"
+                      className="showcase-operator-hire-btn"
+                      onClick={() => {
+                        const t = (rental.title || '').toLowerCase();
+                        if (t.includes('bike')) window.location.href = '/home/rental/Bike';
+                        else if (t.includes('car')) window.location.href = '/home/rental/Car';
+                        else window.location.href = '/home/rental';
+                      }}
+                    >
                       Rent Now
                     </button>
                   </div>

@@ -345,8 +345,7 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Certified Commercial Dealer',
     seats: 2,
     images: [
-      'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=600&q=80'
+      '/images/tata-ace-gold-xl.jpg'
     ]
   },
   {
@@ -657,8 +656,9 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Construction Equipment Hub',
     seats: 1,
     images: [
-      'https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1508974239320-0a029497e820?auto=format&fit=crop&w=600&q=80'
+      '/images/jcb-3dx-1.jpg',
+      '/images/jcb-3dx-2.jpg',
+      '/images/jcb-3dx-3.jpg'
     ]
   },
   {

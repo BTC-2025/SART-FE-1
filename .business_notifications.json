@@ -1,5 +1,26 @@
 [
   {
+    "id": "NOTIF-1796286455536-345",
+    "type": "parking_booking",
+    "badge": "New Parking Reservation",
+    "title": "sai reserved Bay C-14 at Parking Yard",
+    "customerName": "sai",
+    "customerPhone": "9876788976",
+    "category": "Parking Slot",
+    "vehicleName": "Parking Yard",
+    "vehiclePlate": "",
+    "vehicleNumber": "DL 3C AB 2324",
+    "vehicleModel": "6-Wheeler Commercial Truck",
+    "startTime": "10:00",
+    "endTime": "12:00 PM",
+    "date": "2026-12-03",
+    "time": "10:00 - 12:00 PM",
+    "bookingId": "",
+    "totalAmount": 430,
+    "read": true,
+    "createdAt": "2026-12-03T08:27:35.537Z"
+  },
+  {
     "id": "NOTIF-1795839341540-926",
     "type": "carrier_booking",
     "badge": "New Carrier Booking",
@@ -17,7 +38,7 @@
     "time": "09:45 AM",
     "bookingId": "CRG-BK-328738",
     "totalAmount": 37408.8,
-    "read": false,
+    "read": true,
     "createdAt": "2026-11-28T04:15:41.540Z"
   },
   {
@@ -38,7 +59,7 @@
     "time": "06:21 PM",
     "bookingId": "CRG-BK-894405",
     "totalAmount": 418970,
-    "read": false,
+    "read": true,
     "createdAt": "2026-11-27T12:51:36.887Z"
   },
   {

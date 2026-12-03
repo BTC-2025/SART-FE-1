@@ -275,24 +275,24 @@
   padding: 7px 16px 7px 36px;
   height: 38px;
   box-sizing: border-box;
-  background: #161b22;
-  border: 1px solid var(--card-border);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 50px;
   font-size: 14px;
-  color: #fff;
+  color: #2563eb;
   outline: none;
   font-family: var(--font-sans);
   transition: all 0.2s;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .expanded-search-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
+  color: #60a5fa;
 }
 
 .expanded-search-input:focus {
-  border-color: var(--primary);
-  background: #1c2128;
+  border-color: #cbd5e1;
+  background: #ffffff;
 }
 
 .search-icon-left {

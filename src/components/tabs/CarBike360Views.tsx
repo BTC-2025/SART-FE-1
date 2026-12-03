@@ -826,20 +826,13 @@ export function Carbike360ElectricView({
     );
   }, []);
 
+  const [evPage, setEvPage] = useState(1);
+  const itemsPerPage = 6; // 3 columns x 2 rows
+  const totalPages = Math.max(1, Math.ceil(evList.length / itemsPerPage));
+  const pagedEvList = evList.slice((evPage - 1) * itemsPerPage, evPage * itemsPerPage);
+
   return (
     <div className="cb360-page-container animate-fade-in">
-      <div className="cb360-breadcrumb-row">
-        <div className="cb360-crumbs-list">
-          <span className="crumb-link" onClick={onBackToPortal}>Home</span>
-          <i className="fa-solid fa-chevron-right crumb-sep"></i>
-          <span className="crumb-current">⚡ 100% Electric Vehicles in India</span>
-        </div>
-        <button type="button" className="cb360-back-portal-btn" onClick={onBackToPortal}>
-          <i className="fa-solid fa-arrow-left"></i>
-          <span>Back to Portal Overview</span>
-        </button>
-      </div>
-
       <div className="cb360-page-header-card">
         <h1 className="cb360-page-title">⚡ 100% Electric Vehicles in India</h1>
         <p className="cb360-page-desc">
@@ -847,25 +840,38 @@ export function Carbike360ElectricView({
         </p>
       </div>
 
-      <div className="cb360-cards-container">
-        {evList.map(veh => (
-          <div key={veh.id} className="cb360-horizontal-card animate-fade-in">
-            <div className="cb360-card-media">
-              <img src={veh.image} alt={veh.name} loading="lazy" />
+      <div
+        className="cb360-cards-container"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: '18px'
+        }}
+      >
+        {pagedEvList.map(veh => (
+          <div
+            key={veh.id}
+            className="cb360-horizontal-card animate-fade-in"
+            style={{ flexDirection: 'column', height: '100%' }}
+          >
+            <div className="cb360-card-media" style={{ width: '100%', height: '180px' }}>
+              <img src={veh.image} alt={veh.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               <span className="cb360-tag-pill electric"><i className="fa-solid fa-bolt"></i> EV</span>
             </div>
-            <div className="cb360-card-content">
-              <div className="cb360-card-head-row">
-                <div className="cb360-name-block">
-                  <h3 className="cb360-car-name">{veh.name}</h3>
-                  <span className="cb360-tag-pill electric">Zero Tailpipe Emission</span>
+            <div className="cb360-card-content" style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <div className="cb360-card-head-row">
+                  <div className="cb360-name-block">
+                    <h3 className="cb360-car-name">{veh.name}</h3>
+                    <span className="cb360-tag-pill electric">Zero Tailpipe Emission</span>
+                  </div>
+                  <span className="cb360-star-pill"><i className="fa-solid fa-star"></i> {veh.rating}</span>
                 </div>
-                <span className="cb360-star-pill"><i className="fa-solid fa-star"></i> {veh.rating}</span>
-              </div>
-              <div className="cb360-specs-row">
-                <span className="cb360-spec-col"><i className="fa-solid fa-battery-full"></i> <span>{veh.fuel}</span></span>
-                <span className="cb360-spec-col"><i className="fa-solid fa-gauge-high"></i> <span>{veh.mileage}</span></span>
-                <span className="cb360-spec-col"><i className="fa-solid fa-bolt"></i> <span>Fast Charge Ready</span></span>
+                <div className="cb360-specs-row">
+                  <span className="cb360-spec-col"><i className="fa-solid fa-battery-full"></i> <span>{veh.fuel}</span></span>
+                  <span className="cb360-spec-col"><i className="fa-solid fa-gauge-high"></i> <span>{veh.mileage}</span></span>
+                  <span className="cb360-spec-col"><i className="fa-solid fa-bolt"></i> <span>Fast Charge Ready</span></span>
+                </div>
               </div>
               <div className="cb360-card-bottom-row">
                 <div className="cb360-price-wrap">
@@ -885,6 +891,49 @@ export function Carbike360ElectricView({
           </div>
         ))}
       </div>
+
+      {totalPages > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', marginTop: '24px' }}>
+          <button
+            type="button"
+            disabled={evPage === 1}
+            onClick={() => setEvPage((p) => Math.max(1, p - 1))}
+            style={{
+              width: '38px', height: '38px', borderRadius: '10px', border: '1px solid #e2e8f0',
+              background: '#ffffff', color: evPage === 1 ? '#cbd5e1' : '#0f172a', cursor: evPage === 1 ? 'not-allowed' : 'pointer'
+            }}
+          >
+            <i className="fa-solid fa-chevron-left"></i>
+          </button>
+          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+            <button
+              key={pageNum}
+              type="button"
+              onClick={() => setEvPage(pageNum)}
+              style={{
+                width: '38px', height: '38px', borderRadius: '10px',
+                border: evPage === pageNum ? 'none' : '1px solid #e2e8f0',
+                background: evPage === pageNum ? '#f97316' : '#ffffff',
+                color: evPage === pageNum ? '#ffffff' : '#0f172a',
+                fontWeight: 700, cursor: 'pointer'
+              }}
+            >
+              {pageNum}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={evPage === totalPages}
+            onClick={() => setEvPage((p) => Math.min(totalPages, p + 1))}
+            style={{
+              width: '38px', height: '38px', borderRadius: '10px', border: '1px solid #e2e8f0',
+              background: '#ffffff', color: evPage === totalPages ? '#cbd5e1' : '#0f172a', cursor: evPage === totalPages ? 'not-allowed' : 'pointer'
+            }}
+          >
+            <i className="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -908,20 +957,14 @@ export function Carbike360TrendingView({
     return VEHICLE_SHOWCASE_DATA.filter(v => v.rating >= 4.8);
   }, []);
 
+  const [trendingPage, setTrendingPage] = useState(1);
+  const itemsPerPage = 6; // 3 columns x 2 rows
+  const totalPages = Math.max(1, Math.ceil(trendingList.length / itemsPerPage));
+  const startIdx = (trendingPage - 1) * itemsPerPage;
+  const pagedTrendingList = trendingList.slice(startIdx, startIdx + itemsPerPage);
+
   return (
     <div className="cb360-page-container animate-fade-in">
-      <div className="cb360-breadcrumb-row">
-        <div className="cb360-crumbs-list">
-          <span className="crumb-link" onClick={onBackToPortal}>Home</span>
-          <i className="fa-solid fa-chevron-right crumb-sep"></i>
-          <span className="crumb-current">🔥 Trending Vehicles in India</span>
-        </div>
-        <button type="button" className="cb360-back-portal-btn" onClick={onBackToPortal}>
-          <i className="fa-solid fa-arrow-left"></i>
-          <span>Back to Portal Overview</span>
-        </button>
-      </div>
-
       <div className="cb360-page-header-card">
         <h1 className="cb360-page-title">🔥 Trending Vehicles in India</h1>
         <p className="cb360-page-desc">
@@ -929,25 +972,38 @@ export function Carbike360TrendingView({
         </p>
       </div>
 
-      <div className="cb360-cards-container">
-        {trendingList.map((veh, i) => (
-          <div key={veh.id} className="cb360-horizontal-card animate-fade-in">
-            <div className="cb360-card-media">
-              <img src={veh.image} alt={veh.name} loading="lazy" />
-              <span className="cb360-tag-pill trending">#{i + 1} Trending</span>
+      <div
+        className="cb360-cards-container"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: '18px'
+        }}
+      >
+        {pagedTrendingList.map((veh, i) => (
+          <div
+            key={veh.id}
+            className="cb360-horizontal-card animate-fade-in"
+            style={{ flexDirection: 'column', height: '100%' }}
+          >
+            <div className="cb360-card-media" style={{ width: '100%', height: '180px' }}>
+              <img src={veh.image} alt={veh.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <span className="cb360-tag-pill trending">#{startIdx + i + 1} Trending</span>
             </div>
-            <div className="cb360-card-content">
-              <div className="cb360-card-head-row">
-                <div className="cb360-name-block">
-                  <h3 className="cb360-car-name">{veh.name}</h3>
-                  <span className="cb360-veh-brand-sub">{veh.brand} • {veh.type}</span>
+            <div className="cb360-card-content" style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <div className="cb360-card-head-row">
+                  <div className="cb360-name-block">
+                    <h3 className="cb360-car-name">{veh.name}</h3>
+                    <span className="cb360-veh-brand-sub">{veh.brand} • {veh.type}</span>
+                  </div>
+                  <span className="cb360-star-pill"><i className="fa-solid fa-star"></i> {veh.rating}</span>
                 </div>
-                <span className="cb360-star-pill"><i className="fa-solid fa-star"></i> {veh.rating}</span>
-              </div>
-              <div className="cb360-specs-row">
-                <span className="cb360-spec-col"><i className="fa-solid fa-gas-pump"></i> <span>{veh.fuel}</span></span>
-                <span className="cb360-spec-col"><i className="fa-solid fa-gauge-high"></i> <span>{veh.mileage}</span></span>
-                <span className="cb360-spec-col"><i className="fa-solid fa-clock"></i> <span>Waiting: 2-4 Weeks</span></span>
+                <div className="cb360-specs-row">
+                  <span className="cb360-spec-col"><i className="fa-solid fa-gas-pump"></i> <span>{veh.fuel}</span></span>
+                  <span className="cb360-spec-col"><i className="fa-solid fa-gauge-high"></i> <span>{veh.mileage}</span></span>
+                  <span className="cb360-spec-col"><i className="fa-solid fa-clock"></i> <span>Waiting: 2-4 Weeks</span></span>
+                </div>
               </div>
               <div className="cb360-card-bottom-row">
                 <div className="cb360-price-wrap">
@@ -966,6 +1022,49 @@ export function Carbike360TrendingView({
           </div>
         ))}
       </div>
+
+      {totalPages > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', marginTop: '24px' }}>
+          <button
+            type="button"
+            disabled={trendingPage === 1}
+            onClick={() => setTrendingPage((p) => Math.max(1, p - 1))}
+            style={{
+              width: '38px', height: '38px', borderRadius: '10px', border: '1px solid #e2e8f0',
+              background: '#ffffff', color: trendingPage === 1 ? '#cbd5e1' : '#0f172a', cursor: trendingPage === 1 ? 'not-allowed' : 'pointer'
+            }}
+          >
+            <i className="fa-solid fa-chevron-left"></i>
+          </button>
+          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+            <button
+              key={pageNum}
+              type="button"
+              onClick={() => setTrendingPage(pageNum)}
+              style={{
+                width: '38px', height: '38px', borderRadius: '10px',
+                border: trendingPage === pageNum ? 'none' : '1px solid #e2e8f0',
+                background: trendingPage === pageNum ? '#f97316' : '#ffffff',
+                color: trendingPage === pageNum ? '#ffffff' : '#0f172a',
+                fontWeight: 700, cursor: 'pointer'
+              }}
+            >
+              {pageNum}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={trendingPage === totalPages}
+            onClick={() => setTrendingPage((p) => Math.min(totalPages, p + 1))}
+            style={{
+              width: '38px', height: '38px', borderRadius: '10px', border: '1px solid #e2e8f0',
+              background: '#ffffff', color: trendingPage === totalPages ? '#cbd5e1' : '#0f172a', cursor: trendingPage === totalPages ? 'not-allowed' : 'pointer'
+            }}
+          >
+            <i className="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
