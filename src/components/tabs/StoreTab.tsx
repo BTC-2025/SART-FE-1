@@ -448,7 +448,21 @@ export default function StoreTab() {
         <div className="store-top-bar-content">
           <div className="store-single-row-header">
             {/* Left: All 7 Buttons */}
-            <div className="sart-super-hub-nav single-row-nav">
+            <div
+              className="sart-super-hub-nav single-row-nav"
+              onWheel={(e) => {
+                const el = e.currentTarget;
+                if (el.scrollWidth <= el.clientWidth) return;
+                const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+                if (delta > 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 1) {
+                  e.preventDefault();
+                  el.scrollLeft += delta;
+                } else if (delta < 0 && el.scrollLeft > 1) {
+                  e.preventDefault();
+                  el.scrollLeft += delta;
+                }
+              }}
+            >
               {[
                 { id: 'buy_sell', label: 'Buy / Sell Vehicle', icon: 'fa-car-side' },
                 { id: 'spare_parts', label: 'Spare Parts & Accessories', icon: 'fa-gears' },
@@ -589,37 +603,6 @@ export default function StoreTab() {
           <StoreSosHub showToast={showToast} />
         )}
 
-        {/* 6. TRUST & BRAND BENEFITS (AutoZone / Boodmo style trust badges) */}
-        <div className={`store-trust-grid ${activeHubTab === 'compare_vehicles' ? 'cb-compare-trust-theme' : ''}`}>
-          <div className="trust-card">
-            <div className="trust-icon-box">
-              <i className="fa-solid fa-certificate"></i>
-            </div>
-            <h4>100% Genuine Auto Parts</h4>
-            <p>Direct sourcing from authorized OEM &amp; OES global automotive suppliers.</p>
-          </div>
-          <div className="trust-card">
-            <div className="trust-icon-box">
-              <i className="fa-solid fa-truck-ramp-box"></i>
-            </div>
-            <h4>Fast Delivery or Store Pickup</h4>
-            <p>Get doorstep delivery or pick up in 15 minutes at 2,400+ verified partner hubs.</p>
-          </div>
-          <div className="trust-card">
-            <div className="trust-icon-box">
-              <i className="fa-solid fa-rotate-left"></i>
-            </div>
-            <h4>Hassle-Free 10-Day Returns</h4>
-            <p>Guaranteed compatibility check with zero-question return &amp; instant refund.</p>
-          </div>
-          <div className="trust-card">
-            <div className="trust-icon-box">
-              <i className="fa-solid fa-headset"></i>
-            </div>
-            <h4>24x7 Expert Auto Support</h4>
-            <p>Certified automotive engineers ready to assist with part numbers &amp; fitment.</p>
-          </div>
-        </div>
 
       </div>
 

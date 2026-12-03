@@ -23,15 +23,15 @@ interface VehicleSelectorHeaderProps {
 }
 
 const CATEGORY_TABS: { id: VehicleCategoryType; label: string; icon: string; desc: string }[] = [
-  { id: 'All', label: 'All Vehicles', icon: 'fa-solid fa-shapes', desc: 'All personal & commercial vehicles' },
-  { id: 'Car', label: 'Cars & SUVs', icon: 'fa-solid fa-car-side', desc: 'Hatchbacks, Sedans, SUVs & MUVs' },
-  { id: 'Bike', label: 'Bikes & Scooters', icon: 'fa-solid fa-motorcycle', desc: 'Commuter, Sports, Scooters & Cruisers' },
-  { id: 'Van', label: 'Commercial Vans', icon: 'fa-solid fa-van-shuttle', desc: 'Delivery vans & passenger shuttles' },
-  { id: 'Bus', label: 'Buses', icon: 'fa-solid fa-bus', desc: 'Staff, school & luxury tourist coaches' },
-  { id: 'Truck', label: 'Trucks / Lorries', icon: 'fa-solid fa-truck-moving', desc: 'Pickups, tippers & heavy haulage trucks' },
-  { id: 'Tractor', label: 'Agri Tractors', icon: 'fa-solid fa-tractor', desc: 'Farm tractors & construction JCB equipment' },
-  { id: 'Auto', label: '3-Wheelers', icon: 'fa-solid fa-trailer', desc: 'Passenger auto & cargo loader e-rickshaws' },
-  { id: 'Electric', label: 'Electric (EV)', icon: 'fa-solid fa-bolt', desc: '100% Zero-emission electric fleet' }
+  { id: 'All', label: 'All Vehicles', icon: 'fa-solid fa-shapes', desc: '' },
+  { id: 'Car', label: 'Cars & SUVs', icon: 'fa-solid fa-car-side', desc: '' },
+  { id: 'Bike', label: 'Bikes & Scooters', icon: 'fa-solid fa-motorcycle', desc: '' },
+  { id: 'Van', label: 'Commercial Vans', icon: 'fa-solid fa-van-shuttle', desc: '' },
+  { id: 'Bus', label: 'Buses', icon: 'fa-solid fa-bus', desc: '' },
+  { id: 'Truck', label: 'Trucks / Lorries', icon: 'fa-solid fa-truck-moving', desc: '' },
+  { id: 'Tractor', label: 'Agri Tractors', icon: 'fa-solid fa-tractor', desc: '' },
+  { id: 'Auto', label: '3-Wheelers', icon: 'fa-solid fa-trailer', desc: '' },
+  { id: 'Electric', label: 'Electric (EV)', icon: 'fa-solid fa-bolt', desc: '' }
 ];
 
 export default function VehicleSelectorHeader({

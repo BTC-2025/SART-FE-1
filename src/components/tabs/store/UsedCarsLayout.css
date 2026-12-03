@@ -199,8 +199,8 @@
   display: flex;
   gap: 24px;
   align-items: flex-start;
-  height: calc(100vh - 170px);
-  min-height: 600px;
+  height: calc(100vh - 110px);
+  min-height: 760px;
   position: relative;
   overflow: hidden;
 }

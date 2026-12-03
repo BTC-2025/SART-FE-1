@@ -164,6 +164,59 @@ export default function TrainInlineAvailability({
           );
         })}
       </div>
+
+      {activeQuota === 'Senior Citizen' && (
+        <div
+          style={{
+            marginTop: '12px',
+            padding: '12px 14px',
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '10px',
+            fontSize: '12px',
+            color: '#1e293b',
+            lineHeight: 1.5
+          }}
+        >
+          <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '8px', color: '#0f172a' }}>
+            Indian Railways Booking &amp; Ticket Codes Guide
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+            <div>
+              <div style={{ fontWeight: 700, color: '#0369a1', marginBottom: '4px' }}>Ticket Status Codes</div>
+              <ul style={{ margin: 0, paddingLeft: '16px' }}>
+                <li><strong>CNF</strong>: Confirmed (a seat or berth is allotted).</li>
+                <li><strong>RAC</strong>: Reservation Against Cancellation (shared berth allotted; can upgrade to CNF).</li>
+                <li><strong>WL</strong>: Waiting List (no seat allotted yet).</li>
+                <li><strong>GNWL</strong>: General Waiting List (highest confirmation priority).</li>
+                <li><strong>RLWL</strong>: Remote Location Waiting List (for intermediate stations).</li>
+                <li><strong>PQWL</strong>: Pooled Quota Waiting List (shared by several small stations).</li>
+                <li><strong>TQWL</strong>: Tatkal Quota Waiting List (for emergency/last-minute bookings).</li>
+                <li><strong>RSWL</strong>: Roadside Station Waiting List.</li>
+                <li><strong>CAN</strong>: Cancelled ticket.</li>
+                <li><strong>NOSB</strong>: No Seat Berth (children under 12 paying half fare without a separate berth).</li>
+              </ul>
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, color: '#0369a1', marginBottom: '4px' }}>Coach &amp; Class Codes</div>
+              <ul style={{ margin: 0, paddingLeft: '16px', marginBottom: '8px' }}>
+                <li><strong>1A / 2A / 3A</strong>: First AC, Second AC, and Third AC.</li>
+                <li><strong>3E</strong>: Third AC Economy.</li>
+                <li><strong>EC / CC</strong>: Executive Chair Car and AC Chair Car.</li>
+                <li><strong>SL</strong>: Sleeper Class.</li>
+                <li><strong>2S</strong>: Second Sitting.</li>
+              </ul>
+              <div style={{ fontWeight: 700, color: '#0369a1', marginBottom: '4px' }}>Berth &amp; Preference Codes</div>
+              <ul style={{ margin: 0, paddingLeft: '16px' }}>
+                <li><strong>LB / MB / UB</strong>: Lower Berth, Middle Berth, Upper Berth.</li>
+                <li><strong>SL / SU</strong>: Side Lower, Side Upper.</li>
+                <li><strong>WS</strong>: Window Seat.</li>
+                <li><strong>NC</strong>: No Choice (no berth preference selected during booking).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

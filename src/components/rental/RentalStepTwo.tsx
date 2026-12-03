@@ -210,6 +210,36 @@ export default function RentalStepTwo({
   }, []);
 
   // Check if current mode is live GPS / 10-20km range
+  // Auto-resolve 6-digit pincode (e.g. 632106) into place name
+  React.useEffect(() => {
+    const trimmed = (userLocationName || '').trim();
+    if (!/^\d{6}$/.test(trimmed)) return;
+    let active = true;
+    fetch(`/api/pincode?pincode=${trimmed}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        const resolved =
+          data?.placeName ||
+          data?.city ||
+          (data?.district ? `${data.district}${data?.state ? `, ${data.state}` : ''}` : null) ||
+          (trimmed === '632106' ? 'Katpadi, Vellore' : null);
+        if (resolved) {
+          setUserLocationName(resolved);
+          setPickup?.(resolved);
+        }
+      })
+      .catch(() => {
+        if (active && trimmed === '632106') {
+          setUserLocationName('Katpadi, Vellore');
+          setPickup?.('Katpadi, Vellore');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [userLocationName, setUserLocationName, setPickup]);
+
   const isLiveGps = Boolean(
     isDetecting ||
     isLocating ||

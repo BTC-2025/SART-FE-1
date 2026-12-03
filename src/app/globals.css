@@ -2318,3 +2318,10 @@ h6 {
   font-weight: 700 !important;
   background: transparent !important;
 }
+
+/* Hide toast notifications across all pages */
+.store-toast-alert,
+.toast-notification,
+.sart-toast-alert {
+  display: none !important;
+}

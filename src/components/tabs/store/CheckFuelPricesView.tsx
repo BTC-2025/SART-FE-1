@@ -233,7 +233,7 @@ export default function CheckFuelPricesView({
           <div className="energy-meta-badges">
             <span className={`energy-feed-badge ${fuelData?.isOnlineLive ? 'online' : 'benchmark'}`}>
               <span className="energy-pulse-dot"></span>
-              {fuelData?.source || 'Live Online Feed + SART Daily Price Engine'}
+              {fuelData?.source}
             </span>
             {fuelData && (
               <span className="energy-date-badge">
@@ -244,15 +244,7 @@ export default function CheckFuelPricesView({
           </div>
 
           <div className="energy-top-actions">
-            <button
-              type="button"
-              className="energy-btn-gps"
-              onClick={handleAutoDetectGps}
-              disabled={detectingGps}
-            >
-              <i className={`fa-solid ${detectingGps ? 'fa-spinner fa-spin' : 'fa-crosshairs'}`}></i>
-              <span>{detectingGps ? 'Detecting...' : 'Auto-Detect GPS'}</span>
-            </button>
+
 
             <button
               type="button"

@@ -313,6 +313,158 @@ export default function StoreServicesHub({
         </div>
       )}
 
+      {/* POPULAR SPARE PARTS & SERVICES */}
+      <div
+        style={{
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: '14px',
+          padding: '20px 22px',
+          marginBottom: '20px',
+          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)'
+        }}
+      >
+        <div style={{ marginBottom: '12px' }}>
+          <h3 style={{ margin: '0 0 4px 0', fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
+            Popular Spare Parts &amp; Services
+          </h3>
+          <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
+            Genuine OEM &amp; Aftermarket spares, expert certified maintenance
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+          {[
+            { label: 'All Parts', icon: 'fa-sliders' },
+            { label: 'Brakes & Discs', icon: 'fa-compact-disc' },
+            { label: 'Filters & Oils', icon: 'fa-filter' },
+            { label: 'Tyres & Wheels', icon: 'fa-dharmachakra' },
+            { label: 'Side Mirrors & Glass', icon: 'fa-mirror' },
+            { label: 'Seats & Interior', icon: 'fa-chair' },
+            { label: 'Clutch & Gears', icon: 'fa-gears' },
+            { label: 'Batteries & Electrical', icon: 'fa-car-battery' }
+          ].map((cat, idx) => (
+            <button
+              key={cat.label}
+              type="button"
+              onClick={() => showToast(`Filtered: ${cat.label}`)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 13px',
+                borderRadius: '999px',
+                border: idx === 0 ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                background: idx === 0 ? '#eff6ff' : '#ffffff',
+                color: idx === 0 ? '#2563eb' : '#334155',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              <i className={`fa-solid ${cat.icon}`}></i>
+              <span>{cat.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+            gap: '14px'
+          }}
+        >
+          {[
+            {
+              id: 'pop-spare-1',
+              name: 'Bosch Premium Front Brake Pad Set',
+              price: 3418,
+              priceLabel: '₹3,418',
+              rating: '4.8 (1.2k+)',
+              desc: 'Genuine Bosch copper-free pads for Cars/SUVs',
+              image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=300&q=80'
+            },
+            {
+              id: 'pop-spare-2',
+              name: 'MRF ZTX Tubeless Car Tyre',
+              price: 5500,
+              priceLabel: '₹5,500',
+              rating: '4.7 (850+)',
+              desc: 'All-season radial tubeless tyre',
+              image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=300&q=80'
+            },
+            {
+              id: 'pop-spare-3',
+              name: 'PWX Air & Engine Oil Filter Combo',
+              price: 690,
+              priceLabel: '₹690',
+              rating: '4.6 (430+)',
+              desc: 'OEM standard engine protection kit',
+              image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=300&q=80'
+            },
+            {
+              id: 'pop-spare-4',
+              name: 'Sachs High-Performance Clutch Kit',
+              price: 8510,
+              priceLabel: '₹8,510',
+              rating: '4.9 (120+)',
+              desc: 'Complete assembly for smooth transmission',
+              image: 'https://images.unsplash.com/photo-1625047509168-a7026f36de04?auto=format&fit=crop&w=300&q=80'
+            }
+          ].map((item) => (
+            <div
+              key={item.id}
+              style={{
+                border: '1px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '12px',
+                display: 'flex',
+                gap: '12px',
+                alignItems: 'center',
+                background: '#ffffff'
+              }}
+            >
+              <img
+                src={item.image}
+                alt={item.name}
+                style={{ width: '74px', height: '74px', objectFit: 'cover', borderRadius: '8px', flexShrink: 0 }}
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '4px' }}>
+                  {item.name}
+                </div>
+                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0f172a', marginBottom: '3px' }}>
+                  {item.priceLabel}{' '}
+                  <span style={{ color: '#f59e0b', fontSize: '11.5px', fontWeight: 600 }}>★ {item.rating}</span>
+                </div>
+                <div style={{ fontSize: '11.5px', color: '#64748b', marginBottom: '8px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {item.desc}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleAddServiceToCart({ id: item.id, name: item.name, price: item.price, category: 'Spares' })}
+                  style={{
+                    width: '100%',
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#0f172a',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <i className="fa-solid fa-cart-shopping" style={{ marginRight: '6px' }}></i>
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* 2. HEADING STRIP & SERVICE CATALOG (Shown ONLY after clicking Find Services) */}
       {summaryCompactMode && (
         <>
@@ -490,6 +642,158 @@ export default function StoreServicesHub({
           </div>
         </div>
       )}
+
+      {/* POPULAR SPARE PARTS & SERVICES */}
+      <div
+        style={{
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: '14px',
+          padding: '20px 22px',
+          marginBottom: '20px',
+          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)'
+        }}
+      >
+        <div style={{ marginBottom: '12px' }}>
+          <h3 style={{ margin: '0 0 4px 0', fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
+            Popular Spare Parts &amp; Services
+          </h3>
+          <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
+            Genuine OEM &amp; Aftermarket spares, expert certified maintenance
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+          {[
+            { label: 'All Parts', icon: 'fa-sliders' },
+            { label: 'Brakes & Discs', icon: 'fa-compact-disc' },
+            { label: 'Filters & Oils', icon: 'fa-filter' },
+            { label: 'Tyres & Wheels', icon: 'fa-dharmachakra' },
+            { label: 'Side Mirrors & Glass', icon: 'fa-mirror' },
+            { label: 'Seats & Interior', icon: 'fa-chair' },
+            { label: 'Clutch & Gears', icon: 'fa-gears' },
+            { label: 'Batteries & Electrical', icon: 'fa-car-battery' }
+          ].map((cat, idx) => (
+            <button
+              key={cat.label}
+              type="button"
+              onClick={() => showToast(`Filtered: ${cat.label}`)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 13px',
+                borderRadius: '999px',
+                border: idx === 0 ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                background: idx === 0 ? '#eff6ff' : '#ffffff',
+                color: idx === 0 ? '#2563eb' : '#334155',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              <i className={`fa-solid ${cat.icon}`}></i>
+              <span>{cat.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+            gap: '14px'
+          }}
+        >
+          {[
+            {
+              id: 'pop-spare-1',
+              name: 'Bosch Premium Front Brake Pad Set',
+              price: 3418,
+              priceLabel: '₹3,418',
+              rating: '4.8 (1.2k+)',
+              desc: 'Genuine Bosch copper-free pads for Cars/SUVs',
+              image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=300&q=80'
+            },
+            {
+              id: 'pop-spare-2',
+              name: 'MRF ZTX Tubeless Car Tyre',
+              price: 5500,
+              priceLabel: '₹5,500',
+              rating: '4.7 (850+)',
+              desc: 'All-season radial tubeless tyre',
+              image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=300&q=80'
+            },
+            {
+              id: 'pop-spare-3',
+              name: 'PWX Air & Engine Oil Filter Combo',
+              price: 690,
+              priceLabel: '₹690',
+              rating: '4.6 (430+)',
+              desc: 'OEM standard engine protection kit',
+              image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=300&q=80'
+            },
+            {
+              id: 'pop-spare-4',
+              name: 'Sachs High-Performance Clutch Kit',
+              price: 8510,
+              priceLabel: '₹8,510',
+              rating: '4.9 (120+)',
+              desc: 'Complete assembly for smooth transmission',
+              image: 'https://images.unsplash.com/photo-1625047509168-a7026f36de04?auto=format&fit=crop&w=300&q=80'
+            }
+          ].map((item) => (
+            <div
+              key={item.id}
+              style={{
+                border: '1px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '12px',
+                display: 'flex',
+                gap: '12px',
+                alignItems: 'center',
+                background: '#ffffff'
+              }}
+            >
+              <img
+                src={item.image}
+                alt={item.name}
+                style={{ width: '74px', height: '74px', objectFit: 'cover', borderRadius: '8px', flexShrink: 0 }}
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '4px' }}>
+                  {item.name}
+                </div>
+                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0f172a', marginBottom: '3px' }}>
+                  {item.priceLabel}{' '}
+                  <span style={{ color: '#f59e0b', fontSize: '11.5px', fontWeight: 600 }}>★ {item.rating}</span>
+                </div>
+                <div style={{ fontSize: '11.5px', color: '#64748b', marginBottom: '8px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {item.desc}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleAddServiceToCart({ id: item.id, name: item.name, price: item.price, category: 'Spares' })}
+                  style={{
+                    width: '100%',
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#0f172a',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <i className="fa-solid fa-cart-shopping" style={{ marginRight: '6px' }}></i>
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

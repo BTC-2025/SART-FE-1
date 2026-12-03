@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import './StoreSparesCardActions.css';
 import {
@@ -104,12 +104,52 @@ export default function StoreSparesHub({
     return getVehicleDetailedCategories(effectiveType);
   }, [appliedVehicleSearch, selectedVehicleType]);
 
-  // Combined master catalog including extended riding gear, tyres, dashcams
-  const combinedCatalog: StoreProduct[] = useMemo(() => {
-    const existingIds = new Set(ALL_STORE_PRODUCTS.map(p => p.id));
-    const newItems = EXTENDED_ACCESSORIES_CATALOG.filter(p => !existingIds.has(p.id));
-    return [...ALL_STORE_PRODUCTS, ...newItems].filter(item => !item.isService);
-  }, []);
+  const [backendSpares, setBackendSpares] = useState<StoreProduct[]>([]);
+  const [backendGuides, setBackendGuides] = useState<any[]>([]);
+
+  useEffect(() => {
+    const rawType = (appliedVehicleSearch?.type || selectedVehicleType || 'all').toLowerCase();
+    const params = new URLSearchParams();
+    if (rawType && rawType !== 'all') {
+      params.set('vehicleType', rawType);
+    }
+
+    let active = true;
+    fetch(`/api/spares?${params.toString()}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.success || !Array.isArray(data.items)) return;
+        const mapped: StoreProduct[] = data.items.map((item: any) => ({
+          id: item.id,
+          name: item.name,
+          brand: item.brand,
+          category: item.systemCategory,
+          vehicle: item.vehicleType === 'bike' ? 'Bike' : 'Car',
+          price: Number(item.price),
+          originalPrice: Number(item.originalPrice || item.price),
+          rating: Number(item.rating || 4.7),
+          reviews: Number(item.reviews || 50),
+          desc: item.desc,
+          compatibleWith: Array.isArray(item.compatible) ? item.compatible.join(', ') : '',
+          image: item.image,
+          inStock: item.inStock !== false,
+          isService: false,
+          deliveryType: 'Self-Ship'
+        }));
+        setBackendSpares(mapped);
+        setBackendGuides(Array.isArray(data.guides) ? data.guides : []);
+      })
+      .catch(() => {
+        if (active) setBackendSpares([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [appliedVehicleSearch?.type, selectedVehicleType]);
+
+  // Backend-driven spares catalog (no frontend hardcoded default list)
+  const combinedCatalog: StoreProduct[] = backendSpares;
 
   // Filtered products list
   const filteredProducts = useMemo(() => {
@@ -201,7 +241,7 @@ export default function StoreSparesHub({
                 title="View Nearby Authorized Accessories & Spares Hubs"
               >
                 <i className="fa-solid fa-map-location-dot"></i>
-                <span>Accessories Point 📍</span>
+                <span>Accessories Point Ã°Å¸â€œÂ</span>
               </button>
             )}
           </div>
@@ -299,208 +339,17 @@ export default function StoreSparesHub({
       </div>
 
       {/* 2. SPLIT LAYOUT: Left Spare Categories Sidebar + Right E-Commerce Grid */}
-      <div className="store-split-layout">
+      <div className="store-split-layout" style={{ display: 'block', marginTop: 0, paddingTop: 0 }}>
         {/* LEFT SIDEBAR: Detailed Categories based on user reference image */}
-        <aside className="store-left-sidebar">
-          <div className="sidebar-card">
-            <div className="sidebar-header">
-              <h4>
-                <i className="fa-solid fa-boxes-stacked"></i>{' '}
-                {appliedVehicleSearch ? `${appliedVehicleSearch.type} Spares & Gear` : 'Categories & Spares'}
-              </h4>
-              <button
-                type="button"
-                className="cb360-clear-btn"
-                onClick={() => {
-                  setSelectedCategoryId('all');
-                  setSelectedSubItem(null);
-                  setBudgetFilter('all');
-                  setCustomTagFilter('all');
-                  setSearch('');
-                  showToast('Reset to All Spares & Accessories');
-                }}
-              >
-                Reset
-              </button>
-            </div>
-
-            {/* All Spares Master Pill */}
-            <button
-              type="button"
-              className={`sidebar-nav-item ${selectedCategoryId === 'all' && !selectedSubItem ? 'active' : ''}`}
-              style={{ marginBottom: '10px' }}
-              onClick={() => {
-                setSelectedCategoryId('all');
-                setSelectedSubItem(null);
-              }}
-            >
-              <i className="fa-solid fa-globe"></i>
-              <span>All Spares &amp; Accessories</span>
-            </button>
-
-            {/* Image 2 Tree-Style Category Directory */}
-            <div className="spares-category-accordion">
-              {activeDetailedCategories.map((cat) => {
-                const isExpanded = !!expandedCategories[cat.id];
-                const isCatActive = selectedCategoryId === cat.id && !selectedSubItem;
-
-                return (
-                  <div key={cat.id} className={`spares-tree-group ${isExpanded ? 'open' : ''} ${isCatActive ? 'active-parent' : ''}`}>
-                    {/* Top Level Category (e.g. Trims, Suspension, Transmission) */}
-                    <button
-                      type="button"
-                      className={`spares-tree-header ${isCatActive ? 'active' : ''}`}
-                      onClick={() => {
-                        toggleCategoryExpand(cat.id);
-                        setSelectedCategoryId(cat.id);
-                        setSelectedSubItem(null);
-                        showToast(`Filtered by ${cat.name}`);
-                      }}
-                    >
-                      <span className="spares-tree-title">{cat.name}</span>
-                      <i className={`fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} spares-tree-chevron`}></i>
-                    </button>
-
-                    {/* Subcategories & Nested Items */}
-                    {isExpanded && (
-                      <div className="spares-tree-children">
-                        {cat.subCategories.map((sub) => {
-                          const isSubSelected = selectedSubItem === sub.name;
-                          return (
-                            <div key={sub.id} className="spares-tree-subgroup">
-                              {/* Subcategory (e.g. Bumper, Mirrors) */}
-                              <button
-                                type="button"
-                                className={`spares-tree-sub-btn ${isSubSelected ? 'active' : ''}`}
-                                onClick={() => {
-                                  setSelectedCategoryId(cat.id);
-                                  setSelectedSubItem(sub.name);
-                                  showToast(`Filtered by ${sub.name}`);
-                                }}
-                              >
-                                <span>{sub.name}</span>
-                                <i className="fa-solid fa-angle-right spares-tree-mini-arrow"></i>
-                              </button>
-
-                              {/* Nested Sub-Items (e.g. Front Bumper, Rear Bumper, Bumper Trim) */}
-                              {sub.items && sub.items.length > 0 && (
-                                <div className="spares-tree-leaf-list">
-                                  {sub.items.map((leaf, leafIdx) => {
-                                    const isLeafSelected = selectedSubItem === leaf;
-                                    return (
-                                      <button
-                                        key={leafIdx}
-                                        type="button"
-                                        className={`spares-tree-leaf-btn ${isLeafSelected ? 'active' : ''}`}
-                                        onClick={() => {
-                                          setSelectedCategoryId(cat.id);
-                                          setSelectedSubItem(leaf);
-                                          showToast(`Filtered by ${leaf}`);
-                                        }}
-                                      >
-                                        <span>{leaf}</span>
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-           
-          </div>
-        </aside>
 
         {/* RIGHT CONTENT: Products Grid */}
-        <main className="store-right-content">
-          <div className="content-top-status-bar">
-            <div>
-              <h3 className="content-heading">
-                {appliedVehicleSearch
-                  ? `Guaranteed Fitment for ${appliedVehicleSearch.brand} ${appliedVehicleSearch.model} (${appliedVehicleSearch.year})`
-                  : 'Universal Genuine Spares, Tyres, Riding Gear & Accessories'}
-              </h3>
-              <p className="content-subtext">
-                Showing {filteredProducts.length} verified products with direct merchant dispatch &amp; certified fitment warranty.
-              </p>
-            </div>
-
-            {/* Search Bar for Spares */}
-            <div className="catalog-search-wrap parts-search-box">
-              <i className="fa-solid fa-magnifying-glass search-icon"></i>
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search tyre, helmet, goggles, dashcam, brake pad..."
-                className="catalog-search-input"
-              />
-              {search && (
-                <button
-                  type="button"
-                  className="btn-search-clear"
-                  onClick={() => setSearch('')}
-                >
-                  <i className="fa-solid fa-xmark"></i>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Quick Customizable Filter Strip (Tyres, Helmets, Goggles, Dashcam, Budget) */}
-          <div className="spares-quick-filter-strip">
-            <div className="quick-filter-pills-row">
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>Filter By:</span>
-              {[
-                { id: 'all', label: 'All Items' },
-                { id: 'tyre', label: 'Tyres & Wheels 🛞' },
-                { id: 'helmet', label: 'Helmets & Visors 🪖' },
-                { id: 'goggles', label: 'Goggles & Eyewear 🕶️' },
-                { id: 'dash', label: 'Dashboard & Dashcam 📹' },
-                { id: 'wear', label: 'Riding Jackets & Gear 🧥' },
-              ].map((pill) => (
-                <button
-                  key={pill.id}
-                  type="button"
-                  className={`qfilter-pill ${customTagFilter === pill.id ? 'active' : ''}`}
-                  onClick={() => setCustomTagFilter(pill.id)}
-                >
-                  {pill.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Price Budget Filter */}
-            <div className="quick-filter-pills-row">
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>Budget:</span>
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'under_1k', label: 'Under ₹ 1,000' },
-                { id: '1k_3k', label: '₹ 1K - 3K' },
-                { id: '3k_7k', label: '₹ 3K - 7K' },
-                { id: 'above_7k', label: '₹ 7K+' },
-              ].map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  className={`qfilter-pill ${budgetFilter === b.id ? 'active' : ''}`}
-                  onClick={() => setBudgetFilter(b.id)}
-                >
-                  {b.label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <main className="store-right-content" style={{ width: '100%' }}>
 
           {/* Product E-Commerce Cards Grid */}
-          <div className="boodmo-products-grid">
+          <div
+            className="boodmo-products-grid"
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '18px' }}
+          >
             {filteredProducts.map((product) => (
               <div
                 key={product.id}
@@ -615,6 +464,76 @@ export default function StoreSparesHub({
           )}
         </main>
       </div>
+
+      {/* BACKEND-DRIVEN BODY PARTS & FAILURE REPLACEMENT GUIDE */}
+      {backendGuides.length > 0 && (
+        <div style={{ marginTop: '28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {backendGuides.map((guide: any) => (
+            <div
+              key={guide.vehicleType}
+              style={{
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '16px',
+                padding: '22px 24px',
+                boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)'
+              }}
+            >
+              <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
+                {guide.title}
+              </h3>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '16px', marginBottom: '18px' }}>
+                <div style={{ background: '#f8fafc', borderRadius: '12px', padding: '14px 16px', border: '1px solid #e2e8f0' }}>
+                  <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                    A. Outside Body Parts (Exterior)
+                  </h4>
+                  {(guide.outsideSections || []).map((sec: any) => (
+                    <p key={sec.group} style={{ margin: '0 0 8px 0', fontSize: '12.5px', lineHeight: 1.5, color: '#334155' }}>
+                      <strong>{sec.group}:</strong> {sec.items}
+                    </p>
+                  ))}
+                </div>
+
+                <div style={{ background: '#f8fafc', borderRadius: '12px', padding: '14px 16px', border: '1px solid #e2e8f0' }}>
+                  <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                    B. Inside / Under-Body Parts
+                  </h4>
+                  {(guide.insideSections || []).map((sec: any) => (
+                    <p key={sec.group} style={{ margin: '0 0 8px 0', fontSize: '12.5px', lineHeight: 1.5, color: '#334155' }}>
+                      <strong>{sec.group}:</strong> {sec.items}
+                    </p>
+                  ))}
+                </div>
+              </div>
+
+              <h4 style={{ margin: '0 0 10px 0', fontSize: '14.5px', fontWeight: 700, color: '#0f172a' }}>
+                C. When a Part Stops Working Ã¢â€ â€™ What to Change &amp; Extra Parts to Add
+              </h4>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+                  <thead>
+                    <tr style={{ background: '#f1f5f9', textAlign: 'left' }}>
+                      <th style={{ padding: '10px 12px', borderBottom: '1px solid #e2e8f0' }}>What Stopped Working</th>
+                      <th style={{ padding: '10px 12px', borderBottom: '1px solid #e2e8f0' }}>Main Part to Change (Replace)</th>
+                      <th style={{ padding: '10px 12px', borderBottom: '1px solid #e2e8f0' }}>Extra Parts to Add Alongside It</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(guide.failureRows || []).map((row: any) => (
+                      <tr key={row.issue} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '9px 12px', fontWeight: 600, color: '#0f172a' }}>{row.issue}</td>
+                        <td style={{ padding: '9px 12px', color: '#dc2626', fontWeight: 600 }}>{row.mainPart}</td>
+                        <td style={{ padding: '9px 12px', color: '#334155' }}>{row.extraParts}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

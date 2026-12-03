@@ -4,11 +4,14 @@
   display: grid;
   grid-template-columns: minmax(360px, 450px) 1fr;
   gap: 20px;
-  padding: 16px 20px;
+  padding: 14px 18px;
   background: #f8fafc;
   border-radius: 16px;
   font-family: inherit;
   color: #0f172a;
+  align-items: start;
+  max-height: 82vh;
+  overflow-y: auto;
 }
 
 @media (max-width: 960px) {
@@ -19,11 +22,15 @@
 
 /* =================== LEFT COLUMN: DECKS & SEATS =================== */
 .bb-deck-container-exact {
-  height: 540px;
+  min-height: auto;
+  max-height: 74vh;
+  height: auto;
   display: flex;
   gap: 16px;
   justify-content: center;
   overflow-x: auto;
+  overflow-y: auto;
+  padding-bottom: 4px;
 }
 
 .bb-deck-card-exact {
@@ -248,8 +255,9 @@
   padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  height: 500px;
+  gap: 6px;
+  min-height: auto;
+  height: auto;
 }
 
 /* Header Info */
