@@ -100,10 +100,7 @@ export default function UsedCarValuationResults({
   if (step === 'valuation') {
     return (
       <div className="val-stage-wrapper animate-fade-in">
-        <div className="smartprice-pill-badge">
-          <span className="star-icon">☆</span>
-          <span>CarDekho SmartPrice</span>
-        </div>
+
 
         {/* Top Summary Bar */}
         <div className="val-stage-topbar">
@@ -281,10 +278,7 @@ export default function UsedCarValuationResults({
   if (step === 'choose_sell') {
     return (
       <div className="val-stage-wrapper animate-fade-in">
-        <div className="smartprice-pill-badge">
-          <span className="star-icon">☆</span>
-          <span>CarDekho SmartPrice</span>
-        </div>
+
 
         {/* Top Summary Bar */}
         <div className="val-stage-topbar">
@@ -473,10 +467,7 @@ export default function UsedCarValuationResults({
 
   return (
     <div className="val-stage-wrapper animate-fade-in">
-      <div className="smartprice-pill-badge">
-        <span className="star-icon">☆</span>
-        <span>CarDekho SmartPrice</span>
-      </div>
+
 
       <div className="val-stage-topbar">
         <button

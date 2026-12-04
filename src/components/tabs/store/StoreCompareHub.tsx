@@ -1,869 +1,650 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import { StoreHubTab } from '../storeProductsData';
-import { VehicleCategoryType } from './vehicleBrandsModelsData';
-import {
-  COMPARE_9_CATEGORIES,
-  ExtendedComparisonVehicle,
-  ComparisonPairItem,
-  buildExtendedComparisonPool,
-  buildDefaultComparisonPairs,
-} from './compareVehiclesHelper';
-import './VehicleSelectorHeader.css';
-import './StoreCompareRedesigned.css';
+import React, { useEffect, useMemo, useState } from 'react';
+import { BRANDS_BY_VEHICLE, MODELS_BY_BRAND } from '../storeProductsData';
+import { USED_CARS_MOCK_DATA, UsedCarItem } from './usedCarsData';
+import { USED_BIKES_MOCK_DATA } from './usedBikesData';
+import { USED_COMMERCIAL_MOCK_DATA } from './commercialVehiclesData';
+import { FULL_INDIA_VEHICLE_CATALOG } from './allBrandVehiclesCatalog';
+import TruckCompareDetailView, { CompareVehicleCandidate } from './TruckCompareDetailView';
+import CarCompareDetailView from './CarCompareDetailView';
+import BusCompareDetailView from './BusCompareDetailView';
+import CompareCategorySections from './CompareCategorySections';
 
 interface StoreCompareHubProps {
   showToast: (msg: string) => void;
   userLocationCity?: string;
-  setActiveHubTab?: (tab: StoreHubTab) => void;
+  setActiveHubTab?: (tab: any) => void;
+  compareSelectedVehicles?: UsedCarItem[];
+  setCompareSelectedVehicles?: React.Dispatch<React.SetStateAction<UsedCarItem[]>>;
+  openComparePickerForSlot?: (slotIndex: number) => void;
+  isComparePickerOpen?: boolean;
+  setIsComparePickerOpen?: (open: boolean) => void;
+  activeCompareSlot?: number;
+  fullVehiclePool?: UsedCarItem[];
+  handleSelectVehicleForCompare?: (v: UsedCarItem) => void;
+  onAddToCart?: (v: UsedCarItem) => void;
+  onBookNow?: (v: UsedCarItem) => void;
 }
 
-type PickerTarget =
-  | { kind: 'slot'; slotIdx: number }
-  | { kind: 'pair_change'; pairId: string; side: 'vA' | 'vB' }
-  | { kind: 'new_pair_a' }
-  | { kind: 'new_pair_b'; vehicleA: ExtendedComparisonVehicle };
+const VEHICLE_CATEGORIES = [
+  'All Vehicles',
+  'Cars & SUVs',
+  'Bikes & Scooters',
+  'Commercial Vans',
+  'Buses',
+  'Trucks / Lorries',
+  'Agri Tractors',
+  '3-Wheelers',
+  'Electric (EV)'
+];
 
-const STORAGE_SLOTS_KEY = 'sart_compare_slots_v1';
-const STORAGE_PAIRS_KEY = 'sart_compare_pairs_v1';
-const STORAGE_CAT_KEY = 'sart_compare_category_v1';
+const CATEGORY_TO_PRODUCT_KEY: Record<string, string[]> = {
+  'All Vehicles': ['Car', 'Bike', 'Van', 'Bus', 'Lorry', 'Tractor', 'Auto', 'EV'],
+  'Cars & SUVs': ['Car'],
+  'Bikes & Scooters': ['Bike'],
+  'Commercial Vans': ['Van'],
+  Buses: ['Bus'],
+  'Trucks / Lorries': ['Lorry'],
+  'Agri Tractors': ['Tractor'],
+  '3-Wheelers': ['Auto'],
+  'Electric (EV)': ['EV']
+};
+
+const DEFAULT_IMAGES_BY_KEY: Record<string, string> = {
+  Car: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80',
+  Bike: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=600&q=80',
+  Van: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=600&q=80',
+  Bus: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80',
+  Lorry: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80',
+  Tractor: 'https://images.unsplash.com/photo-1592805144716-feeccccef5ac?auto=format&fit=crop&w=600&q=80',
+  Auto: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=600&q=80',
+  EV: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=600&q=80'
+};
+
+interface CompareCandidate {
+  id: string;
+  brand: string;
+  model: string;
+  name: string;
+  categoryKey: string;
+  fuel: string;
+  price: string;
+  rawPrice: number;
+  variant: string;
+  bodyType: string;
+  transmission: string;
+  image: string;
+}
 
 export default function StoreCompareHub({
   showToast,
-  userLocationCity = '',
-  setActiveHubTab,
+  compareSelectedVehicles = [],
+  setCompareSelectedVehicles
 }: StoreCompareHubProps) {
-  const fullVehiclePool = useMemo(() => buildExtendedComparisonPool(), []);
-  const defaultPairs = useMemo(() => buildDefaultComparisonPairs(fullVehiclePool), [fullVehiclePool]);
-
-  const [selectedCompareVehicleType, setSelectedCompareVehicleType] = useState<VehicleCategoryType>('All');
-  const [dropdownOpen, setDropdownOpen] = useState<boolean>(false);
-  const dropdownRef = useRef<HTMLDivElement | null>(null);
-  const hasHydratedRef = useRef<boolean>(false);
-  const [isStorageHydrated, setIsStorageHydrated] = useState<boolean>(false);
-
-  const [compareSelectedVehicles, setCompareSelectedVehicles] = useState<(ExtendedComparisonVehicle | null)[]>([
-    null,
-    null,
-  ]);
-
-  const [comparisonPairs, setComparisonPairs] = useState<ComparisonPairItem[]>([]);
-  const [popularCategoryFilter, setPopularCategoryFilter] = useState<VehicleCategoryType | null>(null);
-
-  const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
-  const [pickerCategoryFilter, setPickerCategoryFilter] = useState<VehicleCategoryType>('All');
-  const [compareVehicleSearchQuery, setCompareVehicleSearchQuery] = useState<string>('');
-  const [likedPopularIds, setLikedPopularIds] = useState<Record<string, boolean>>({});
-
-  // Hydrate persisted slots, comparison pairs, and category so deletions/edits survive refresh
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const savedCat = localStorage.getItem(STORAGE_CAT_KEY);
-      if (savedCat) {
-        setSelectedCompareVehicleType(savedCat as VehicleCategoryType);
-      }
-
-      const syncLatestVehicle = (item: ExtendedComparisonVehicle | null) => {
-        if (!item) return null;
-        return fullVehiclePool.find((v) => v.id === item.id) || item;
-      };
-
-      const savedSlotsRaw = localStorage.getItem(STORAGE_SLOTS_KEY);
-      if (savedSlotsRaw !== null) {
-        const parsedSlots = JSON.parse(savedSlotsRaw);
-        if (Array.isArray(parsedSlots) && parsedSlots.length >= 2) {
-          setCompareSelectedVehicles([
-            syncLatestVehicle(parsedSlots[0] ?? null),
-            syncLatestVehicle(parsedSlots[1] ?? null),
-          ]);
-        }
-      } else {
-        setCompareSelectedVehicles([
-          fullVehiclePool.find((v) => v.id === 'comp-creta') || fullVehiclePool[0],
-          fullVehiclePool.find((v) => v.id === 'comp-seltos') || fullVehiclePool[1],
-        ]);
-      }
-
-      const savedPairsRaw = localStorage.getItem(STORAGE_PAIRS_KEY);
-      if (savedPairsRaw !== null) {
-        const parsedPairs = JSON.parse(savedPairsRaw);
-        if (Array.isArray(parsedPairs)) {
-          setComparisonPairs(
-            parsedPairs.map((p: ComparisonPairItem) => ({
-              ...p,
-              vA: syncLatestVehicle(p.vA) || p.vA,
-              vB: syncLatestVehicle(p.vB) || p.vB,
-            }))
-          );
-        }
-      } else {
-        setComparisonPairs(defaultPairs);
-      }
-    } catch {
-      setComparisonPairs(defaultPairs);
-    } finally {
-      hasHydratedRef.current = true;
-      setIsStorageHydrated(true);
-    }
-  }, [fullVehiclePool, defaultPairs]);
+  const [selectedCategory, setSelectedCategory] = useState<string>('All Vehicles');
+  const [backendVehicles, setBackendVehicles] = useState<UsedCarItem[]>([]);
+  const [slots, setSlots] = useState<(CompareCandidate | null)[]>([null, null, null, null]);
+  const [activeSlotIdx, setActiveSlotIdx] = useState<number | null>(null);
+  const [slotTab, setSlotTab] = useState<'brand' | 'variant'>('brand');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showComparisonResult, setShowComparisonResult] = useState(false);
 
   useEffect(() => {
-    if (!hasHydratedRef.current || typeof window === 'undefined') return;
-    try {
-      localStorage.setItem(STORAGE_SLOTS_KEY, JSON.stringify(compareSelectedVehicles));
-    } catch { }
-  }, [compareSelectedVehicles]);
-
-  useEffect(() => {
-    if (!hasHydratedRef.current || typeof window === 'undefined') return;
-    try {
-      localStorage.setItem(STORAGE_PAIRS_KEY, JSON.stringify(comparisonPairs));
-    } catch { }
-  }, [comparisonPairs]);
-
-  useEffect(() => {
-    if (!hasHydratedRef.current || typeof window === 'undefined') return;
-    try {
-      localStorage.setItem(STORAGE_CAT_KEY, selectedCompareVehicleType);
-    } catch { }
-  }, [selectedCompareVehicleType]);
-
-  useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setDropdownOpen(false);
-      }
+    let active = true;
+    fetch('/api/vehicles', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const list = Array.isArray(data.vehicles) ? data.vehicles : Array.isArray(data.items) ? data.items : Array.isArray(data) ? data : [];
+        setBackendVehicles(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
     };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  const activeCategoryObj =
-    COMPARE_9_CATEGORIES.find((c) => c.id === selectedCompareVehicleType) || COMPARE_9_CATEGORIES[0];
+  const catalogPool = useMemo<CompareCandidate[]>(() => {
+    const items: CompareCandidate[] = [];
+    const seen = new Set<string>();
 
-  const filledVehicles = compareSelectedVehicles.filter(
-    (v): v is ExtendedComparisonVehicle => v !== null
-  );
+    const allSourceVehicles = [
+      ...backendVehicles,
+      ...USED_CARS_MOCK_DATA,
+      ...USED_BIKES_MOCK_DATA,
+      ...USED_COMMERCIAL_MOCK_DATA,
+      ...FULL_INDIA_VEHICLE_CATALOG,
+      ...compareSelectedVehicles
+    ];
 
-  // Filter vehicles in picker modal
-  const modalAvailableVehicles = useMemo(() => {
-    const q = compareVehicleSearchQuery.trim().toLowerCase();
-    return fullVehiclePool.filter((v) => {
-      const matchesCat =
-        pickerCategoryFilter === 'All' || v.vehicleClass === pickerCategoryFilter;
-      const matchesSearch =
-        !q ||
-        v.name.toLowerCase().includes(q) ||
-        v.brand.toLowerCase().includes(q);
-      return matchesCat && matchesSearch;
+    allSourceVehicles.forEach((v) => {
+      const catKey = v.vehicleCategory || (String(v.bodyType || '').toLowerCase().includes('bike') ? 'Bike' : 'Car');
+      const key = `${catKey}|${v.brand}|${v.model || v.name}|${v.variant || 'Std'}`.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      items.push({
+        id: v.id,
+        brand: v.brand,
+        model: v.model || v.name,
+        name: v.name || `${v.brand} ${v.model}`,
+        categoryKey: catKey,
+        fuel: v.fuel || 'Petrol',
+        price: v.price || `Rs.${(v.rawPrice / 100000).toFixed(2)} Lakh*`,
+        rawPrice: v.rawPrice || 650000,
+        variant: v.variant || 'Standard',
+        bodyType: v.bodyType || catKey,
+        transmission: v.transmission || 'Manual',
+        image: v.images?.[0] || DEFAULT_IMAGES_BY_KEY[catKey] || DEFAULT_IMAGES_BY_KEY.Car
+      });
     });
-  }, [fullVehiclePool, pickerCategoryFilter, compareVehicleSearchQuery]);
 
-  // Visible comparison pairs filtered by popularCategoryFilter (or showing all when null)
-  const visiblePairs = useMemo(() => {
-    if (!popularCategoryFilter || popularCategoryFilter === 'All') return comparisonPairs;
-    return comparisonPairs.filter((p) => p.vehicleClass === popularCategoryFilter);
-  }, [comparisonPairs, popularCategoryFilter]);
+    Object.entries(BRANDS_BY_VEHICLE).forEach(([vehKey, brands]) => {
+      brands.forEach((brand) => {
+        const models = MODELS_BY_BRAND[brand] || [];
+        models.forEach((model) => {
+          const baseFuel = vehKey === 'EV' ? 'Electric' : vehKey === 'Lorry' || vehKey === 'Bus' || vehKey === 'Tractor' ? 'Diesel' : 'Petrol';
+          const basePriceNum =
+            vehKey === 'Bike'
+              ? 125000
+              : vehKey === 'Auto'
+                ? 240000
+                : vehKey === 'Lorry' || vehKey === 'Bus'
+                  ? 2450000
+                  : vehKey === 'Tractor'
+                    ? 720000
+                    : 850000;
+          const key = `${vehKey}|${brand}|${model}|standard`.toLowerCase();
+          if (seen.has(key)) return;
+          seen.add(key);
+          items.push({
+            id: `cmp-${vehKey}-${brand}-${model}`.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            brand,
+            model,
+            name: model,
+            categoryKey: vehKey,
+            fuel: baseFuel,
+            price: `${(basePriceNum / 100000).toFixed(2)} Lakh*`,
+            rawPrice: basePriceNum,
+            variant: 'Standard',
+            bodyType: vehKey,
+            transmission: vehKey === 'EV' ? 'Automatic' : 'Manual',
+            image: DEFAULT_IMAGES_BY_KEY[vehKey] || DEFAULT_IMAGES_BY_KEY.Car
+          });
+        });
+      });
+    });
 
-  const openPickerModal = (target: PickerTarget, defaultCat?: VehicleCategoryType) => {
-    setPickerCategoryFilter(defaultCat || selectedCompareVehicleType || 'All');
-    setCompareVehicleSearchQuery('');
-    setPickerTarget(target);
+    const extraCompareModels: CompareCandidate[] = [
+      { id: 'al-8x4-tipper', brand: 'Ashok Leyland', model: '8x4 Tipper', name: 'Ashok Leyland 8x4 Tipper', categoryKey: 'Lorry', fuel: 'Diesel', price: '55.00 Lakh*', rawPrice: 5500000, variant: 'Heavy Tipper', bodyType: 'Tipper', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-10x2-tipper', brand: 'Ashok Leyland', model: '10x2 Tipper', name: 'Ashok Leyland 10x2 Tipper', categoryKey: 'Lorry', fuel: 'Diesel', price: '58.00 Lakh*', rawPrice: 5800000, variant: 'Heavy Tipper', bodyType: 'Tipper', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1586191582151-f73872dfd183?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-boom-pump', brand: 'Ashok Leyland', model: 'Boom Pump', name: 'Ashok Leyland Boom Pump', categoryKey: 'Lorry', fuel: 'Diesel', price: '41.00 Lakh*', rawPrice: 4100000, variant: 'Concrete Pump', bodyType: 'Truck', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-transit-mixer', brand: 'Ashok Leyland', model: 'Transit Mixers', name: 'Ashok Leyland Transit Mixers', categoryKey: 'Lorry', fuel: 'Diesel', price: '51.00 Lakh*', rawPrice: 5100000, variant: 'Transit Mixer', bodyType: 'Transit Mixer', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1591768793355-74d04bb6608f?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-10x4-tipper', brand: 'Ashok Leyland', model: '10X4 Tipper', name: 'Ashok Leyland 10X4 Tipper', categoryKey: 'Lorry', fuel: 'Diesel', price: '59.00 Lakh*', rawPrice: 5900000, variant: 'Heavy Tipper', bodyType: 'Tipper', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-sunshine', brand: 'Ashok Leyland Bus', model: 'Sunshine', name: 'Ashok Leyland Sunshine', categoryKey: 'Bus', fuel: 'Diesel', price: '13.50 Lakh*', rawPrice: 1350000, variant: 'School Bus', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-oyster', brand: 'Ashok Leyland Bus', model: 'Oyster', name: 'Ashok Leyland Oyster', categoryKey: 'Bus', fuel: 'Diesel', price: '34.20 Lakh*', rawPrice: 3420000, variant: 'Staff / Intercity', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-oyster-wide', brand: 'Ashok Leyland Bus', model: 'Oyster Wide', name: 'Ashok Leyland Oyster Wide', categoryKey: 'Bus', fuel: 'Diesel', price: '39.60 Lakh*', rawPrice: 3960000, variant: 'Wide Body AC', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-oyster-max', brand: 'Ashok Leyland Bus', model: 'Oyster Max', name: 'Ashok Leyland Oyster Max', categoryKey: 'Bus', fuel: 'Diesel', price: '37.50 Lakh*', rawPrice: 3750000, variant: 'Max Capacity', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-garud-135m', brand: 'Ashok Leyland Bus', model: 'GARUD 13.5M', name: 'Ashok Leyland GARUD 13.5M', categoryKey: 'Bus', fuel: 'Diesel', price: '43.90 Lakh*', rawPrice: 4390000, variant: '13.5M Chassis', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-15m-garud', brand: 'Ashok Leyland Bus', model: '15M Garud', name: 'Ashok Leyland 15M Garud', categoryKey: 'Bus', fuel: 'Diesel', price: '65.40 Lakh*', rawPrice: 6540000, variant: '15M Multi-Axle', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-lynx-strong', brand: 'Ashok Leyland Bus', model: 'Lynx Strong', name: 'Ashok Leyland Lynx Strong', categoryKey: 'Bus', fuel: 'Diesel', price: '26.60 Lakh*', rawPrice: 2660000, variant: 'Heavy Chassis', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-lynx-smart', brand: 'Ashok Leyland Bus', model: 'Lynx Smart', name: 'Ashok Leyland Lynx Smart', categoryKey: 'Bus', fuel: 'Diesel', price: '22.50 Lakh*', rawPrice: 2250000, variant: 'Smart Chassis', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-garud-12m', brand: 'Ashok Leyland Bus', model: 'GARUD 12M', name: 'Ashok Leyland GARUD 12M', categoryKey: 'Bus', fuel: 'Diesel', price: '36.30 Lakh*', rawPrice: 3630000, variant: '12M Chassis', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-viking', brand: 'Ashok Leyland Bus', model: 'Viking', name: 'Ashok Leyland Viking', categoryKey: 'Bus', fuel: 'Diesel', price: '33.20 Lakh*', rawPrice: 3320000, variant: 'Intercity Coach', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80' },
+      { id: 'al-bus-cheetah', brand: 'Ashok Leyland Bus', model: 'Cheetah', name: 'Ashok Leyland Cheetah', categoryKey: 'Bus', fuel: 'Diesel', price: '32.60 Lakh*', rawPrice: 3260000, variant: 'Intercity AC', bodyType: 'Bus', transmission: 'Manual', image: 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=600&q=80' }
+    ];
+    extraCompareModels.forEach((m) => {
+      const key = `${m.categoryKey}|${m.brand}|${m.model}|standard`.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        items.push(m);
+      }
+    });
+
+    return items;
+  }, [backendVehicles, compareSelectedVehicles]);
+
+  const filteredPool = useMemo(() => {
+    const allowedKeys = CATEGORY_TO_PRODUCT_KEY[selectedCategory] || ['Car'];
+    return catalogPool.filter((v) => {
+      if (selectedCategory === 'All Vehicles') return true;
+      if (allowedKeys.includes(v.categoryKey)) return true;
+      const body = `${v.bodyType} ${v.fuel} ${v.name}`.toLowerCase();
+      if (selectedCategory === 'Bikes & Scooters') return body.includes('bike') || body.includes('scooter');
+      if (selectedCategory === 'Electric (EV)') return body.includes('electric') || body.includes('ev');
+      return false;
+    });
+  }, [catalogPool, selectedCategory]);
+
+  const groupedByBrand = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const map: Record<string, CompareCandidate[]> = {};
+    filteredPool.forEach((v) => {
+      const hay = `${v.brand} ${v.model} ${v.name}`.toLowerCase();
+      if (q && !hay.includes(q)) return;
+      if (!map[v.brand]) map[v.brand] = [];
+      if (!map[v.brand].some((existing) => existing.model.toLowerCase() === v.model.toLowerCase())) {
+        map[v.brand].push(v);
+      }
+    });
+    return map;
+  }, [filteredPool, searchQuery]);
+
+  const getVariantsForCandidate = (candidate: CompareCandidate | null): CompareCandidate[] => {
+    if (!candidate) return [];
+    const matching = filteredPool.filter(
+      (v) => v.brand.toLowerCase() === candidate.brand.toLowerCase() && v.model.toLowerCase() === candidate.model.toLowerCase()
+    );
+    if (matching.length >= 2) return matching;
+    const basePrice = candidate.rawPrice || 750000;
+    return [
+      { ...candidate, id: `${candidate.id}-base`, variant: `Smart ${candidate.fuel} MT`, price: `${(basePrice / 100000).toFixed(2)} Lakh*`, rawPrice: basePrice },
+      { ...candidate, id: `${candidate.id}-mid`, variant: `Pure ${candidate.fuel} MT`, price: `${((basePrice * 1.15) / 100000).toFixed(2)} Lakh*`, rawPrice: Math.round(basePrice * 1.15) },
+      { ...candidate, id: `${candidate.id}-top`, variant: `Top ${candidate.fuel} AT`, transmission: 'Automatic', price: `${((basePrice * 1.3) / 100000).toFixed(2)} Lakh*`, rawPrice: Math.round(basePrice * 1.3) }
+    ];
   };
 
-  const handleSelectVehicleFromPicker = (item: ExtendedComparisonVehicle) => {
-    if (!pickerTarget) return;
+  const handleSelectModel = (slotIdx: number, vehicle: CompareCandidate) => {
+    const next = [...slots];
+    next[slotIdx] = vehicle;
+    setSlots(next);
+    setSlotTab('variant');
+    setSearchQuery('');
+  };
 
-    if (pickerTarget.kind === 'slot') {
-      const updated = [...compareSelectedVehicles];
-      updated[pickerTarget.slotIdx] = item;
-      setCompareSelectedVehicles(updated);
-      setPickerTarget(null);
-      showToast(`Added ${item.name} to Slot ${pickerTarget.slotIdx + 1}`);
+  const handleClearSlot = (slotIdx: number) => {
+    const next = [...slots];
+    next[slotIdx] = null;
+    setSlots(next);
+    if (activeSlotIdx === slotIdx) setActiveSlotIdx(null);
+  };
+
+  const handleCompareNow = () => {
+    const selected = slots.filter((s): s is CompareCandidate => Boolean(s));
+    if (selected.length < 2) {
+      showToast('Please select at least 2 vehicles to compare.');
       return;
     }
+    setShowComparisonResult(true);
+    if (setCompareSelectedVehicles) {
+      setCompareSelectedVehicles(selected as unknown as UsedCarItem[]);
+    }
+    const slug = selected.map((v) => `${v.brand}-${v.model}`.replace(/\s+/g, '-')).join('-vs-');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ storeTab: 'finance_insurance' }, '', `/store/CompareVehicles/${encodeURIComponent(slug)}`);
+    }
+  };
 
-    if (pickerTarget.kind === 'pair_change') {
-      setComparisonPairs((prev) =>
-        prev.map((pair) =>
-          pair.id === pickerTarget.pairId
-            ? { ...pair, [pickerTarget.side]: item }
-            : pair
-        )
+  const selectedVehicles = slots.filter((s): s is CompareCandidate => Boolean(s));
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || catalogPool.length === 0) return;
+    const prefix = '/store/comparevehicles/';
+    const pathLower = window.location.pathname.toLowerCase();
+    if (!pathLower.startsWith(prefix)) return;
+    const rawSlug = decodeURIComponent(window.location.pathname.slice(prefix.length)).replace(/\/$/, '');
+    if (!rawSlug) return;
+    if (!rawSlug.includes('-vs-')) {
+      const slugNorm = rawSlug.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const matchedCat = VEHICLE_CATEGORIES.find(
+        (cat) => cat.toLowerCase().replace(/[^a-z0-9]+/g, '') === slugNorm
       );
-      setPickerTarget(null);
-      showToast(`Changed vehicle in comparison to ${item.name}`);
+      if (matchedCat) setSelectedCategory(matchedCat);
       return;
     }
+    const parts = rawSlug.split('-vs-');
+    const matched = parts.map((part) => {
+      const normalized = part.toLowerCase().replace(/-/g, ' ').trim();
+      return (
+        catalogPool.find((c) => `${c.brand} ${c.model}`.toLowerCase() === normalized) ||
+        catalogPool.find((c) => normalized.includes(c.model.toLowerCase())) ||
+        null
+      );
+    });
+    const valid = matched.filter((m): m is CompareCandidate => Boolean(m));
+    if (valid.length >= 2) {
+      setSlots([valid[0] || null, valid[1] || null, valid[2] || null, valid[3] || null]);
+      setShowComparisonResult(true);
+    }
+  }, [catalogPool]);
 
-    if (pickerTarget.kind === 'new_pair_a') {
-      // Advance immediately to pick second vehicle for new comparison card
-      setCompareVehicleSearchQuery('');
-      setPickerTarget({ kind: 'new_pair_b', vehicleA: item });
-      showToast(`Selected ${item.name} (1 of 2). Now pick the second vehicle.`);
-      return;
+  const isTruckComparison =
+    selectedCategory === 'Trucks / Lorries' ||
+    selectedVehicles.some((v) => v.categoryKey === 'Lorry' || v.bodyType.toLowerCase().includes('truck'));
+
+  const isBusComparison =
+    selectedCategory === 'Buses' ||
+    selectedVehicles.some((v) => v.categoryKey === 'Bus' || v.bodyType.toLowerCase().includes('bus'));
+
+  if (showComparisonResult && selectedVehicles.length >= 2) {
+    if (isTruckComparison) {
+      return (
+        <TruckCompareDetailView
+          vehicles={selectedVehicles as CompareVehicleCandidate[]}
+          allPool={catalogPool as CompareVehicleCandidate[]}
+          showToast={showToast}
+          onBack={() => {
+            setShowComparisonResult(false);
+            if (typeof window !== 'undefined') {
+              window.history.pushState({ storeTab: 'finance_insurance' }, '', '/store/CompareVehicles');
+            }
+          }}
+          onSelectPair={(vA, vB) => {
+            setSlots([vA, vB, null, null]);
+            const slug = `${vA.brand}-${vA.model}-vs-${vB.brand}-${vB.model}`.replace(/\s+/g, '-');
+            if (typeof window !== 'undefined') {
+              window.history.pushState({ storeTab: 'finance_insurance' }, '', `/store/CompareVehicles/${encodeURIComponent(slug)}`);
+            }
+          }}
+        />
+      );
     }
 
-    if (pickerTarget.kind === 'new_pair_b') {
-      const newPair: ComparisonPairItem = {
-        id: `pair-custom-${Date.now()}`,
-        vehicleClass: item.vehicleClass,
-        vA: pickerTarget.vehicleA,
-        vB: item,
-      };
-      setComparisonPairs((prev) => [newPair, ...prev]);
-      // Also load the new pair directly into CompareVehicles slots!
-      setCompareSelectedVehicles([pickerTarget.vehicleA, item]);
-      setPickerTarget(null);
-      showToast(`Added ${pickerTarget.vehicleA.name} vs ${item.name} to Popular Comparisons & Compare Table!`);
-    }
-  };
-
-  const handleSelectCategoryDropdown = (catId: VehicleCategoryType, catLabel: string) => {
-    setSelectedCompareVehicleType(catId);
-    setPickerCategoryFilter(catId);
-    setPopularCategoryFilter(catId === 'All' ? null : catId);
-    setDropdownOpen(false);
-
-    const matching =
-      catId === 'All'
-        ? fullVehiclePool
-        : fullVehiclePool.filter((v) => v.vehicleClass === catId);
-
-    if (matching.length >= 2) {
-      setCompareSelectedVehicles([matching[0], matching[1]]);
-    } else if (matching.length === 1) {
-      setCompareSelectedVehicles([matching[0], null]);
-    } else {
-      setCompareSelectedVehicles([null, null]);
+    if (isBusComparison) {
+      return (
+        <BusCompareDetailView
+          vehicles={selectedVehicles as CompareVehicleCandidate[]}
+          allPool={catalogPool as CompareVehicleCandidate[]}
+          showToast={showToast}
+          onBack={() => {
+            setShowComparisonResult(false);
+            if (typeof window !== 'undefined') {
+              window.history.pushState({ storeTab: 'finance_insurance' }, '', '/store/CompareVehicles');
+            }
+          }}
+          onSelectPair={(vA, vB) => {
+            setSlots([vA, vB, null, null]);
+            const slug = `${vA.brand}-${vA.model}-vs-${vB.brand}-${vB.model}`.replace(/\s+/g, '-');
+            if (typeof window !== 'undefined') {
+              window.history.pushState({ storeTab: 'finance_insurance' }, '', `/store/CompareVehicles/${encodeURIComponent(slug)}`);
+            }
+          }}
+        />
+      );
     }
 
-    showToast(`Selected ${catLabel} for comparison`);
-  };
-
-  const popularVehiclesToShow = useMemo(() => {
-    const base =
-      selectedCompareVehicleType === 'All'
-        ? fullVehiclePool
-        : fullVehiclePool.filter((v) => v.vehicleClass === selectedCompareVehicleType);
-    return base.slice(0, 8);
-  }, [fullVehiclePool, selectedCompareVehicleType]);
+    return (
+      <CarCompareDetailView
+        vehicles={selectedVehicles as CompareVehicleCandidate[]}
+        showToast={showToast}
+        onBack={() => {
+          setShowComparisonResult(false);
+          if (typeof window !== 'undefined') {
+            window.history.pushState({ storeTab: 'finance_insurance' }, '', '/store/CompareVehicles');
+          }
+        }}
+      />
+    );
+  }
 
   return (
-    <section className="cb-compare-hub-shell">
-      {/* 1. TOP HEADER & INTRO + IMAGE 2 CHOOSE VEHICLE (9 CATEGORIES) DROPDOWN */}
-      <div className="cb-compare-header">
-        <div className="cb-header-title-row">
-          <div>
-            <h2>
-              Compare Your Dream{' '}
-              {selectedCompareVehicleType === 'All' ? 'Vehicle' : activeCategoryObj.label}
-            </h2>
-            <p>
-              Planning on buying a vehicle? Confused between options? Choose a vehicle category below, pick{' '}
-              <strong>two vehicles</strong>, and compare specifications, real on-road pricing, fuel economy, and safety.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className="cb-compare-emi-btn"
-            onClick={() => {
-              if (setActiveHubTab) setActiveHubTab('finance_insurance');
+    <section style={{ padding: '20px 24px', maxWidth: '1280px', margin: '0 auto' }}>
+      {/* Top Vehicle Type Selector */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '18px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', border: '1.5px solid #371F76', borderRadius: '12px', padding: '6px 14px', background: '#ffffff' }}>
+          <span style={{ fontSize: '12px', fontWeight: 800, color: '#371F76', letterSpacing: '0.4px' }}>CHOOSE VEHICLE:</span>
+          <select
+            value={selectedCategory}
+            onChange={(e) => {
+              const nextCat = e.target.value;
+              setSelectedCategory(nextCat);
+              setSearchQuery('');
               if (typeof window !== 'undefined') {
-                window.history.pushState({ storeTab: 'finance_insurance' }, '', '/store/CompareVehicles/EMI&Loan');
+                const catSlug = nextCat === 'All Vehicles' ? '' : `/${encodeURIComponent(nextCat.replace(/\s*&\s*/g, '-').replace(/\s*\/\s*/g, '-').replace(/\s+/g, '-'))}`;
+                window.history.pushState({ storeTab: 'finance_insurance' }, '', `/store/CompareVehicles${catSlug}`);
               }
-              showToast('Opened EMI & Loan Calculator');
             }}
-            title="Calculate Vehicle EMI & Loan Options"
+            style={{ background: '#371F76', color: '#ffffff', border: 'none', borderRadius: '999px', padding: '6px 14px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', outline: 'none' }}
           >
-            <i className="fa-solid fa-calculator"></i>
-            <span>EMI &amp; Loan</span>
-          </button>
+            {VEHICLE_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat} style={{ background: '#ffffff', color: '#0f172a' }}>
+                {cat}
+              </option>
+            ))}
+          </select>
         </div>
+      </div>
 
-        {/* Image 2 CHOOSE VEHICLE 9-Category Dropdown */}
-        <div className="sart-vehicle-nav-selector-bar animate-fade-in" ref={dropdownRef}>
-          <div className="vehicle-selector-inner-row">
-            <div className="choose-vehicle-dropdown-wrapper">
-              <button
-                type="button"
-                className={`choose-vehicle-dropdown-btn ${dropdownOpen ? 'open' : ''}`}
-                onClick={() => setDropdownOpen((prev) => !prev)}
+      {/* 4-Slot Comparison Card */}
+      <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '22px', boxShadow: '0 4px 16px rgba(15,23,42,0.04)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '16px' }}>
+          {slots.map((vehicle, idx) => {
+            const isOpen = activeSlotIdx === idx;
+            return (
+              <div
+                key={idx}
+                style={{
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: '14px',
+                  background: '#ffffff',
+                  position: 'relative',
+                  minHeight: '260px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between'
+                }}
               >
-                <div className="choose-vehicle-btn-content">
-                  <i className="fa-solid fa-layer-group label-prefix-icon"></i>
-                  <span className="choose-vehicle-prefix">CHOOSE VEHICLE:</span>
-                  <span className="choose-vehicle-current-pill">
-                    <i className={activeCategoryObj.icon}></i>
-                    <strong>{activeCategoryObj.label}</strong>
-                  </span>
-                </div>
-                <i
-                  className={`fa-solid ${dropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'
-                    } caret-indicator`}
-                ></i>
-              </button>
-
-              {dropdownOpen && (
-                <div className="choose-vehicle-dropdown-menu animate-fade-in">
-                  <div className="choose-dropdown-header">
-                    <i className="fa-solid fa-shapes"></i>
-                    <span>Select Vehicle ({COMPARE_9_CATEGORIES.length} Categories)</span>
-                  </div>
-                  <div className="choose-dropdown-list">
-                    {COMPARE_9_CATEGORIES.map((tab) => {
-                      const isSelected = selectedCompareVehicleType === tab.id;
-                      return (
-                        <div
-                          key={tab.id}
-                          className={`choose-dropdown-option ${isSelected ? 'active' : ''}`}
-                          onClick={() => handleSelectCategoryDropdown(tab.id, tab.label)}
+                {vehicle && !isOpen ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleClearSlot(idx)}
+                      style={{ position: 'absolute', top: '8px', right: '8px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '50%', width: '24px', height: '24px', cursor: 'pointer', fontWeight: 700, color: '#0f172a' }}
+                    >
+                      &times;
+                    </button>
+                    <div style={{ height: '130px', background: '#f8fafc', borderRadius: '8px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <img src={vehicle.image} alt={vehicle.model} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    </div>
+                    <div style={{ marginTop: '10px' }}>
+                      <div
+                        onClick={() => {
+                          setActiveSlotIdx(idx);
+                          setSlotTab('brand');
+                        }}
+                        style={{ fontSize: '14.5px', fontWeight: 700, color: '#0f172a', cursor: 'pointer' }}
+                      >
+                        {vehicle.brand} {vehicle.model} <i className="fa-solid fa-pen" style={{ fontSize: '11px', color: '#371F76', marginLeft: '4px' }}></i>
+                      </div>
+                      <div style={{ fontSize: '15px', fontWeight: 800, color: '#371F76', marginTop: '4px' }}>
+                        &#8377;{vehicle.price.replace(/₹|Rs\.?/gi, '').trim()}
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                        {vehicle.variant} ({vehicle.fuel}) &bull; *Ex-showroom Price
+                      </div>
+                    </div>
+                  </>
+                ) : isOpen ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px' }}>
+                      <div style={{ display: 'flex', gap: '12px', fontSize: '12.5px', fontWeight: 700 }}>
+                        <button
+                          type="button"
+                          onClick={() => setSlotTab('brand')}
+                          style={{ background: 'none', border: 'none', borderBottom: slotTab === 'brand' ? '2px solid #371F76' : 'none', color: slotTab === 'brand' ? '#371F76' : '#64748b', cursor: 'pointer', paddingBottom: '4px', fontWeight: 700 }}
                         >
-                          <div className="option-info-group">
-                            <div className={`option-icon-box ${isSelected ? 'selected' : ''}`}>
-                              <i className={tab.icon}></i>
-                            </div>
-                            <div className="option-label-group">
-                              <span className="option-title">{tab.label}</span>
-                              <span className="option-sub">{tab.desc}</span>
-                            </div>
-                          </div>
-                          {isSelected ? (
-                            <i className="fa-solid fa-circle-check check-selected-icon"></i>
+                          Brand / Model
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSlotTab('variant')}
+                          style={{ background: 'none', border: 'none', borderBottom: slotTab === 'variant' ? '2px solid #371F76' : 'none', color: slotTab === 'variant' ? '#371F76' : '#64748b', cursor: 'pointer', paddingBottom: '4px', fontWeight: 700 }}
+                        >
+                          Variant
+                        </button>
+                      </div>
+                      <button type="button" onClick={() => setActiveSlotIdx(null)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#334155', lineHeight: 1 }}>&times;</button>
+                    </div>
+
+                    {slotTab === 'brand' ? (
+                      <>
+                        <input
+                          type="text"
+                          placeholder="Select Brand/Model"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          autoFocus
+                          style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px', width: '100%', boxSizing: 'border-box' }}
+                        />
+                        <div style={{ maxHeight: '175px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px', background: '#ffffff' }}>
+                          {Object.keys(groupedByBrand).length === 0 ? (
+                            <div style={{ padding: '12px', fontSize: '12px', color: '#64748b', textAlign: 'center' }}>No matching models found</div>
                           ) : (
-                            <i className="fa-solid fa-chevron-right arrow-indicator"></i>
+                            Object.entries(groupedByBrand).map(([brand, items]) => (
+                              <div key={brand} style={{ marginBottom: '8px' }}>
+                                <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#371F76', padding: '3px 6px', textTransform: 'uppercase', background: '#f5f3ff', borderRadius: '4px' }}>
+                                  {brand}
+                                </div>
+                                {items.map((item) => (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => handleSelectModel(idx, item)}
+                                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 8px', background: 'none', border: 'none', borderRadius: '6px', fontSize: '12.5px', cursor: 'pointer', color: '#0f172a', fontWeight: 500 }}
+                                  >
+                                    {item.model}
+                                  </button>
+                                ))}
+                              </div>
+                            ))
                           )}
                         </div>
-                      );
-                    })}
+                      </>
+                    ) : (
+                      <div style={{ maxHeight: '205px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        {getVariantsForCandidate(vehicle).map((variantItem) => (
+                          <button
+                            key={variantItem.id}
+                            type="button"
+                            onClick={() => {
+                              const next = [...slots];
+                              next[idx] = variantItem;
+                              setSlots(next);
+                              setActiveSlotIdx(null);
+                            }}
+                            style={{ textAlign: 'left', padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#f8fafc', cursor: 'pointer', fontSize: '12px' }}
+                          >
+                            <div style={{ fontWeight: 700, color: '#0f172a' }}>{variantItem.variant}</div>
+                            <div style={{ color: '#371F76', fontWeight: 700, marginTop: '2px' }}>
+                              ({variantItem.fuel}) &#8377;{variantItem.price.replace(/₹|Rs\.?/gi, '').trim()}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. 2 COMPACT COMPARISON SLOTS ROW (ADD / CHANGE / DELETE) */}
-      <div className="cb-compare-slots-row">
-        {[0, 1].map((slotIdx) => {
-          const veh = compareSelectedVehicles[slotIdx];
-          const slotLabel =
-            selectedCompareVehicleType === 'All' ? 'Vehicle' : activeCategoryObj.shortLabel;
-          return (
-            <div key={slotIdx} className={`cb-slot-card ${veh ? 'has-vehicle' : 'is-empty'}`}>
-              {veh ? (
-                <div className="cb-slot-filled">
-                  <button
-                    type="button"
-                    className="btn-slot-remove"
-                    title="Delete vehicle from slot"
-                    onClick={() => {
-                      const updated = [...compareSelectedVehicles];
-                      updated[slotIdx] = null;
-                      setCompareSelectedVehicles(updated);
-                      showToast(`Removed ${veh.name}`);
-                    }}
-                  >
-                    <i className="fa-solid fa-xmark"></i>
-                  </button>
-                  <img src={veh.image} alt={veh.name} className="cb-slot-img" />
-                  <span className="cb-slot-brand">{veh.brand}</span>
-                  <h4 className="cb-slot-name" title={veh.name}>
-                    {veh.name}
-                  </h4>
-                  <span className="cb-slot-price">{veh.price}</span>
-                  <button
-                    type="button"
-                    className="btn-slot-change"
-                    onClick={() => openPickerModal({ kind: 'slot', slotIdx })}
-                  >
-                    <i className="fa-solid fa-arrows-rotate"></i> Change Vehicle
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="cb-slot-empty-btn"
-                  onClick={() => openPickerModal({ kind: 'slot', slotIdx })}
-                >
-                  <div className="slot-plus-circle">
-                    <i className="fa-solid fa-plus"></i>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: '12px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSlotIdx(idx);
+                        setSlotTab('brand');
+                      }}
+                      style={{ width: '54px', height: '54px', borderRadius: '50%', border: '1.5px dashed #cbd5e1', background: '#f8fafc', color: '#64748b', fontSize: '20px', cursor: 'pointer' }}
+                    >
+                      +
+                    </button>
+                    <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Add vehicle</div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSlotIdx(idx);
+                        setSlotTab('brand');
+                      }}
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#ffffff', color: '#64748b', fontSize: '12.5px', textAlign: 'left', cursor: 'pointer' }}
+                    >
+                      Select Brand/Model
+                    </button>
+                    <button
+                      type="button"
+                      disabled
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #f1f5f9', background: '#f8fafc', color: '#94a3b8', fontSize: '12.5px', textAlign: 'left' }}
+                    >
+                      Select Variant
+                    </button>
                   </div>
-                  <span className="slot-btn-label">
-                    Add {slotLabel} {slotIdx + 1}
-                  </span>
-                  <span className="slot-btn-sub">Click to select from search</span>
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* COMPARE ACTION BAR + ADD VEHICLE + REMOVE ALL */}
-      <div className="cb-compare-action-bar" style={{ flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className="btn-primary-compare"
-          disabled={filledVehicles.length < 2}
-          onClick={() => {
-            const tableElem = document.getElementById('sart-compare-table-anchor');
-            if (tableElem) tableElem.scrollIntoView({ behavior: 'smooth' });
-            showToast(`Comparing ${filledVehicles.length} vehicles side-by-side!`);
-          }}
-        >
-          <i className="fa-solid fa-code-compare"></i> Compare ({filledVehicles.length} Selected)
-        </button>
-
-        {filledVehicles.length < 2 && (
-          <button
-            type="button"
-            className="cb-action-btn-secondary"
-            onClick={() => {
-              const firstEmpty = compareSelectedVehicles.findIndex((s) => s === null);
-              openPickerModal({ kind: 'slot', slotIdx: firstEmpty >= 0 ? firstEmpty : 0 });
-            }}
-          >
-            <i className="fa-solid fa-plus"></i> Add Vehicle
-          </button>
-        )}
-
-        {filledVehicles.length > 0 && (
-          <button
-            type="button"
-            className="cb-action-btn-danger"
-            onClick={() => {
-              setCompareSelectedVehicles([null, null]);
-              showToast('Cleared all selected vehicles');
-            }}
-          >
-            <i className="fa-solid fa-trash-can"></i> Remove All
-          </button>
-        )}
-
-        {filledVehicles.length < 2 && (
-          <span className="compare-hint-text">
-            <i className="fa-solid fa-circle-info"></i> Select at least 2 vehicles to compare specs.
-          </span>
-        )}
-      </div>
-
-      {/* 3. POPULAR VEHICLE COMPARISONS (IMAGE 4 - WITHOUT "All" BUTTON, WITH ADD / CHANGE / DELETE / REMOVE ALL) */}
-      <div className="cb-popular-comparisons-section">
-        <div className="section-head-line">
-          <h3>Popular Vehicle Comparisons</h3>
-
-          <div className="cb-popular-controls-row">
-            {COMPARE_9_CATEGORIES.filter((c) => c.id !== 'All').map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className={`cb-cat-pill-btn ${popularCategoryFilter === cat.id ? 'active' : ''}`}
-                onClick={() =>
-                  setPopularCategoryFilter((prev) => (prev === cat.id ? null : cat.id))
-                }
-              >
-                {cat.shortLabel}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              className="cb-popular-add-btn"
-              onClick={() => openPickerModal({ kind: 'new_pair_a' })}
-            >
-              <i className="fa-solid fa-plus"></i> Add Comparison
-            </button>
-
-            {comparisonPairs.length > 0 && (
-              <button
-                type="button"
-                className="cb-popular-remove-all-btn"
-                onClick={() => {
-                  setComparisonPairs([]);
-                  showToast('Removed all Popular Vehicle Comparisons');
-                }}
-              >
-                <i className="fa-solid fa-trash-can"></i> Remove All
-              </button>
-            )}
-          </div>
-        </div>
-
-        {!isStorageHydrated ? null : visiblePairs.length > 0 ? (
-          <div className="cb-popular-cards-grid">
-            {visiblePairs.map((pair) => (
-              <div key={pair.id} className="cb-popular-pair-card">
-                <button
-                  type="button"
-                  className="cb-pair-delete-btn"
-                  title="Delete comparison card"
-                  onClick={() => {
-                    setComparisonPairs((prev) => prev.filter((p) => p.id !== pair.id));
-                    showToast(`Removed ${pair.vA.name} vs ${pair.vB.name}`);
-                  }}
-                >
-                  <i className="fa-solid fa-xmark"></i>
-                </button>
-
-                <div className="pair-images-row">
-                  <div className="pair-side">
-                    <img src={pair.vA.image} alt={pair.vA.name} />
-                    <h5 className="pair-veh-title">{pair.vA.name}</h5>
-                    <span className="pair-veh-price">{pair.vA.price}</span>
-                    <div>
-                      <button
-                        type="button"
-                        className="cb-pair-change-btn"
-                        onClick={() =>
-                          openPickerModal(
-                            { kind: 'pair_change', pairId: pair.id, side: 'vA' },
-                            pair.vehicleClass
-                          )
-                        }
-                      >
-                        <i className="fa-solid fa-arrows-rotate"></i> Change
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="pair-vs-badge">VS</div>
-
-                  <div className="pair-side">
-                    <img src={pair.vB.image} alt={pair.vB.name} />
-                    <h5 className="pair-veh-title">{pair.vB.name}</h5>
-                    <span className="pair-veh-price">{pair.vB.price}</span>
-                    <div>
-                      <button
-                        type="button"
-                        className="cb-pair-change-btn"
-                        onClick={() =>
-                          openPickerModal(
-                            { kind: 'pair_change', pairId: pair.id, side: 'vB' },
-                            pair.vehicleClass
-                          )
-                        }
-                      >
-                        <i className="fa-solid fa-arrows-rotate"></i> Change
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className="btn-compare-now-pair"
-                  onClick={() => {
-                    setCompareSelectedVehicles([pair.vA, pair.vB]);
-                    showToast(`Added ${pair.vA.name} vs ${pair.vB.name} to CompareVehicles!`);
-                    const anchor = document.getElementById('sart-compare-table-anchor');
-                    if (anchor) anchor.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                >
-                  <span>Compare Now</span>
-                  <i className="fa-solid fa-chevron-right"></i>
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="cb-popular-empty-box">
-            <p>No comparison cards in this view. Add a new comparison pair or restore defaults.</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button
-                type="button"
-                className="cb-popular-add-btn"
-                onClick={() => openPickerModal({ kind: 'new_pair_a' })}
-              >
-                <i className="fa-solid fa-plus"></i> Add Comparison Pair
-              </button>
-              <button
-                type="button"
-                className="cb-action-btn-secondary"
-                onClick={() => {
-                  setComparisonPairs(defaultPairs);
-                  setPopularCategoryFilter(null);
-                  showToast('Restored default comparison pairs');
-                }}
-              >
-                <i className="fa-solid fa-rotate-left"></i> Restore Defaults
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 4. POPULAR MODELS IN INDIA */}
-      <div className="cb-popular-vehicles-section">
-        <div className="section-head-line">
-          <h3>
-            Popular {selectedCompareVehicleType === 'All' ? 'Vehicles' : activeCategoryObj.label} In India
-          </h3>
-          <span className="sec-sub-count">{popularVehiclesToShow.length} Models Verified</span>
-        </div>
-
-        <div className="cb-vehicles-scroll-row">
-          {popularVehiclesToShow.map((veh) => {
-            const isLiked = !!likedPopularIds[veh.id];
-            return (
-              <div key={veh.id} className="cb-vehicle-mini-card">
-                <button
-                  type="button"
-                  className={`card-top-fav ${isLiked ? 'is-liked' : ''}`}
-                  onClick={() =>
-                    setLikedPopularIds((prev) => ({ ...prev, [veh.id]: !prev[veh.id] }))
-                  }
-                  aria-label={`Favorite ${veh.name}`}
-                >
-                  <i className={`${isLiked ? 'fa-solid' : 'fa-regular'} fa-heart`}></i>
-                </button>
-                <img src={veh.image} alt={veh.name} className="cb-mini-img" />
-                <h4 className="cb-mini-name">{veh.name}</h4>
-                <div className="cb-mini-price">{veh.price}</div>
-                <button
-                  type="button"
-                  className="btn-get-onroad-link"
-                  onClick={() => {
-                    const firstEmpty = compareSelectedVehicles.findIndex((s) => s === null);
-                    const targetIdx = firstEmpty >= 0 ? firstEmpty : 1;
-                    const updated = [...compareSelectedVehicles];
-                    updated[targetIdx] = veh;
-                    setCompareSelectedVehicles(updated);
-                    showToast(
-                      `Added ${veh.name} to Compare Slot ${targetIdx + 1} (${userLocationCity || 'Chennai'}: ${veh.price})`
-                    );
-                  }}
-                >
-                  <span>+ Add to Compare</span>
-                  <i className="fa-solid fa-chevron-right"></i>
-                </button>
+                )}
               </div>
             );
           })}
         </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '20px' }}>
+          <button
+            type="button"
+            onClick={handleCompareNow}
+            style={{
+              background: '#371F76',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '10px',
+              padding: '12px 44px',
+              fontSize: '14.5px',
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            Compare Now
+          </button>
+        </div>
       </div>
 
-      {/* 5. SIDE-BY-SIDE SPEC COMPARISON TABLE */}
-      <div id="sart-compare-table-anchor" className="comparison-table-wrap">
-        <div className="cb-matrix-heading-block">
-          <h3>
-            <i className="fa-solid fa-table-columns"></i> Side-by-Side Detailed Specification Matrix
+      {/* Comparison Overview Table */}
+      {showComparisonResult && selectedVehicles.length >= 2 && (
+        <div style={{ marginTop: '24px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px' }}>
+          <h3 style={{ margin: '0 0 14px 0', fontSize: '18px', fontWeight: 800, color: '#371F76' }}>
+            {selectedVehicles.map((v) => `${v.brand} ${v.model}`).join(' vs ')}
           </h3>
-          <span className="cb-matrix-active-sub">{filledVehicles.length} of 2 vehicles active</span>
-        </div>
-
-        {filledVehicles.length >= 2 ? (
-          <div className="table-responsive-box">
-            <table className="comparison-table multi-slot-table">
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
-                <tr>
-                  <th className="th-feature-metric">Features &amp; Metrics</th>
-                  {filledVehicles.map((v, idx) => (
-                    <th key={`${v.id}-${idx}`} className="th-veh-col">
-                      <div className="th-veh-card">
-                        <div className="th-img-box">
-                          <img src={v.image} alt={v.name} />
-                        </div>
-                        <span className="th-brand-tag">{v.brand}</span>
-                        <h4 className="th-model-name">{v.name}</h4>
-                        <span className="th-price-pill">{v.price}</span>
-                      </div>
+                <tr style={{ background: '#f8fafc', textAlign: 'left' }}>
+                  <th style={{ padding: '10px 12px', borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>Specification</th>
+                  {selectedVehicles.map((v) => (
+                    <th key={v.id} style={{ padding: '10px 12px', borderBottom: '1px solid #e2e8f0', color: '#371F76', fontWeight: 800 }}>
+                      {v.brand} {v.model}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                <tr className="table-group-header">
-                  <td colSpan={filledVehicles.length + 1}>
-                    <i className="fa-solid fa-indian-rupee-sign"></i> 1. Pricing &amp; Warranty
-                  </td>
-                </tr>
-                <tr>
-                  <td className="spec-label">Price Range</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-price-${idx}`}>
-                      <strong className="highlight-metric">{v.price}</strong>
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="spec-label">Manufacturer Warranty</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-warr-${idx}`}>{v.warranty}</td>
-                  ))}
-                </tr>
-
-                <tr className="table-group-header">
-                  <td colSpan={filledVehicles.length + 1}>
-                    <i className="fa-solid fa-gauge-high"></i> 2. Powertrain, Power &amp; Mileage
-                  </td>
-                </tr>
-                <tr>
-                  <td className="spec-label">Engine / Battery Spec</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-eng-${idx}`}>{v.engine}</td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="spec-label">Max Power &amp; Output</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-pwr-${idx}`}>
-                      <strong className="highlight-metric">{v.power}</strong>
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="spec-label">Certified Mileage / Range</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-mil-${idx}`}>
-                      <span className="mileage-badge">{v.mileage}</span>
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="spec-label">Transmission</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-trans-${idx}`}>{v.transmission}</td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="spec-label">Fuel / DEF Tank Capacity</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-tank-${idx}`}>{v.fuelCapacity}</td>
-                  ))}
-                </tr>
-
-                <tr className="table-group-header">
-                  <td colSpan={filledVehicles.length + 1}>
-                    <i className="fa-solid fa-shield-halved"></i> 3. Safety, Brakes &amp; Ergonomics
-                  </td>
-                </tr>
-                <tr>
-                  <td className="spec-label">Braking &amp; Safety Tech</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-saf-${idx}`}>
-                      <span className="safety-badge">{v.safety}</span>
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="spec-label">Chassis &amp; Protective Frame</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-airb-${idx}`}>{v.airbags}</td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="spec-label">Seating &amp; Class</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-seat-${idx}`}>{v.seating}</td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="spec-label">Suspension</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-susp-${idx}`}>{v.suspension}</td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="spec-label">GVW (Gross Vehicle Weight)</td>
-                  {filledVehicles.map((v, idx) => (
-                    <td key={`${v.id}-gvw-${idx}`}>{v.gvw}</td>
-                  ))}
-                </tr>
+                {[
+                  { label: 'Brand', fn: (v: CompareCandidate) => v.brand },
+                  { label: 'Model', fn: (v: CompareCandidate) => v.model },
+                  { label: 'Ex-Showroom Price', fn: (v: CompareCandidate) => `₹${v.price.replace(/₹|Rs\.?/gi, '').trim()}` },
+                  { label: 'Variant', fn: (v: CompareCandidate) => v.variant },
+                  { label: 'Fuel Type', fn: (v: CompareCandidate) => v.fuel },
+                  { label: 'Body Type', fn: (v: CompareCandidate) => v.bodyType },
+                  { label: 'Transmission', fn: (v: CompareCandidate) => v.transmission }
+                ].map((row) => (
+                  <tr key={row.label} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 700, color: '#475569' }}>{row.label}</td>
+                    {selectedVehicles.map((v) => (
+                      <td key={v.id} style={{ padding: '10px 12px', color: '#0f172a', fontWeight: 600 }}>{row.fn(v)}</td>
+                    ))}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-        ) : (
-          <div className="choose-atleast-two-card">
-            <i className="fa-solid fa-arrows-split-up-and-left fa-3x"></i>
-            <h4>Select at least 2 vehicles to unlock detailed side-by-side comparison</h4>
-            <p>Click on any &ldquo;+ Add Vehicle&rdquo; slot above or choose a Popular Comparison pair!</p>
-          </div>
-        )}
-      </div>
-
-      {/* 6. VEHICLE PICKER MODAL (CENTERED VIA BODY PORTAL) */}
-      {pickerTarget !== null &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div className="cb-picker-modal-overlay" onClick={() => setPickerTarget(null)}>
-            <div className="cb-picker-modal-card cb-picker-centered-card" onClick={(e) => e.stopPropagation()}>
-              <div className="picker-modal-header">
-                <div>
-                  <h3>
-                    {pickerTarget.kind === 'slot'
-                      ? `Select Vehicle for Slot ${pickerTarget.slotIdx + 1}`
-                      : pickerTarget.kind === 'pair_change'
-                        ? 'Change Vehicle in Comparison Card'
-                        : pickerTarget.kind === 'new_pair_a'
-                          ? 'Step 1 of 2: Select First Vehicle'
-                          : `Step 2 of 2: Compare Against ${pickerTarget.vehicleA.name}`}
-                  </h3>
-                  <p>Choose from all 9 vehicle classes in SART to add or change your comparison</p>
-                </div>
-                <button
-                  type="button"
-                  className="btn-close-picker"
-                  onClick={() => setPickerTarget(null)}
-                >
-                  <i className="fa-solid fa-xmark"></i>
-                </button>
-              </div>
-
-              <div className="picker-category-tabs">
-                {COMPARE_9_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    className={`picker-cat-btn ${pickerCategoryFilter === cat.id ? 'active' : ''}`}
-                    onClick={() => setPickerCategoryFilter(cat.id)}
-                  >
-                    {cat.shortLabel}
-                  </button>
-                ))}
-              </div>
-
-              <div className="picker-search-bar">
-                <i className="fa-solid fa-magnifying-glass"></i>
-                <input
-                  type="text"
-                  value={compareVehicleSearchQuery}
-                  onChange={(e) => setCompareVehicleSearchQuery(e.target.value)}
-                  placeholder="Search model or brand (e.g., Creta, Winger, Volvo, Truck, Tractor, EV)..."
-                  autoFocus
-                />
-              </div>
-
-              <div className="picker-vehicles-list">
-                {modalAvailableVehicles.map((item) => (
-                  <div
-                    key={item.id}
-                    className="picker-vehicle-item"
-                    onClick={() => handleSelectVehicleFromPicker(item)}
-                  >
-                    <img src={item.image} alt={item.name} />
-                    <div className="picker-item-info">
-                      <span className="picker-item-cat">
-                        {item.vehicleClass} &bull; {item.brand}
-                      </span>
-                      <h5>{item.name}</h5>
-                      <strong>{item.price}</strong>
-                    </div>
-                    <button type="button" className="btn-select-pill">
-                      {pickerTarget.kind === 'new_pair_a' ? 'Next' : 'Select'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+        </div>
+      )}
+      {/* Category-specific Popular Comparisons & Popular Models */}
+      <CompareCategorySections
+        selectedCategory={selectedCategory}
+        allPool={catalogPool as CompareVehicleCandidate[]}
+        showToast={showToast}
+        onComparePair={(vA, vB) => {
+          setSlots([vA, vB, null, null]);
+          setShowComparisonResult(true);
+          const slug = `${vA.brand}-${vA.model}-vs-${vB.brand}-${vB.model}`.replace(/\s+/g, '-');
+          if (typeof window !== 'undefined') {
+            window.history.pushState({ storeTab: 'finance_insurance' }, '', `/store/CompareVehicles/${encodeURIComponent(slug)}`);
+          }
+        }}
+      />
     </section>
   );
 }
