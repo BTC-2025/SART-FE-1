@@ -106,6 +106,154 @@ export default function StoreSparesHub({
 
   const [backendSpares, setBackendSpares] = useState<StoreProduct[]>([]);
   const [backendGuides, setBackendGuides] = useState<any[]>([]);
+  const [showAddHubPage, setShowAddHubPage] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const p = decodeURIComponent(window.location.pathname).toLowerCase();
+    return p.includes('add products');
+  });
+  const [addHubTab, setAddHubTab] = useState<'products' | 'point'>('products');
+  const [accessoriesPoints, setAccessoriesPoints] = useState<any[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = localStorage.getItem('sart_accessories_points');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [vendorForm, setVendorForm] = useState({
+    shopName: '',
+    ownerName: '',
+    mobile: '',
+    address: '',
+    mapPin: '',
+    businessCategory: 'Both',
+    taxId: ''
+  });
+
+  const [productForm, setProductForm] = useState({
+    name: '',
+    category: 'Spare Part',
+    vehicleType: 'Car',
+    brand: '',
+    model: '',
+    sku: '',
+    price: '',
+    stock: '10',
+    image: ''
+  });
+
+  const [isRegisteredVendor, setIsRegisteredVendor] = useState(false);
+  const [showVendorRegModal, setShowVendorRegModal] = useState(false);
+  const [showAddProductModal, setShowAddProductModal] = useState(false);
+  const [showAddPointModal, setShowAddPointModal] = useState(false);
+  const [pendingVendorAction, setPendingVendorAction] = useState<'add_product' | 'add_point' | null>(null);
+
+  const [pointForm, setPointForm] = useState({
+    storeName: '',
+    services: 'Installation, Audio, Tyres, Custom Fittings',
+    hours: '9:00 AM - 9:00 PM',
+    contact: '',
+    coordinates: ''
+  });
+
+  const handleVendorActionClick = (action: 'add_product' | 'add_point') => {
+    if (isRegisteredVendor) {
+      if (action === 'add_product') setShowAddProductModal(true);
+      else setShowAddPointModal(true);
+    } else {
+      setPendingVendorAction(action);
+      setShowVendorRegModal(true);
+    }
+  };
+
+  const handleVendorRegSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!vendorForm.shopName.trim() || !vendorForm.ownerName.trim() || !vendorForm.mobile.trim() || !vendorForm.address.trim()) {
+      showToast('Please fill in all required vendor registration fields.');
+      return;
+    }
+    localStorage.setItem('sart_spares_vendor_registered', 'true');
+    setIsRegisteredVendor(true);
+    setShowVendorRegModal(false);
+    showToast('Vendor registered & verified!');
+    if (pendingVendorAction === 'add_product') setShowAddProductModal(true);
+    if (pendingVendorAction === 'add_point') setShowAddPointModal(true);
+    setPendingVendorAction(null);
+  };
+
+  const handleAddProductSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!productForm.name.trim() || !productForm.price.trim()) {
+      showToast('Product Name and Price are required.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/spares', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: productForm.name.trim(),
+          brand: productForm.brand.trim() || 'OEM Genuine',
+          vehicleType: productForm.vehicleType.toLowerCase().includes('bike') ? 'bike' : 'car',
+          compatible: [productForm.model.trim(), productForm.brand.trim(), productForm.vehicleType].filter(Boolean),
+          systemCategory: productForm.category,
+          subSystem: productForm.sku.trim() || 'OEM',
+          price: Number(productForm.price) || 0,
+          desc: `SKU: ${productForm.sku.trim() || 'OEM'} • Stock: ${productForm.stock || 10}`,
+          image: productForm.image.trim() || undefined
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.item) {
+          setBackendSpares((prev) => [
+            {
+              id: data.item.id,
+              name: data.item.name,
+              brand: data.item.brand,
+              category: data.item.systemCategory,
+              vehicle: data.item.vehicleType === 'bike' ? 'Bike' : 'Car',
+              price: Number(data.item.price),
+              originalPrice: Number(data.item.price),
+              rating: 4.8,
+              reviews: 1,
+              desc: data.item.desc,
+              compatibleWith: Array.isArray(data.item.compatible) ? data.item.compatible.join(', ') : '',
+              image: data.item.image,
+              inStock: true,
+              isService: false,
+              deliveryType: 'Self-Ship',
+              icon: 'fa-gears',
+              section: 'spares'
+            },
+            ...prev
+          ]);
+        }
+        setShowAddProductModal(false);
+        setProductForm({ name: '', category: 'Spare Part', vehicleType: 'Car', brand: '', model: '', sku: '', price: '', stock: '10', image: '' });
+        showToast('Product added to Spare Parts & Accessories catalog!');
+      }
+    } catch {
+      showToast('Failed to add product.');
+    }
+  };
+
+  const handleAddPointSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pointForm.storeName.trim() || !pointForm.contact.trim()) {
+      showToast('Point/Store Name and Contact Info are required.');
+      return;
+    }
+    const newPoint = { id: `pt-${Date.now()}`, ...pointForm };
+    const updated = [newPoint, ...accessoriesPoints];
+    setAccessoriesPoints(updated);
+    localStorage.setItem('sart_accessories_points', JSON.stringify(updated));
+    setShowAddPointModal(false);
+    setPointForm({ storeName: '', services: 'Installation, Audio, Tyres, Custom Fittings', hours: '9:00 AM - 9:00 PM', contact: '', coordinates: '' });
+    showToast('Accessories Point added to store locator!');
+  };
 
   useEffect(() => {
     const rawType = (appliedVehicleSearch?.type || selectedVehicleType || 'all').toLowerCase();
@@ -142,11 +290,166 @@ export default function StoreSparesHub({
       .catch(() => {
         if (active) setBackendSpares([]);
       });
-
     return () => {
       active = false;
     };
   }, [appliedVehicleSearch?.type, selectedVehicleType]);
+
+  if (showAddHubPage) {
+    return (
+      <section className="store-hub-section fade-in" style={{ padding: '24px', maxWidth: '900px', margin: '0 auto' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAddHubPage(false);
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/store/SpareParts');
+                }
+              }}
+              style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+            >
+              &larr; Back
+            </button>
+            <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#456cc9ff' }}>
+              Add Products &amp; Accessories Point
+            </h2>
+          </div>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => setAddHubTab('products')}
+              style={{
+                padding: '9px 16px',
+                borderRadius: '8px',
+                border: addHubTab === 'products' ? 'none' : '1px solid #cbd5e1',
+                background: addHubTab === 'products' ? '#2563eb' : '#ffffff',
+                color: addHubTab === 'products' ? '#ffffff' : '#334155',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              Add Products
+            </button>
+            <button
+              type="button"
+              onClick={() => setAddHubTab('point')}
+              style={{
+                padding: '9px 16px',
+                borderRadius: '8px',
+                border: addHubTab === 'point' ? 'none' : '1px solid #cbd5e1',
+                background: addHubTab === 'point' ? '#0f172a' : '#ffffff',
+                color: addHubTab === 'point' ? '#ffffff' : '#334155',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              Add Accessories Point
+            </button>
+          </div>
+        </div>
+
+        {addHubTab === 'products' ? (
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '22px' }}>
+            <h3 style={{ margin: '0 0 14px 0', fontSize: '17px', fontWeight: 800 }}>Add Product (Spare Parts &amp; Accessories)</h3>
+            <form onSubmit={handleAddProductSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <select
+                  value={productForm.vehicleType}
+                  onChange={(e) => setProductForm((p) => ({ ...p, vehicleType: e.target.value, brand: '' }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                >
+                  {VEHICLE_TYPES.map((vt) => (
+                    <option key={vt.id} value={vt.id}>{vt.label}</option>
+                  ))}
+                </select>
+                <input
+                  required
+                  placeholder="Brand (e.g. Maruti Suzuki, Bajaj) *"
+                  value={productForm.brand}
+                  onChange={(e) => setProductForm((p) => ({ ...p, brand: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <input
+                  placeholder="Model (e.g. Swift, Pulsar 150)"
+                  value={productForm.model}
+                  onChange={(e) => setProductForm((p) => ({ ...p, model: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+                <select
+                  value={productForm.category}
+                  onChange={(e) => setProductForm((p) => ({ ...p, category: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                >
+                  <option value="Spare Part">Spare Part</option>
+                  <option value="Accessory">Accessory</option>
+                </select>
+              </div>
+              <input
+                required
+                placeholder="Product Name *"
+                value={productForm.name}
+                onChange={(e) => setProductForm((p) => ({ ...p, name: e.target.value }))}
+                style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                <input
+                  placeholder="Part Number / SKU"
+                  value={productForm.sku}
+                  onChange={(e) => setProductForm((p) => ({ ...p, sku: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+                <input
+                  required
+                  type="number"
+                  placeholder="Price (₹) *"
+                  value={productForm.price}
+                  onChange={(e) => setProductForm((p) => ({ ...p, price: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+                <input
+                  type="number"
+                  placeholder="Stock Quantity"
+                  value={productForm.stock}
+                  onChange={(e) => setProductForm((p) => ({ ...p, stock: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+              </div>
+              <input
+                placeholder="Product Image URL"
+                value={productForm.image}
+                onChange={(e) => setProductForm((p) => ({ ...p, image: e.target.value }))}
+                style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+              />
+              <button
+                type="submit"
+                style={{ padding: '11px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+              >
+                Publish Product
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '22px' }}>
+            <h3 style={{ margin: '0 0 14px 0', fontSize: '17px', fontWeight: 800 }}>Add Accessories Point (Store / Service Location)</h3>
+            <form onSubmit={handleAddPointSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <input required placeholder="Point / Store Name *" value={pointForm.storeName} onChange={(e) => setPointForm((p) => ({ ...p, storeName: e.target.value }))} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input placeholder="Services Offered (Installation, Audio, Tyres, Custom Fittings)" value={pointForm.services} onChange={(e) => setPointForm((p) => ({ ...p, services: e.target.value }))} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input placeholder="Operating Hours" value={pointForm.hours} onChange={(e) => setPointForm((p) => ({ ...p, hours: e.target.value }))} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input required placeholder="Contact Info (Phone / Email) *" value={pointForm.contact} onChange={(e) => setPointForm((p) => ({ ...p, contact: e.target.value }))} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input placeholder="Exact Map Coordinates (e.g. 12.9716, 77.5946)" value={pointForm.coordinates} onChange={(e) => setPointForm((p) => ({ ...p, coordinates: e.target.value }))} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <button type="submit" style={{ padding: '11px', borderRadius: '8px', border: 'none', background: '#0f172a', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}>
+                Save Accessories Point
+              </button>
+            </form>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   // Backend-driven spares catalog (no frontend hardcoded default list)
   const combinedCatalog: StoreProduct[] = backendSpares;
@@ -213,6 +516,160 @@ export default function StoreSparesHub({
     });
   }, [combinedCatalog, appliedVehicleSearch, selectedCategoryId, selectedSubItem, budgetFilter, customTagFilter, search, activeDetailedCategories]);
 
+  if (showAddHubPage) {
+    return (
+      <section className="store-hub-section fade-in" style={{ padding: '24px', maxWidth: '900px', margin: '0 auto' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAddHubPage(false);
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/store/SpareParts');
+                }
+              }}
+              style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+            >
+              &larr; Back
+            </button>
+
+          </div>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => setAddHubTab('products')}
+              style={{
+                padding: '9px 16px',
+                borderRadius: '8px',
+                border: addHubTab === 'products' ? 'none' : '1px solid #cbd5e1',
+                background: addHubTab === 'products' ? '#2563eb' : '#ffffff',
+                color: addHubTab === 'products' ? '#ffffff' : '#334155',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              Add Products
+            </button>
+            <button
+              type="button"
+              onClick={() => setAddHubTab('point')}
+              style={{
+                padding: '9px 16px',
+                borderRadius: '8px',
+                border: addHubTab === 'point' ? 'none' : '1px solid #cbd5e1',
+                background: addHubTab === 'point' ? '#0f172a' : '#ffffff',
+                color: addHubTab === 'point' ? '#ffffff' : '#334155',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              Add Accessories Point
+            </button>
+          </div>
+        </div>
+
+        {addHubTab === 'products' ? (
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '22px' }}>
+            <h3 style={{ margin: '0 0 14px 0', fontSize: '17px', fontWeight: 800 }}>Add Product (Spare Parts &amp; Accessories)</h3>
+            <form onSubmit={handleAddProductSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <select
+                  value={productForm.vehicleType}
+                  onChange={(e) => setProductForm((p) => ({ ...p, vehicleType: e.target.value, brand: '' }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                >
+                  {VEHICLE_TYPES.map((vt) => (
+                    <option key={vt.id} value={vt.id}>{vt.label}</option>
+                  ))}
+                </select>
+                <input
+                  required
+                  placeholder="Brand (e.g. Maruti Suzuki, Bajaj) *"
+                  value={productForm.brand}
+                  onChange={(e) => setProductForm((p) => ({ ...p, brand: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <input
+                  placeholder="Model (e.g. Swift, Pulsar 150)"
+                  value={productForm.model}
+                  onChange={(e) => setProductForm((p) => ({ ...p, model: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+                <select
+                  value={productForm.category}
+                  onChange={(e) => setProductForm((p) => ({ ...p, category: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                >
+                  <option value="Spare Part">Spare Part</option>
+                  <option value="Accessory">Accessory</option>
+                </select>
+              </div>
+              <input
+                required
+                placeholder="Product Name *"
+                value={productForm.name}
+                onChange={(e) => setProductForm((p) => ({ ...p, name: e.target.value }))}
+                style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                <input
+                  placeholder="Part Number / SKU"
+                  value={productForm.sku}
+                  onChange={(e) => setProductForm((p) => ({ ...p, sku: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+                <input
+                  required
+                  type="number"
+                  placeholder="Price (₹) *"
+                  value={productForm.price}
+                  onChange={(e) => setProductForm((p) => ({ ...p, price: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+                <input
+                  type="number"
+                  placeholder="Stock Quantity"
+                  value={productForm.stock}
+                  onChange={(e) => setProductForm((p) => ({ ...p, stock: e.target.value }))}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+              </div>
+              <input
+                placeholder="Product Image URL"
+                value={productForm.image}
+                onChange={(e) => setProductForm((p) => ({ ...p, image: e.target.value }))}
+                style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+              />
+              <button
+                type="submit"
+                style={{ padding: '11px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+              >
+                Publish Product
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '22px' }}>
+            <h3 style={{ margin: '0 0 14px 0', fontSize: '17px', fontWeight: 800 }}>Add Accessories Point (Store / Service Location)</h3>
+            <form onSubmit={handleAddPointSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <input required placeholder="Point / Store Name *" value={pointForm.storeName} onChange={(e) => setPointForm((p) => ({ ...p, storeName: e.target.value }))} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input placeholder="Services Offered (Installation, Audio, Tyres, Custom Fittings)" value={pointForm.services} onChange={(e) => setPointForm((p) => ({ ...p, services: e.target.value }))} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input placeholder="Operating Hours" value={pointForm.hours} onChange={(e) => setPointForm((p) => ({ ...p, hours: e.target.value }))} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input required placeholder="Contact Info (Phone / Email) *" value={pointForm.contact} onChange={(e) => setPointForm((p) => ({ ...p, contact: e.target.value }))} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input placeholder="Exact Map Coordinates (e.g. 12.9716, 77.5946)" value={pointForm.coordinates} onChange={(e) => setPointForm((p) => ({ ...p, coordinates: e.target.value }))} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <button type="submit" style={{ padding: '11px', borderRadius: '8px', border: 'none', background: '#0f172a', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}>
+                Save Accessories Point
+              </button>
+            </form>
+          </div>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section className="">
       {/* 1. BOODMO VEHICLE FITMENT SELECTOR BAR: Type, Brand, Model, Year, Fuel (Default Empty Option) */}
@@ -233,17 +690,24 @@ export default function StoreSparesHub({
                 <span>Fitment Active: <strong>{appliedVehicleSearch.year} {appliedVehicleSearch.brand} {appliedVehicleSearch.model}</strong></span>
               </div>
             )}
-            {onOpenAccessoriesPointModal && (
+
+            <div style={{ display: 'flex', gap: '10px' }}>
               <button
                 type="button"
-                className="btn-top-accessories-point"
-                onClick={onOpenAccessoriesPointModal}
-                title="View Nearby Authorized Accessories & Spares Hubs"
+                onClick={() => setAddHubTab('products')}
+                style={{
+                  padding: '9px 16px',
+                  borderRadius: '8px',
+                  border: addHubTab === 'products' ? 'none' : '1px solid #cbd5e1',
+                  background: addHubTab === 'products' ? '#2563eb' : '#ffffff',
+                  color: addHubTab === 'products' ? '#ffffff' : '#334155',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
               >
-                <i className="fa-solid fa-map-location-dot"></i>
-                <span>Accessories Point Ã°Å¸â€œÂ</span>
+                Add Products &amp; Accessories Point
               </button>
-            )}
+            </div>
           </div>
         </div>
 
@@ -532,6 +996,109 @@ export default function StoreSparesHub({
               </div>
             </div>
           ))}
+        </div>
+      )}
+      {accessoriesPoints.length > 0 && (
+        <div style={{ marginTop: '24px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
+          <h4 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
+            Accessories Points &amp; Nearby Fitting Centers
+          </h4>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px' }}>
+            {accessoriesPoints.map((pt) => (
+              <div key={pt.id} style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', background: '#f8fafc' }}>
+                <div style={{ fontWeight: 700, fontSize: '14px', color: '#0f172a' }}>{pt.storeName}</div>
+                <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>{pt.services}</div>
+                <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>Hours: {pt.hours} • {pt.contact}</div>
+                {pt.coordinates && <div style={{ fontSize: '11.5px', color: '#2563eb', marginTop: '4px' }}>Map: {pt.coordinates}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Seller / Vendor Registration Gate Modal */}
+      {showVendorRegModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: '16px' }}>
+          <div style={{ background: '#fff', borderRadius: '14px', maxWidth: '500px', width: '100%', padding: '20px', maxHeight: '88vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>Spare Parts &amp; Accessories Seller Registration</h3>
+              <button type="button" onClick={() => setShowVendorRegModal(false)} style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }}>×</button>
+            </div>
+            <form onSubmit={handleVendorRegSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <input required placeholder="Business / Shop Name *" value={vendorForm.shopName} onChange={(e) => setVendorForm((p) => ({ ...p, shopName: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input required placeholder="Owner / Contact Person Name *" value={vendorForm.ownerName} onChange={(e) => setVendorForm((p) => ({ ...p, ownerName: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input required placeholder="Verified Mobile Number *" value={vendorForm.mobile} onChange={(e) => setVendorForm((p) => ({ ...p, mobile: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input required placeholder="Store / Workshop Address *" value={vendorForm.address} onChange={(e) => setVendorForm((p) => ({ ...p, address: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input placeholder="Google Maps Location Pin / Coordinates" value={vendorForm.mapPin} onChange={(e) => setVendorForm((p) => ({ ...p, mapPin: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <select value={vendorForm.businessCategory} onChange={(e) => setVendorForm((p) => ({ ...p, businessCategory: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+                <option value="Spare Parts Seller">Spare Parts Seller</option>
+                <option value="Accessories Point">Accessories Point</option>
+                <option value="Both">Both (Spare Parts &amp; Accessories Point)</option>
+              </select>
+              <input placeholder="Tax / Business ID (GSTIN / PAN / Shop License - Optional)" value={vendorForm.taxId} onChange={(e) => setVendorForm((p) => ({ ...p, taxId: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <button type="submit" style={{ padding: '10px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+                Complete Registration &amp; Continue
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Product Modal */}
+      {showAddProductModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: '16px' }}>
+          <div style={{ background: '#fff', borderRadius: '14px', maxWidth: '500px', width: '100%', padding: '20px', maxHeight: '88vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>Add Product (Spare Parts &amp; Accessories)</h3>
+              <button type="button" onClick={() => setShowAddProductModal(false)} style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }}>×</button>
+            </div>
+            <form onSubmit={handleAddProductSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <input required placeholder="Product Name *" value={productForm.name} onChange={(e) => setProductForm((p) => ({ ...p, name: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <select value={productForm.category} onChange={(e) => setProductForm((p) => ({ ...p, category: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+                <option value="Spare Part">Spare Part</option>
+                <option value="Accessory">Accessory</option>
+              </select>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+                <select value={productForm.vehicleType} onChange={(e) => setProductForm((p) => ({ ...p, vehicleType: e.target.value }))} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+                  <option value="Car">Car</option>
+                  <option value="Bike">Bike</option>
+                </select>
+                <input placeholder="Brand" value={productForm.brand} onChange={(e) => setProductForm((p) => ({ ...p, brand: e.target.value }))} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                <input placeholder="Model" value={productForm.model} onChange={(e) => setProductForm((p) => ({ ...p, model: e.target.value }))} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+                <input placeholder="Part Number / SKU" value={productForm.sku} onChange={(e) => setProductForm((p) => ({ ...p, sku: e.target.value }))} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                <input required type="number" placeholder="Price (₹) *" value={productForm.price} onChange={(e) => setProductForm((p) => ({ ...p, price: e.target.value }))} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                <input type="number" placeholder="Stock" value={productForm.stock} onChange={(e) => setProductForm((p) => ({ ...p, stock: e.target.value }))} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              </div>
+              <input placeholder="Image URL" value={productForm.image} onChange={(e) => setProductForm((p) => ({ ...p, image: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <button type="submit" style={{ padding: '10px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+                Publish Product
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Accessories Point Modal */}
+      {showAddPointModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: '16px' }}>
+          <div style={{ background: '#fff', borderRadius: '14px', maxWidth: '500px', width: '100%', padding: '20px', maxHeight: '88vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>Add Accessories Point (Store / Service Location)</h3>
+              <button type="button" onClick={() => setShowAddPointModal(false)} style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }}>×</button>
+            </div>
+            <form onSubmit={handleAddPointSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <input required placeholder="Point / Store Name *" value={pointForm.storeName} onChange={(e) => setPointForm((p) => ({ ...p, storeName: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input placeholder="Services Offered (Installation, Audio, Tyres, Custom Fittings)" value={pointForm.services} onChange={(e) => setPointForm((p) => ({ ...p, services: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input placeholder="Operating Hours" value={pointForm.hours} onChange={(e) => setPointForm((p) => ({ ...p, hours: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input required placeholder="Contact Info (Phone / Email) *" value={pointForm.contact} onChange={(e) => setPointForm((p) => ({ ...p, contact: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input placeholder="Exact Map Coordinates (e.g. 12.9716, 77.5946)" value={pointForm.coordinates} onChange={(e) => setPointForm((p) => ({ ...p, coordinates: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <button type="submit" style={{ padding: '10px', borderRadius: '8px', border: 'none', background: '#0f172a', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+                Save Accessories Point
+              </button>
+            </form>
+          </div>
         </div>
       )}
     </section>

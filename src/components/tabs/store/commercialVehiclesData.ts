@@ -10,7 +10,7 @@ export const TRUCK_BRANDS_DATA: Record<string, BrandInfo> = {
     category: 'commercial',
     logo: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=120&q=80',
     models: [
-      'Dost+', 'Bada Dost', 'Saathi', 'Partner', 'Boss',
+      'Bada Dost', 'Saathi', 'Partner', 'Boss',
       'Ecomet (1215 HE, 1615 HE)', 'AVTR (1920, 2820, 3520, 4825, 5525)', 'Captain'
     ]
   },
@@ -172,7 +172,7 @@ export const BUS_BRANDS_DATA: Record<string, BrandInfo> = {
     name: 'Tata Motors',
     category: 'commercial',
     logo: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=120&q=80',
-    models: ['Starbus', 'Magic', 'Winger', 'Magna', 'Ultra Urban']
+    models: ['Starbus', 'Magic', 'Winger', 'Ultra Urban']
   },
   'Ashok Leyland': {
     name: 'Ashok Leyland',
@@ -226,7 +226,7 @@ export const TRACTOR_BRANDS_DATA: Record<string, BrandInfo> = {
     name: 'Mahindra',
     category: 'agri',
     logo: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=120&q=80',
-    models: ['Arjun Novo', 'Yuvo Tech+', 'Jivo', 'XP Plus (275, 475, 575)', 'OJA']
+    models: ['Yuvo Tech+', 'Jivo', 'XP Plus (275, 475, 575)', 'OJA']
   },
   'Swaraj': {
     name: 'Swaraj',
@@ -310,7 +310,7 @@ export const COMMERCIAL_VAN_BRANDS_DATA: Record<string, BrandInfo> = {
     name: 'Ashok Leyland',
     category: 'van',
     logo: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=120&q=80',
-    models: ['Bada Dost', 'Dost+', 'Partner']
+    models: ['Bada Dost', 'Partner']
   }
 };
 
@@ -375,8 +375,7 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Commercial Hub',
     seats: 3,
     images: [
-      'https://images.unsplash.com/photo-1592838064575-70ed626d3a0e?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80'
+      'https://images.unsplash.com/photo-1592838064575-70ed626d3a0e?auto=format&fit=crop&w=600&q=80'
     ]
   },
   {
@@ -406,7 +405,6 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Direct Owner',
     seats: 2,
     images: [
-      'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=80',
       'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=600&q=80'
     ]
   },
@@ -437,7 +435,6 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Enterprise Fleet',
     seats: 3,
     images: [
-      'https://images.unsplash.com/photo-1508974239320-0a029497e820?auto=format&fit=crop&w=600&q=80',
       'https://images.unsplash.com/photo-1592838064575-70ed626d3a0e?auto=format&fit=crop&w=600&q=80'
     ]
   },
@@ -532,7 +529,6 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Enterprise Fleet',
     seats: 13,
     images: [
-      'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80',
       'https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=600&q=80'
     ]
   },
@@ -563,7 +559,6 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Institutional Fleet',
     seats: 32,
     images: [
-      'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=600&q=80',
       'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80'
     ]
   },
@@ -594,7 +589,6 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Direct Farmer / Owner',
     seats: 1,
     images: [
-      'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80',
       'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=600&q=80'
     ]
   },
@@ -625,7 +619,6 @@ export const USED_COMMERCIAL_MOCK_DATA: UsedCarItem[] = [
     sellerType: 'Agri Equipment Mart',
     seats: 1,
     images: [
-      'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=600&q=80',
       'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80'
     ]
   },

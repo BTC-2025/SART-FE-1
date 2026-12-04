@@ -635,16 +635,6 @@ export default function VehicleSelectorHeader({
           )}
         </div>
 
-        {/* 4. SELL VEHICLE BUTTON */}
-        <button
-          type="button"
-          className="btn-sell-vehicle-shortcut"
-          onClick={onOpenSellVehicle}
-        >
-          <i className="fa-solid fa-tag"></i>
-          <span>Sell {singularLabel}</span>
-        </button>
-
         {/* 5. CASCADING SELECTOR: SELECT BRAND (WITH LOGOS) -> SELECT MODEL */}
         <div className="cascading-vehicle-selector-group">
           {/* Step A: Select Brand */}
@@ -822,6 +812,16 @@ export default function VehicleSelectorHeader({
             </button>
           )}
         </div>
+
+        {/* 4. SELL VEHICLE BUTTON */}
+        <button
+          type="button"
+          className="btn-sell-vehicle-shortcut"
+          onClick={onOpenSellVehicle}
+        >
+          <i className="fa-solid fa-tag"></i>
+          <span>Sell {singularLabel}</span>
+        </button>
       </div>
     </div>
   );

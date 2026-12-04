@@ -220,8 +220,8 @@
   padding: 12px 18px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  max-width: 100%;
+  gap: 4px;
+  width: 800px;
 }
 
 .flow-step-item {
@@ -644,21 +644,27 @@
     flex-direction: column;
     text-align: center;
   }
+
   .sell-value-props-row {
     justify-content: center;
   }
+
   .floating-steps-card {
     flex-direction: column;
   }
+
   .flow-step-divider {
     transform: rotate(90deg);
   }
+
   .sell-reg-card-box {
     padding: 24px 16px;
   }
+
   .reg-input-action-form {
     flex-direction: column;
   }
+
   .inspection-inputs-grid {
     grid-template-columns: 1fr;
   }

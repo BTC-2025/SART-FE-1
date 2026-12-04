@@ -73,6 +73,137 @@ export default function StoreServicesHub({
   const [summaryCompactMode, setSummaryCompactMode] = useState(false);
   const [selectedServiceCat, setSelectedServiceCat] = useState<string>('All Services');
   const [showNearbyGaragesModal, setShowNearbyGaragesModal] = useState(false);
+  const [isRegisteredMechanicVendor, setIsRegisteredMechanicVendor] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('sart_mechanic_vendor_registered') === 'true';
+  });
+  const [showMechanicRegModal, setShowMechanicRegModal] = useState(false);
+  const [showAddMechanicServiceModal, setShowAddMechanicServiceModal] = useState(false);
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
+  const [showAddedServicesPage, setShowAddedServicesPage] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.pathname.toLowerCase().includes('addmechanic');
+  });
+  const [customMechanicServices, setCustomMechanicServices] = useState<any[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = localStorage.getItem('sart_custom_mechanic_services');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [regForm, setRegForm] = useState({
+    shopName: '',
+    location: '',
+    mobile: '',
+    alternateMobile: '',
+    establishedYear: '',
+    gstNumber: '',
+    noGst: false
+  });
+  const [serviceForm, setServiceForm] = useState({
+    serviceName: '',
+    vehicleType: 'Cars & SUVs',
+    serviceType: 'Car Cleaning',
+    price: '',
+    duration: '1-2 Hours',
+    costEstimate: 'Low to Moderate',
+    image: '',
+    imageName: '',
+    description: ''
+  });
+
+  const handleServiceImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setServiceForm((p) => ({ ...p, image: reader.result as string, imageName: file.name }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRegisterServiceClick = () => {
+    if (isRegisteredMechanicVendor) {
+      setShowAddMechanicServiceModal(true);
+    } else {
+      setShowMechanicRegModal(true);
+    }
+  };
+
+  const handleMechanicRegSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regForm.shopName.trim() || !regForm.location.trim() || !regForm.mobile.trim() || !regForm.establishedYear.trim()) {
+      showToast('Please fill in Shop Name, Location, Mobile Number, and Established Year.');
+      return;
+    }
+    if (!regForm.noGst && !regForm.gstNumber.trim()) {
+      showToast('Please enter GST Number or select "No GST".');
+      return;
+    }
+    localStorage.setItem('sart_mechanic_vendor_registered', 'true');
+    setIsRegisteredMechanicVendor(true);
+    setShowMechanicRegModal(false);
+    showToast('Service Shop registered! You can now add Mechanic & Service.');
+    setShowAddMechanicServiceModal(true);
+  };
+
+  const handleAddMechanicServiceSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!serviceForm.serviceName.trim() || !serviceForm.price.trim()) {
+      showToast('Service Name and Price are required.');
+      return;
+    }
+    const updated = editingServiceId
+      ? customMechanicServices.map((s) => (s.id === editingServiceId ? { ...s, ...serviceForm } : s))
+      : [{ id: `mech-svc-${Date.now()}`, ...serviceForm }, ...customMechanicServices];
+    setCustomMechanicServices(updated);
+    localStorage.setItem('sart_custom_mechanic_services', JSON.stringify(updated));
+    setShowAddMechanicServiceModal(false);
+    setEditingServiceId(null);
+    if (typeof window !== 'undefined') {
+      setShowAddedServicesPage(true);
+      window.history.pushState({}, '', '/store/MechanicService/AddMechanic&Service');
+    }
+    setServiceForm({
+      serviceName: '',
+      vehicleType: 'Cars & SUVs',
+      serviceType: 'Car Cleaning',
+      price: '',
+      duration: '1-2 Hours',
+      costEstimate: 'Low to Moderate',
+      image: '',
+      imageName: '',
+      description: ''
+    });
+    showToast(editingServiceId ? 'Mechanic & Service updated!' : 'Mechanic & Service added!');
+  };
+
+  const handleEditMechanicService = (svc: any) => {
+    setEditingServiceId(svc.id);
+    setServiceForm({
+      serviceName: svc.serviceName || '',
+      vehicleType: svc.vehicleType || 'Cars & SUVs',
+      serviceType: svc.serviceType || 'Car Cleaning',
+      price: String(svc.price || ''),
+      duration: svc.duration || '1-2 Hours',
+      costEstimate: svc.costEstimate || 'Low to Moderate',
+      image: svc.image || '',
+      imageName: svc.imageName || '',
+      description: svc.description || ''
+    });
+    setShowAddMechanicServiceModal(true);
+  };
+
+  const handleDeleteMechanicService = (id: string) => {
+    const updated = customMechanicServices.filter((s) => s.id !== id);
+    setCustomMechanicServices(updated);
+    localStorage.setItem('sart_custom_mechanic_services', JSON.stringify(updated));
+    showToast('Service deleted.');
+  };
 
   const effectiveType = appliedVehicleSearch?.type || selectedVehicleType || 'Car';
   const effectiveBrand = appliedVehicleSearch?.brand || selectedBrand || 'Maruti Suzuki';
@@ -140,6 +271,101 @@ export default function StoreServicesHub({
       p.city.toLowerCase().includes(cityLower) || cityLower.includes(p.city.toLowerCase())
     ).length;
   }, [userLocationCity]);
+
+  if (showAddedServicesPage) {
+    return (
+      <section className="srv23-wrapper" style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAddedServicesPage(false);
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/store/MechanicService');
+                }
+              }}
+              style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+            >
+              Back
+            </button>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#0f172a' }}>Added Mechanic &amp; Service Listings</h2>
+              <p style={{ margin: '2px 0 0 0', fontSize: '13px', color: '#64748b' }}>Showing {customMechanicServices.length} published services</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleRegisterServiceClick}
+            style={{ background: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '999px', padding: '10px 18px', fontSize: '13.5px', fontWeight: 700, cursor: 'pointer' }}
+          >
+            + Add Mechanic &amp; Service
+          </button>
+        </div>
+
+        {customMechanicServices.length === 0 ? (
+          <div style={{ padding: '48px 24px', textAlign: 'center', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '14px', color: '#64748b' }}>
+            No services added yet. Click <strong>+ Add Mechanic &amp; Service</strong> to publish one.
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '18px' }}>
+            {customMechanicServices.map((svc) => (
+              <div key={svc.id} style={{ border: '1px solid #e2e8f0', borderRadius: '14px', overflow: 'hidden', background: '#ffffff', boxShadow: '0 2px 8px rgba(15,23,42,0.04)' }}>
+                {svc.image && (
+                  <img src={svc.image} alt={svc.serviceName} style={{ width: '100%', height: '170px', objectFit: 'cover', display: 'block' }} />
+                )}
+                <div style={{ padding: '14px' }}>
+                  <div style={{ fontWeight: 700, fontSize: '16px', color: '#0f172a' }}>{svc.serviceName}</div>
+                  <div style={{ fontWeight: 800, fontSize: '15px', color: '#0f172a', marginTop: '4px' }}>
+                    ₹     {Number(svc.price).toLocaleString('en-IN')} <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>onwards / service</span>
+                  </div>
+                  {svc.description && (
+                    <p style={{ fontSize: '12.5px', color: '#334155', lineHeight: 1.5, margin: '8px 0 10px 0' }}>{svc.description}</p>
+                  )}
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: '#1e293b' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#0284c7', display: 'inline-block' }} />
+                      <span>Type : {svc.serviceType || 'Service'}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#0284c7', display: 'inline-block' }} />
+                      <span>Vehicle Type : {svc.vehicleType}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#0284c7', display: 'inline-block' }} />
+                      <span>Turnaround Time : {svc.duration}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#0284c7', display: 'inline-block' }} />
+                      <span>Cost Estimate : {svc.costEstimate || 'Low to Moderate'}</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleEditMechanicService(svc)}
+                      title="Edit Service"
+                      style={{ flex: 1, padding: '7px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                    >
+                      <i className="fa-solid fa-pen-to-square"></i> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteMechanicService(svc.id)}
+                      title="Delete Service"
+                      style={{ flex: 1, padding: '7px 10px', borderRadius: '8px', border: '1px solid #fecdd3', background: '#fff1f2', color: '#e11d48', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                    >
+                      <i className="fa-solid fa-trash"></i> Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="srv23-wrapper">
@@ -215,7 +441,27 @@ export default function StoreServicesHub({
               </div>
             </div>
 
-
+            <button
+              type="button"
+              onClick={handleRegisterServiceClick}
+              style={{
+                background: '#2563eb',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '999px',
+                padding: '10px 18px',
+                fontSize: '13.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <i className="fa-solid fa-circle-plus"></i>
+              <span>{isRegisteredMechanicVendor ? 'Add Mechanic & Service' : 'Register Your Service'}</span>
+            </button>
           </div>
 
           <div className="boodmo-dropdown-row">
@@ -313,162 +559,9 @@ export default function StoreServicesHub({
         </div>
       )}
 
-      {/* POPULAR SPARE PARTS & SERVICES */}
-      <div
-        style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '14px',
-          padding: '20px 22px',
-          marginBottom: '20px',
-          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)'
-        }}
-      >
-        <div style={{ marginBottom: '12px' }}>
-          <h3 style={{ margin: '0 0 4px 0', fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
-            Popular Spare Parts &amp; Services
-          </h3>
-          <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
-            Genuine OEM &amp; Aftermarket spares, expert certified maintenance
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-          {[
-            { label: 'All Parts', icon: 'fa-sliders' },
-            { label: 'Brakes & Discs', icon: 'fa-compact-disc' },
-            { label: 'Filters & Oils', icon: 'fa-filter' },
-            { label: 'Tyres & Wheels', icon: 'fa-dharmachakra' },
-            { label: 'Side Mirrors & Glass', icon: 'fa-mirror' },
-            { label: 'Seats & Interior', icon: 'fa-chair' },
-            { label: 'Clutch & Gears', icon: 'fa-gears' },
-            { label: 'Batteries & Electrical', icon: 'fa-car-battery' }
-          ].map((cat, idx) => (
-            <button
-              key={cat.label}
-              type="button"
-              onClick={() => showToast(`Filtered: ${cat.label}`)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 13px',
-                borderRadius: '999px',
-                border: idx === 0 ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
-                background: idx === 0 ? '#eff6ff' : '#ffffff',
-                color: idx === 0 ? '#2563eb' : '#334155',
-                fontSize: '12.5px',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-            >
-              <i className={`fa-solid ${cat.icon}`}></i>
-              <span>{cat.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-            gap: '14px'
-          }}
-        >
-          {[
-            {
-              id: 'pop-spare-1',
-              name: 'Bosch Premium Front Brake Pad Set',
-              price: 3418,
-              priceLabel: '₹3,418',
-              rating: '4.8 (1.2k+)',
-              desc: 'Genuine Bosch copper-free pads for Cars/SUVs',
-              image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=300&q=80'
-            },
-            {
-              id: 'pop-spare-2',
-              name: 'MRF ZTX Tubeless Car Tyre',
-              price: 5500,
-              priceLabel: '₹5,500',
-              rating: '4.7 (850+)',
-              desc: 'All-season radial tubeless tyre',
-              image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=300&q=80'
-            },
-            {
-              id: 'pop-spare-3',
-              name: 'PWX Air & Engine Oil Filter Combo',
-              price: 690,
-              priceLabel: '₹690',
-              rating: '4.6 (430+)',
-              desc: 'OEM standard engine protection kit',
-              image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=300&q=80'
-            },
-            {
-              id: 'pop-spare-4',
-              name: 'Sachs High-Performance Clutch Kit',
-              price: 8510,
-              priceLabel: '₹8,510',
-              rating: '4.9 (120+)',
-              desc: 'Complete assembly for smooth transmission',
-              image: 'https://images.unsplash.com/photo-1625047509168-a7026f36de04?auto=format&fit=crop&w=300&q=80'
-            }
-          ].map((item) => (
-            <div
-              key={item.id}
-              style={{
-                border: '1px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '12px',
-                display: 'flex',
-                gap: '12px',
-                alignItems: 'center',
-                background: '#ffffff'
-              }}
-            >
-              <img
-                src={item.image}
-                alt={item.name}
-                style={{ width: '74px', height: '74px', objectFit: 'cover', borderRadius: '8px', flexShrink: 0 }}
-              />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '4px' }}>
-                  {item.name}
-                </div>
-                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0f172a', marginBottom: '3px' }}>
-                  {item.priceLabel}{' '}
-                  <span style={{ color: '#f59e0b', fontSize: '11.5px', fontWeight: 600 }}>★ {item.rating}</span>
-                </div>
-                <div style={{ fontSize: '11.5px', color: '#64748b', marginBottom: '8px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {item.desc}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleAddServiceToCart({ id: item.id, name: item.name, price: item.price, category: 'Spares' })}
-                  style={{
-                    width: '100%',
-                    padding: '6px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#0f172a',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer'
-                  }}
-                >
-                  <i className="fa-solid fa-cart-shopping" style={{ marginRight: '6px' }}></i>
-                  Add to Cart
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 2. HEADING STRIP & SERVICE CATALOG (Shown ONLY after clicking Find Services) */}
-      {summaryCompactMode && (
+      {true && (
         <>
-          <div>
+          <div className="srv23-catalog-header" style={{ marginTop: 20 }}>
             <h3 style={{ margin: '0 0 4px', fontSize: 19, fontWeight: 800, color: '#0f172a' }}>
               {selectedServiceCat === 'All Services'
                 ? `Services Available for ${effectiveBrand} ${effectiveModel} (${effectiveYear} ${effectiveFuel})`
@@ -643,157 +736,37 @@ export default function StoreServicesHub({
         </div>
       )}
 
-      {/* POPULAR SPARE PARTS & SERVICES */}
-      <div
-        style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '14px',
-          padding: '20px 22px',
-          marginBottom: '20px',
-          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)'
-        }}
-      >
-        <div style={{ marginBottom: '12px' }}>
-          <h3 style={{ margin: '0 0 4px 0', fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
-            Popular Spare Parts &amp; Services
-          </h3>
-          <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
-            Genuine OEM &amp; Aftermarket spares, expert certified maintenance
-          </p>
-        </div>
+      {/* Mechanic & Service Registration Popup */}
+      {showMechanicRegModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: '16px' }}>
+          <div style={{ background: '#fff', borderRadius: '14px', maxWidth: '480px', width: '100%', padding: '20px', maxHeight: '88vh', overflowY: 'auto' }}>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-          {[
-            { label: 'All Parts', icon: 'fa-sliders' },
-            { label: 'Brakes & Discs', icon: 'fa-compact-disc' },
-            { label: 'Filters & Oils', icon: 'fa-filter' },
-            { label: 'Tyres & Wheels', icon: 'fa-dharmachakra' },
-            { label: 'Side Mirrors & Glass', icon: 'fa-mirror' },
-            { label: 'Seats & Interior', icon: 'fa-chair' },
-            { label: 'Clutch & Gears', icon: 'fa-gears' },
-            { label: 'Batteries & Electrical', icon: 'fa-car-battery' }
-          ].map((cat, idx) => (
-            <button
-              key={cat.label}
-              type="button"
-              onClick={() => showToast(`Filtered: ${cat.label}`)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 13px',
-                borderRadius: '999px',
-                border: idx === 0 ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
-                background: idx === 0 ? '#eff6ff' : '#ffffff',
-                color: idx === 0 ? '#2563eb' : '#334155',
-                fontSize: '12.5px',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-            >
-              <i className={`fa-solid ${cat.icon}`}></i>
-              <span>{cat.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-            gap: '14px'
-          }}
-        >
-          {[
-            {
-              id: 'pop-spare-1',
-              name: 'Bosch Premium Front Brake Pad Set',
-              price: 3418,
-              priceLabel: '₹3,418',
-              rating: '4.8 (1.2k+)',
-              desc: 'Genuine Bosch copper-free pads for Cars/SUVs',
-              image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=300&q=80'
-            },
-            {
-              id: 'pop-spare-2',
-              name: 'MRF ZTX Tubeless Car Tyre',
-              price: 5500,
-              priceLabel: '₹5,500',
-              rating: '4.7 (850+)',
-              desc: 'All-season radial tubeless tyre',
-              image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=300&q=80'
-            },
-            {
-              id: 'pop-spare-3',
-              name: 'PWX Air & Engine Oil Filter Combo',
-              price: 690,
-              priceLabel: '₹690',
-              rating: '4.6 (430+)',
-              desc: 'OEM standard engine protection kit',
-              image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=300&q=80'
-            },
-            {
-              id: 'pop-spare-4',
-              name: 'Sachs High-Performance Clutch Kit',
-              price: 8510,
-              priceLabel: '₹8,510',
-              rating: '4.9 (120+)',
-              desc: 'Complete assembly for smooth transmission',
-              image: 'https://images.unsplash.com/photo-1625047509168-a7026f36de04?auto=format&fit=crop&w=300&q=80'
-            }
-          ].map((item) => (
-            <div
-              key={item.id}
-              style={{
-                border: '1px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '12px',
-                display: 'flex',
-                gap: '12px',
-                alignItems: 'center',
-                background: '#ffffff'
-              }}
-            >
-              <img
-                src={item.image}
-                alt={item.name}
-                style={{ width: '74px', height: '74px', objectFit: 'cover', borderRadius: '8px', flexShrink: 0 }}
-              />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '4px' }}>
-                  {item.name}
-                </div>
-                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0f172a', marginBottom: '3px' }}>
-                  {item.priceLabel}{' '}
-                  <span style={{ color: '#f59e0b', fontSize: '11.5px', fontWeight: 600 }}>★ {item.rating}</span>
-                </div>
-                <div style={{ fontSize: '11.5px', color: '#64748b', marginBottom: '8px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {item.desc}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleAddServiceToCart({ id: item.id, name: item.name, price: item.price, category: 'Spares' })}
-                  style={{
-                    width: '100%',
-                    padding: '6px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#0f172a',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer'
-                  }}
-                >
-                  <i className="fa-solid fa-cart-shopping" style={{ marginRight: '6px' }}></i>
-                  Add to Cart
-                </button>
+            <form onSubmit={handleMechanicRegSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <input required placeholder="Shop Name *" value={regForm.shopName} onChange={(e) => setRegForm((p) => ({ ...p, shopName: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input required placeholder="Location / Address *" value={regForm.location} onChange={(e) => setRegForm((p) => ({ ...p, location: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <input required placeholder="Mobile Number *" value={regForm.mobile} onChange={(e) => setRegForm((p) => ({ ...p, mobile: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                <input placeholder="Alternate Number" value={regForm.alternateMobile} onChange={(e) => setRegForm((p) => ({ ...p, alternateMobile: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
               </div>
-            </div>
-          ))}
+              <input required placeholder="Established Year (e.g. 2018) *" value={regForm.establishedYear} onChange={(e) => setRegForm((p) => ({ ...p, establishedYear: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                  <input type="checkbox" checked={regForm.noGst} onChange={(e) => setRegForm((p) => ({ ...p, noGst: e.target.checked, gstNumber: e.target.checked ? '' : p.gstNumber }))} />
+                  <span>No GST</span>
+                </label>
+                {!regForm.noGst && (
+                  <input required placeholder="Enter GST Number *" value={regForm.gstNumber} onChange={(e) => setRegForm((p) => ({ ...p, gstNumber: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                )}
+              </div>
+              <button type="submit" style={{ padding: '10px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+                Register &amp; Continue
+              </button>
+            </form>
+          </div>
         </div>
-      </div>
+      )}
+
+
     </section>
   );
 }

@@ -140,10 +140,7 @@ export default function UsedCarValuationView({
       <div className="valuation-two-col-grid">
         {/* LEFT COLUMN: TITLE, BADGE & DESCRIPTION (EXACT REPLICA OF USER IMAGE) */}
         <div className="val-left-col">
-          <div className="smartprice-pill-badge">
-            <span className="star-icon">☆</span>
-            <span>CarDekho SmartPrice</span>
-          </div>
+
 
           <h1 className="val-main-title">
             Used Car Valuation

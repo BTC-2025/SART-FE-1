@@ -1,4 +1,4 @@
-/* Redesigned Compare Vehicle UI matching reference screenshots */
+﻿/* Redesigned Compare Vehicle UI matching reference screenshots */
 .cb-compare-hub-shell {
   background: #f1f6fb;
   border-radius: 18px;
@@ -336,7 +336,7 @@
 }
 
 .cb-compare-hub-shell .card-top-fav.is-liked {
-  color: #ef4444;
+  color: #371F76;
 }
 
 .cb-compare-hub-shell .cb-mini-img {
@@ -531,7 +531,7 @@
   height: 38px;
   border-radius: 10px;
   background: #fee2e2;
-  color: #ef4444;
+  color: #371F76;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -579,7 +579,7 @@
   height: 38px;
   border-radius: 10px;
   background: #fee2e2;
-  color: #ef4444;
+  color: #371F76;
   margin: 0 auto 10px;
 }
 
