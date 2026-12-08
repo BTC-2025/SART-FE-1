@@ -1,0 +1,61 @@
+.dashboard-shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.5rem;
+  overflow-x: auto;
+  border-radius: 1rem;
+  background: #1f2226;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
+  scrollbar-width: thin;
+}
+
+.dashboard-shortcut {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: #f3f4f6;
+  cursor: pointer;
+  font: inherit;
+  font-size: clamp(0.75rem, 0.9vw, 0.875rem);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dashboard-shortcut .fa {
+  font-size: 1rem;
+}
+
+.dashboard-shortcut:hover,
+.dashboard-shortcut:focus-visible {
+  background: rgb(255 255 255 / 10%);
+  outline: none;
+}
+
+.dashboard-shortcut.is-active {
+  color: #d2ae4e;
+}
+
+@media (max-width: 640px) {
+  .dashboard-shortcuts {
+    min-height: 3.5rem;
+    border-radius: 0.75rem;
+  }
+
+  .dashboard-shortcut {
+    gap: 0.4rem;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.75rem;
+  }
+}
