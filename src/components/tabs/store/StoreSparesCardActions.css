@@ -1,0 +1,74 @@
+/* Image-1 Clean Card Footer: Price + Side-by-Side Add to Cart & Pay Buttons */
+.boodmo-price-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: baseline;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.boodmo-price-row .current-price {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.boodmo-price-row .original-price {
+  font-size: 13px;
+  color: #94a3b8;
+  text-decoration: line-through;
+  margin-left: 8px;
+}
+
+.boodmo-card-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.btn-boodmo-add-cart {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #ea580c;
+  border: 1.5px solid #f97316;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-boodmo-add-cart:hover {
+  background: #fff7ed;
+  border-color: #ea580c;
+}
+
+.btn-boodmo-pay {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #f97316;
+  color: #ffffff;
+  border: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-boodmo-pay:hover {
+  background: #ea580c;
+}

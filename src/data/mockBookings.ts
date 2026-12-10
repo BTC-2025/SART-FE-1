@@ -1,0 +1,560 @@
+
+export interface Booking {
+  id: string;
+  title: string;
+  number: string;
+  type: string;
+  image: string;
+  source: string;
+  sourceCode: string;
+  sourceTime: string;
+  sourceDate: string;
+  sourcePlatform?: string;
+  destination: string;
+  destinationCode: string;
+  destinationTime: string;
+  destinationDate: string;
+  destinationPlatform?: string;
+  duration: string;
+  bookingId: string;
+  pnr?: string;
+  passengerName: string;
+  seatStatus: string;
+  statusBadge: string;
+  statusText: string;
+  isActive: boolean;
+  isCancelled?: boolean;
+  txnId?: string;
+  txnDate?: string;
+  refundId?: string;
+  transactionAmount?: number;
+  refundAmount?: number;
+  cancellationFee?: number;
+  bankName?: string;
+
+  // New properties for detailed views & tracking
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  mobile?: string;
+  bookingDate?: string;
+  reportingTime?: string;
+  address?: string;
+  stops?: { name: string; time: string; status: 'past' | 'current' | 'future' }[];
+  extraData?: string;
+  passengers?: any[];
+  coach?: string;
+  berthNo?: string | number;
+  classCode?: string;
+  boardingStation?: string;
+  price?: number;
+  subType?: string;
+}
+
+// Helper to format live dates relative to today
+const getRelativeDateStr = (offsetDays: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const yr = String(d.getFullYear()).slice(-2);
+  return `${daysShort[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')} ${monthsShort[d.getMonth()]} ${yr}`;
+};
+
+export const MOCK_BOOKINGS: Booking[] = [
+  // --- PAST BOOKINGS (isActive: false, isCancelled: false) ---
+  {
+    id: 'bk-001',
+    title: 'SIMHAPURI SF EX',
+    number: '12709',
+    type: 'train',
+    image: '/images/train_icon_logo.png',
+    source: 'Nellore',
+    sourceCode: 'NLR',
+    sourceTime: '19:00',
+    sourceDate: getRelativeDateStr(-10),
+    sourcePlatform: 'PF2',
+    destination: 'Secunderabad Jn',
+    destinationCode: 'SC',
+    destinationTime: '05:45',
+    destinationDate: 'Mon, 16 Mar 26',
+    destinationPlatform: 'PF9',
+    duration: '10h 45m',
+    bookingId: '464685022212',
+    pnr: '464685022212',
+    passengerName: 'Rahul Sharma',
+    firstName: 'Rahul',
+    lastName: 'Sharma',
+    email: 'rahul.s@example.com',
+    mobile: '+91-9876543210',
+    bookingDate: 'Tue, 03 Mar 26',
+    reportingTime: '18:30',
+    address: 'Flat 402, Green View Apartments, Nellore, AP',
+    seatStatus: 'RAC/S3/55',
+    statusBadge: 'RAC',
+    statusText: 'Hope you had a nice journey !!',
+    isActive: false,
+    isCancelled: false,
+    stops: [
+      { name: 'Nellore (NLR)', time: '19:00', status: 'past' },
+      { name: 'Ongole (OGL)', time: '20:30', status: 'past' },
+      { name: 'Vijayawada (BZA)', time: '22:45', status: 'past' },
+      { name: 'Secunderabad (SC)', time: '05:45', status: 'past' }
+    ]
+  },
+  {
+    id: 'bk-005',
+    title: 'Luxury Sedan Taxi',
+    number: 'CAB 99',
+    type: 'car',
+    image: 'https://img.icons8.com/fluency/96/car.png',
+    source: 'Airport T1',
+    sourceCode: 'APT',
+    sourceTime: '11:00',
+    sourceDate: 'Sun, 08 Mar 26',
+    destination: 'Banjara Hills',
+    destinationCode: 'BJH',
+    destinationTime: '12:00',
+    destinationDate: 'Sun, 08 Mar 26',
+    duration: '1h',
+    bookingId: 'CB555666777',
+    passengerName: 'Priya Desai',
+    firstName: 'Priya',
+    lastName: 'Desai',
+    email: 'priya.d@example.com',
+    mobile: '+91-9123456780',
+    bookingDate: 'Sun, 08 Mar 26',
+    reportingTime: '10:55',
+    address: 'Banjara Hills Road No 12, Hyderabad',
+    seatStatus: 'Completed',
+    statusBadge: 'CMP',
+    statusText: 'Hope you had a nice journey !!',
+    isActive: false,
+    isCancelled: false
+  },
+  // --- UPCOMING BOOKINGS (isActive: true, isCancelled: false) ---
+  {
+    id: 'bk-new-1',
+    title: 'SMVB VSKP SF EX',
+    number: '12846',
+    type: 'train',
+    image: '/images/train_icon_logo.png',
+    source: 'SMVT Bengaluru',
+    sourceCode: 'SMVB',
+    sourceTime: '08:15',
+    sourceDate: getRelativeDateStr(1),
+    sourcePlatform: 'PF 1',
+    destination: 'Visakhapatnam',
+    destinationCode: 'VSKP',
+    destinationTime: '22:30',
+    destinationDate: getRelativeDateStr(1),
+    destinationPlatform: 'PF 4',
+    duration: '14h 15m',
+    bookingId: '998877661122',
+    pnr: '998877661122',
+    passengerName: 'Anil Kumar',
+    firstName: 'Anil',
+    lastName: 'Kumar',
+    email: 'anil.k@example.com',
+    mobile: '+91-9988112233',
+    bookingDate: getRelativeDateStr(-2),
+    reportingTime: '07:45',
+    address: 'Whitefield, Bangalore, KA',
+    seatStatus: 'Confirmed (3A/B4/22)',
+    statusBadge: 'CNF',
+    statusText: 'Chart Prepared - Running on time',
+    isActive: true,
+    isCancelled: false,
+    stops: [
+      { name: 'SMVT Bengaluru (SMVB)', time: '08:15', status: 'past' },
+      { name: 'Katpadi Jn (KPD)', time: '12:30', status: 'current' },
+      { name: 'Vijayawada Jn (BZA)', time: '17:45', status: 'future' },
+      { name: 'Visakhapatnam (VSKP)', time: '22:30', status: 'future' }
+    ]
+  },
+  {
+    id: 'bk-new-2',
+    title: 'Air India Express',
+    number: 'IX-2344',
+    type: 'aeroplane',
+    image: 'https://img.icons8.com/fluency/96/airplane-take-off.png',
+    source: 'Bangalore',
+    sourceCode: 'BLR',
+    sourceTime: '10:00',
+    sourceDate: getRelativeDateStr(2),
+    destination: 'Hyderabad',
+    destinationCode: 'HYD',
+    destinationTime: '11:15',
+    destinationDate: getRelativeDateStr(2),
+    duration: '1h 15m',
+    bookingId: 'FLT55667788',
+    pnr: 'AIE88Y',
+    passengerName: 'Sneha Reddy',
+    firstName: 'Sneha',
+    lastName: 'Reddy',
+    email: 'sneha.r@example.com',
+    mobile: '+91-7788990011',
+    bookingDate: getRelativeDateStr(-3),
+    reportingTime: '08:00',
+    address: 'Koramangala, Bangalore, KA',
+    seatStatus: 'Premium Economy (12A)',
+    statusBadge: 'CNF',
+    statusText: 'Web Check-in Completed',
+    isActive: true,
+    isCancelled: false
+  },
+  {
+    id: 'bk-002',
+    title: 'Orange Travels AC Sleeper',
+    number: 'AP09 8899',
+    type: 'bus',
+    image: '/images/bus_icon_logo.png',
+    source: 'Hyderabad',
+    sourceCode: 'HYD',
+    sourceTime: '22:00',
+    sourceDate: getRelativeDateStr(3),
+    destination: 'Bangalore',
+    destinationCode: 'BLR',
+    destinationTime: '06:30',
+    destinationDate: getRelativeDateStr(4),
+    duration: '8h 30m',
+    bookingId: 'BS33459981',
+    pnr: 'BUS6Q8X91',
+    passengerName: 'Amit Patel',
+    firstName: 'Amit',
+    lastName: 'Patel',
+    email: 'amit.p@example.com',
+    mobile: '+91-9988776655',
+    bookingDate: getRelativeDateStr(-1),
+    reportingTime: '21:45',
+    address: 'HSR Layout Sector 2, Bangalore, KA',
+    seatStatus: 'Confirmed (Seat 7A, 7B)',
+    statusBadge: 'CNF',
+    statusText: 'Running on time',
+    isActive: true,
+    isCancelled: false,
+    stops: [
+      { name: 'KPHB Colony', time: '21:30', status: 'past' },
+      { name: 'Ameerpet', time: '22:00', status: 'past' },
+      { name: 'Gachibowli Toll', time: '23:15', status: 'current' },
+      { name: 'Kurnool Bypass', time: '02:30', status: 'future' },
+      { name: 'Anantapur', time: '04:15', status: 'future' },
+      { name: 'Bangalore (Madiwala)', time: '06:30', status: 'future' }
+    ]
+  },
+  {
+    id: 'bk-003',
+    title: 'Royal Enfield Classic',
+    number: 'RE 350',
+    type: 'bike',
+    image: 'https://img.icons8.com/fluency/96/motorcycle.png',
+    source: 'Rental Hub East',
+    sourceCode: 'RHE',
+    sourceTime: '10:00',
+    sourceDate: getRelativeDateStr(5),
+    destination: 'Rental Hub East',
+    destinationCode: 'RHE',
+    destinationTime: '10:00',
+    destinationDate: getRelativeDateStr(6),
+    duration: '24h',
+    bookingId: 'BK987654321',
+    passengerName: 'Sanjay Gupta',
+    firstName: 'Sanjay',
+    lastName: 'Gupta',
+    email: 's.gupta@example.com',
+    mobile: '+91-8877665544',
+    bookingDate: getRelativeDateStr(-2),
+    reportingTime: '09:45',
+    address: 'Indiranagar 1st Stage, Bangalore',
+    seatStatus: 'Booked',
+    statusBadge: 'CNF',
+    statusText: 'Vehicle is ready for pickup.',
+    isActive: true,
+    isCancelled: false
+  },
+  {
+    id: 'bk-004',
+    title: 'Coastal Cruise',
+    number: 'CRZ 001',
+    type: 'ship',
+    image: 'https://img.icons8.com/fluency/96/cruise-ship.png',
+    source: 'Vizag Port',
+    sourceCode: 'VZG',
+    sourceTime: '16:00',
+    sourceDate: 'Fri, 20 Nov 26',
+    destination: 'Chennai Port',
+    destinationCode: 'MAA',
+    destinationTime: '08:00',
+    destinationDate: 'Sat, 21 Nov 26',
+    duration: '16h',
+    bookingId: 'SH112233445',
+    passengerName: 'Neha Reddy',
+    firstName: 'Neha',
+    lastName: 'Reddy',
+    email: 'neha.r@example.com',
+    mobile: '+91-7766554433',
+    bookingDate: 'Fri, 13 Nov 26',
+    reportingTime: '14:30',
+    address: 'Vizag Beach Road, Visakhapatnam, AP',
+    seatStatus: 'Cabin 4B',
+    statusBadge: 'CNF',
+    statusText: 'Boarding passes generated.',
+    isActive: true,
+    isCancelled: false,
+    stops: [
+      { name: 'Vizag Port Terminal 1', time: '16:00', status: 'past' },
+      { name: 'Bay of Bengal (Enroute)', time: '00:00', status: 'current' },
+      { name: 'Chennai Port Trust', time: '08:00', status: 'future' }
+    ]
+  },
+  {
+    id: 'bk-new-3',
+    title: 'City Auto Rickshaw',
+    number: 'TS09 AP 9922',
+    type: 'auto',
+    image: 'https://i.pinimg.com/736x/2c/5e/14/2c5e1485755e664bcf7614cc4d492003.jpg',
+    source: 'Secunderabad Station',
+    sourceCode: 'SC',
+    sourceTime: '09:30',
+    sourceDate: 'Wed, 10 Nov 26',
+    destination: 'Hitec City',
+    destinationCode: 'HITEC',
+    destinationTime: '10:15',
+    destinationDate: 'Wed, 10 Nov 26',
+    duration: '45m',
+    bookingId: 'AUTO88776655',
+    passengerName: 'Anil Kumar',
+    firstName: 'Anil',
+    lastName: 'Kumar',
+    email: 'anil.k@example.com',
+    mobile: '+91-9988112233',
+    bookingDate: 'Tue, 09 Nov 26',
+    reportingTime: '09:25',
+    address: 'Secunderabad',
+    seatStatus: 'Booked',
+    statusBadge: 'CNF',
+    statusText: 'Driver assigned',
+    isActive: true,
+    isCancelled: false
+  },
+  {
+    id: 'bk-new-4',
+    title: 'Premium SUV Innova',
+    number: 'KA01 XY 1234',
+    type: 'suv',
+    image: 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?w=400&q=80',
+    source: 'Airport',
+    sourceCode: 'BLR',
+    sourceTime: '14:00',
+    sourceDate: 'Thu, 11 Nov 26',
+    destination: 'Whitefield',
+    destinationCode: 'WFD',
+    destinationTime: '15:30',
+    destinationDate: 'Thu, 11 Nov 26',
+    duration: '1h 30m',
+    bookingId: 'SUV44556677',
+    passengerName: 'Kiran Desai',
+    firstName: 'Kiran',
+    lastName: 'Desai',
+    email: 'kiran.d@example.com',
+    mobile: '+91-8877665544',
+    bookingDate: 'Mon, 08 Nov 26',
+    reportingTime: '13:50',
+    address: 'Bangalore',
+    seatStatus: 'Confirmed',
+    statusBadge: 'CNF',
+    statusText: 'Vehicle On Time',
+    isActive: true,
+    isCancelled: false
+  },
+  {
+    id: 'bk-new-5',
+    title: 'Island Speedboat',
+    number: 'SB-008',
+    type: 'boat',
+    image: 'https://images.unsplash.com/photo-1544551763-77ef2d0cfc6c?w=400&q=80',
+    source: 'Mainland Pier',
+    sourceCode: 'MPR',
+    sourceTime: '08:00',
+    sourceDate: 'Fri, 12 Nov 26',
+    destination: 'Resort Island',
+    destinationCode: 'RIL',
+    destinationTime: '08:45',
+    destinationDate: 'Fri, 12 Nov 26',
+    duration: '45m',
+    bookingId: 'BOT22334455',
+    passengerName: 'John Doe',
+    firstName: 'John',
+    lastName: 'Doe',
+    email: 'john.d@example.com',
+    mobile: '+91-7788990011',
+    bookingDate: 'Tue, 09 Nov 26',
+    reportingTime: '07:45',
+    address: 'Andaman Islands',
+    seatStatus: 'Pass 12A',
+    statusBadge: 'CNF',
+    statusText: 'Scheduled',
+    isActive: true,
+    isCancelled: false
+  },
+  {
+    id: 'bk-new-6',
+    title: 'Sky Tours Helicopter',
+    number: 'VT-XYZ',
+    type: 'helicopter',
+    image: 'https://images.unsplash.com/photo-1506501139174-099022df5260?w=400&q=80',
+    source: 'City Helipad',
+    sourceCode: 'CHP',
+    sourceTime: '10:00',
+    sourceDate: 'Sat, 13 Nov 26',
+    destination: 'Mountain Resort',
+    destinationCode: 'MTR',
+    destinationTime: '10:45',
+    destinationDate: 'Sat, 13 Nov 26',
+    duration: '45m',
+    bookingId: 'HELI998877',
+    passengerName: 'Jane Smith',
+    firstName: 'Jane',
+    lastName: 'Smith',
+    email: 'jane.s@example.com',
+    mobile: '+91-9900112233',
+    bookingDate: 'Wed, 10 Nov 26',
+    reportingTime: '09:30',
+    address: 'Mumbai',
+    seatStatus: 'Window',
+    statusBadge: 'CNF',
+    statusText: 'Weather Clear',
+    isActive: true,
+    isCancelled: false
+  },
+  // --- CANCELLED BOOKINGS (isActive: false, isCancelled: true) ---
+  {
+    id: 'bk-006',
+    title: 'KUMBHA EXPRESS',
+    number: '12369',
+    type: 'train',
+    image: 'https://img.icons8.com/fluency/96/train.png',
+    source: 'HOWRAH JN',
+    sourceCode: 'HWH',
+    sourceTime: '13:00',
+    sourceDate: 'Mon, 23 Oct 23',
+    destination: 'DEHRADUN',
+    destinationCode: 'DDN',
+    destinationTime: '18:05',
+    destinationDate: 'Tue, 24 Oct 23',
+    duration: '29h 05m',
+    bookingId: '652158061612',
+    pnr: '652158061612',
+    passengerName: 'Vikram Singh',
+    firstName: 'Vikram',
+    lastName: 'Singh',
+    email: 'vikram.s@example.com',
+    mobile: '+91-9900887766',
+    bookingDate: 'Wed, 10 Oct 23',
+    reportingTime: '12:00',
+    address: 'Salt Lake Sector 5, Kolkata, WB',
+    seatStatus: 'Cancelled',
+    statusBadge: 'CAN',
+    statusText: 'Booking Cancelled',
+    isActive: false,
+    isCancelled: true,
+    txnId: '100004261105575',
+    txnDate: 'SUN, 25 JUN',
+    refundId: '100000807194418',
+    transactionAmount: 1368.40,
+    refundAmount: 1230.00,
+    cancellationFee: 138.40,
+    bankName: 'Credit & Debit cards / UPI (Powered by IRCTC iPay)'
+  },
+  {
+    id: 'bk-007',
+    title: 'Indigo Airlines',
+    number: '6E-452',
+    type: 'aeroplane',
+    image: 'https://img.icons8.com/fluency/96/airplane-take-off.png',
+    source: 'Mumbai',
+    sourceCode: 'BOM',
+    sourceTime: '14:30',
+    sourceDate: 'Wed, 01 Nov 26',
+    destination: 'Delhi',
+    destinationCode: 'DEL',
+    destinationTime: '16:45',
+    destinationDate: 'Wed, 01 Nov 26',
+    duration: '2h 15m',
+    bookingId: 'FL883920192',
+    pnr: 'XJ89KL',
+    passengerName: 'Ananya Rao',
+    firstName: 'Ananya',
+    lastName: 'Rao',
+    email: 'ananya.r@example.com',
+    mobile: '+91-9122334455',
+    bookingDate: 'Tue, 24 Oct 26',
+    reportingTime: '12:30',
+    address: 'Powai, Mumbai, MH',
+    seatStatus: 'Cancelled',
+    statusBadge: 'CAN',
+    statusText: 'Flight Cancelled',
+    isActive: false,
+    isCancelled: true,
+    txnId: 'FLTXN9002881',
+    txnDate: 'MON, 15 OCT',
+    refundId: 'REF9002881',
+    transactionAmount: 5400.00,
+    refundAmount: 4900.00,
+    cancellationFee: 500.00,
+    bankName: 'NetBanking (HDFC Bank)'
+  },
+  {
+    id: 'bk-012',
+    title: 'SART Logistics Parcel',
+    number: 'AWB 9988776655',
+    type: 'parcel',
+    image: 'https://img.icons8.com/fluency/96/box.png',
+    source: 'Hyderabad Hub',
+    sourceCode: 'HYD',
+    sourceTime: '18:00',
+    sourceDate: 'Mon, 20 Nov 26',
+    destination: 'Delhi Hub',
+    destinationCode: 'DEL',
+    destinationTime: '18:00',
+    destinationDate: 'Wed, 22 Nov 26',
+    duration: '48h',
+    bookingId: 'PRC55667788',
+    pnr: 'AWB998877',
+    passengerName: 'Karan Malhotra',
+    firstName: 'Karan',
+    lastName: 'Malhotra',
+    email: 'karan.m@example.com',
+    mobile: '+91-8899001122',
+    bookingDate: 'Sat, 18 Nov 26',
+    reportingTime: '17:00',
+    address: 'Jubilee Hills, Hyderabad, TS',
+    seatStatus: 'Cancelled',
+    statusBadge: 'CAN',
+    statusText: 'Parcel Cancelled',
+    isActive: false,
+    isCancelled: true,
+    txnId: 'PRCTXN223344',
+    txnDate: 'SAT, 18 NOV',
+    refundId: 'REF223344',
+    transactionAmount: 850.00,
+    refundAmount: 850.00,
+    cancellationFee: 0.00,
+    bankName: 'UPI (Amazon Pay)'
+  }
+];
+
+export const FLEET_CATEGORIES = ['All Fleet', 'Road', 'Sea & Water', 'Air Charters', 'Train & Rail'];
+
+export const FLEET_ITEMS = [
+  { id: 'bike', name: 'Bike', category: 'Road', image: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=400&q=80' },
+  { id: 'auto', name: 'Auto', category: 'Road', image: 'https://i.pinimg.com/736x/2c/5e/14/2c5e1485755e664bcf7614cc4d492003.jpg' },
+  { id: 'car', name: 'Car / Sedan', category: 'Road', image: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=400&q=80' },
+  { id: 'suv', name: 'SUV & Multi-Utility', category: 'Road', image: 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?w=400&q=80' },
+  { id: 'bus', name: 'Bus & Minivan', category: 'Road', image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=400&q=80' },
+  { id: 'boat', name: 'Boat & Speedboat', category: 'Sea & Water', image: 'https://images.unsplash.com/photo-1544551763-77ef2d0cfc6c?w=400&q=80' },
+  { id: 'cruise', name: 'Yacht & Cruise', category: 'Sea & Water', image: 'https://images.unsplash.com/photo-1548574505-12caf0050b5b?w=400&q=80' },
+  { id: 'flight', name: 'Charter Flight', category: 'Air Charters', image: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=400&q=80' },
+  { id: 'helicopter', name: 'Helicopter', category: 'Air Charters', image: 'https://images.unsplash.com/photo-1506501139174-099022df5260?w=400&q=80' },
+  { id: 'train', name: 'Express Train', category: 'Train & Rail', image: 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=400&q=80' }
+];

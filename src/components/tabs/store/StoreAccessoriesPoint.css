@@ -1,0 +1,981 @@
+/* ==========================================================================
+   SART ACCESSORIES & DETAILED SPARES DIRECTORY STYLES
+   ========================================================================== */
+
+/* Top Right Accessories Point Button */
+.btn-top-accessories-point {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  padding: 8px 14px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-top-accessories-point:hover {
+  background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.38);
+}
+
+.btn-top-accessories-point i {
+  font-size: 13px;
+  color: #38bdf8;
+}
+
+/* Top Fitment Bar: Scrolls naturally with the page (not sticky/overlapping cards) */
+.boodmo-fitment-selector-card {
+  position: relative !important;
+  top: auto !important;
+  z-index: 10 !important;
+  background: #ffffff !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* Left Sidebar: Tall, clean sticky category panel */
+.store-left-sidebar {
+  position: sticky !important;
+  top: 82px !important;
+  height: calc(100vh - 96px) !important;
+  max-height: calc(100vh - 96px) !important;
+  min-height: 560px !important;
+  align-self: start !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: visible !important;
+  z-index: 20 !important;
+}
+
+.store-left-sidebar .sidebar-card {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  padding: 16px 14px 12px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Image 2 Vertical Category Tree & Visible Scroll Container */
+.spares-category-accordion {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  overflow-y: scroll !important;
+  overflow-x: hidden !important;
+  padding-right: 6px !important;
+  padding-bottom: 16px !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: #0284c7 #f1f5f9 !important;
+}
+
+.spares-category-accordion::-webkit-scrollbar {
+  width: 6px !important;
+  display: block !important;
+}
+
+.spares-category-accordion::-webkit-scrollbar-track {
+  background: #f8fafc !important;
+  border-radius: 4px !important;
+}
+
+.spares-category-accordion::-webkit-scrollbar-thumb {
+  background: #0284c7 !important;
+  border-radius: 4px !important;
+}
+
+.spares-category-accordion::-webkit-scrollbar-thumb:hover {
+  background: #0369a1 !important;
+}
+
+/* Scrollable Service Packages Sidebar for Mechanic & Service Hub */
+.service-sidebar-nav-scroll {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  max-height: calc(100vh - 380px) !important;
+  overflow-y: scroll !important;
+  overflow-x: hidden !important;
+  padding-right: 6px !important;
+  padding-bottom: 8px !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: #0284c7 #f1f5f9 !important;
+}
+
+.service-sidebar-nav-scroll::-webkit-scrollbar {
+  width: 6px !important;
+  display: block !important;
+}
+
+.service-sidebar-nav-scroll::-webkit-scrollbar-track {
+  background: #f8fafc !important;
+  border-radius: 4px !important;
+}
+
+.service-sidebar-nav-scroll::-webkit-scrollbar-thumb {
+  background: #0284c7 !important;
+  border-radius: 4px !important;
+}
+
+.service-sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
+  background: #0369a1 !important;
+}
+
+/* Tree Navigation Node: Flat, Clean Typography matching Image 2 */
+.spares-tree-group {
+  display: flex;
+  flex-direction: column;
+  transition: all 0.15s ease;
+}
+
+/* Category Header (e.g. Trims, Suspension, Transmission, Tyres) */
+.spares-tree-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.spares-tree-header:hover {
+  background: #f8fafc;
+}
+
+.spares-tree-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #334155;
+  line-height: 1.3;
+}
+
+.spares-tree-header:hover .spares-tree-title {
+  color: #0f172a;
+}
+
+.spares-tree-chevron {
+  font-size: 10px;
+  color: #94a3b8;
+  transition: transform 0.2s ease, color 0.2s ease;
+  flex-shrink: 0;
+  margin-left: 6px;
+}
+
+.spares-tree-group.open > .spares-tree-header {
+  background: #f0f9ff;
+}
+
+.spares-tree-group.open > .spares-tree-header .spares-tree-title {
+  color: #0284c7;
+  font-weight: 800;
+}
+
+.spares-tree-group.open > .spares-tree-header .spares-tree-chevron {
+  color: #0284c7;
+}
+
+/* Child block under open category (Light blue shaded container matching Image 2) */
+.spares-tree-children {
+  background: #f0f9ff;
+  border-left: 2px solid #bae6fd;
+  border-radius: 0 8px 8px 0;
+  padding: 6px 4px 8px 12px;
+  margin: 2px 0 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Subcategory Group (e.g. Bumper, Mirrors) */
+.spares-tree-subgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spares-tree-sub-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0369a1;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.spares-tree-sub-btn:hover {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+}
+
+.spares-tree-sub-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.spares-tree-sub-btn.active .spares-tree-mini-arrow {
+  color: #ffffff;
+}
+
+.spares-tree-mini-arrow {
+  font-size: 9px;
+  color: #0284c7;
+  opacity: 0.7;
+}
+
+/* Leaf items under Subcategory (e.g. Front Bumper, Rear Bumper, Bumper Trim) */
+.spares-tree-leaf-list {
+  display: flex;
+  flex-direction: column;
+  padding-left: 12px;
+  gap: 2px;
+  border-left: 1px dashed rgba(2, 132, 199, 0.3);
+  margin-left: 6px;
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+
+.spares-tree-leaf-btn {
+  width: 100%;
+  text-align: left;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.spares-tree-leaf-btn:hover {
+  color: #0284c7;
+  background: rgba(2, 132, 199, 0.08);
+  padding-left: 10px;
+}
+
+.spares-tree-leaf-btn.active {
+  color: #0369a1;
+  background: #bae6fd;
+  font-weight: 800;
+  padding-left: 10px;
+}
+
+/* Quick Filter Pills Above Products Grid (Budget, Brand, Tyre Specs, etc.) */
+.spares-quick-filter-strip {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.quick-filter-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qfilter-pill {
+  padding: 5px 12px;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.qfilter-pill:hover,
+.qfilter-pill.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+.direct-seller-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #047857;
+  background: #d1fae5;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+/* Accessories Point Modal Styles */
+.modal-backdrop-accessories-point {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(5px);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.acc-point-modal-card {
+  width: 100%;
+  max-width: 780px;
+  max-height: 88vh;
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.acc-point-modal-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f8fafc;
+  flex-shrink: 0;
+}
+
+.acc-point-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.acc-point-title-group i {
+  font-size: 24px;
+  color: #0284c7;
+}
+
+.acc-point-title-group h3 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 2px;
+}
+
+.acc-point-title-group p {
+  font-size: 12px;
+  color: #64748b;
+  margin: 0;
+}
+
+.acc-point-city-tabs {
+  padding: 14px 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.acc-city-tab-btn {
+  padding: 8px 16px;
+  min-height: 36px;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.acc-city-tab-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+.acc-point-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 20px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.acc-store-card {
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: #ffffff;
+  transition: all 0.2s ease;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.acc-store-card:hover {
+  border-color: #0284c7;
+  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.1);
+}
+
+.acc-store-info h4 {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acc-store-distance {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0284c7;
+  background: #e0f2fe;
+  padding: 2px 7px;
+  border-radius: 9999px;
+}
+
+.acc-store-address {
+  font-size: 12px;
+  color: #475569;
+  margin: 0 0 6px;
+}
+
+.acc-store-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.acc-store-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.acc-store-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-acc-store-call {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+
+.btn-acc-store-call:hover {
+  background: #e2e8f0;
+}
+
+.btn-acc-store-visit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #0284c7;
+  border: none;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-acc-store-visit:hover {
+  background: #0369a1;
+}
+
+/* ==========================================================================
+   MECHANIC & SERVICE HUB: VIEW SWITCHER, LOCATION FILTER & STATIONS GRID
+   ========================================================================== */
+
+.service-hub-switch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 16px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.service-tab-toggle-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.service-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.service-tab-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.service-tab-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25);
+}
+
+.service-location-filter-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 6px 14px;
+  min-width: 320px;
+  flex: 1;
+  max-width: 480px;
+  transition: border-color 0.2s ease;
+}
+
+.service-location-filter-box:focus-within {
+  border-color: #0284c7;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+.service-location-filter-box i {
+  color: #0284c7;
+  font-size: 14px;
+}
+
+.service-location-input {
+  border: none;
+  background: transparent;
+  outline: none;
+  width: 100%;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.btn-clear-loc-search {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #94a3b8;
+  font-size: 13px;
+  padding: 2px 4px;
+}
+
+.btn-clear-loc-search:hover {
+  color: #0f172a;
+}
+
+/* Nearby Service Centers Grid & Cards */
+.nearby-service-centers-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.service-center-results-banner {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.service-center-results-banner h3 {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.service-center-results-banner h3 i {
+  color: #0284c7;
+}
+
+.service-center-results-banner p {
+  font-size: 12px;
+  color: #64748b;
+  margin: 0;
+}
+
+.sc-count-badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0284c7;
+  background: #e0f2fe;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+.service-centers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 20px;
+}
+
+.service-center-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  transition: all 0.2s ease;
+}
+
+.service-center-card:hover {
+  border-color: #0284c7;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.12);
+}
+
+.sc-card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sc-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sc-type-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: #047857;
+  background: #d1fae5;
+  padding: 3px 9px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sc-type-pill.official {
+  color: #1e40af;
+  background: #dbeafe;
+  border: 1px solid #bfdbfe;
+}
+
+.sc-type-pill.multibrand {
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+}
+
+.sc-type-pill.waterwash {
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #7dd3fc;
+}
+
+.sc-type-pill.shop {
+  color: #475569;
+  background: #f1f5f9;
+}
+
+.sc-distance-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0284c7;
+  background: #e0f2fe;
+  padding: 2px 8px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Service Station Filter Buttons (All, Official, Multi-Brand) */
+.sc-station-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.sc-filter-btn {
+  padding: 5px 14px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  transition: all 0.2s ease;
+}
+
+.sc-filter-btn:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.sc-filter-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+/* Vehicle Badges in Service Cards */
+.sc-vehicle-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.sc-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 4px 0 0;
+  line-height: 1.3;
+}
+
+.sc-address {
+  font-size: 12px;
+  color: #64748b;
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 1.4;
+}
+
+.sc-address i {
+  color: #ef4444;
+  margin-top: 2px;
+}
+
+.sc-specs-box {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sc-specs-box strong {
+  font-size: 11px;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.sc-specs-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sc-spec-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #1e293b;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 2px 7px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sc-spec-tag i {
+  color: #10b981;
+  font-size: 10px;
+}
+
+.sc-timing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.sc-status {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sc-status i {
+  font-size: 7px;
+  animation: pulse 2s infinite;
+}
+
+.sc-rating-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.sc-rating-wrap i {
+  color: #f59e0b;
+}
+
+.sc-rating-wrap strong {
+  color: #0f172a;
+}
+
+.sc-rating-wrap span {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.sc-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.btn-sc-call {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-sc-call:hover {
+  background: #e2e8f0;
+}
+
+.btn-sc-book {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #0284c7;
+  border: none;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-sc-book:hover {
+  background: #0369a1;
+}

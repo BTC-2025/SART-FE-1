@@ -1,0 +1,40 @@
+{
+  "name": "sart-website",
+  "version": "1.0.0",
+  "description": "SART Transport Booking Web Demo",
+  "scripts": {
+    "dev": "node scripts/run-with-admin.mjs dev",
+    "dev:fe-only": "next dev -p 3005",
+    "build": "next build",
+    "start": "node scripts/run-with-admin.mjs start",
+    "start:fe-only": "next start -p 3005"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@react-three/fiber": "^9.8.1",
+    "@types/three": "^0.186.0",
+    "framer-motion": "^13.4.4",
+    "gsap": "^3.15.0",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.52.0",
+    "next": "^16.3.4",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-leaflet": "^5.0.0",
+    "socket.io-client": "^4.8.4",
+    "three": "^0.186.1",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/google.maps": "^3.66.6",
+    "@types/node": "^22.20.2",
+    "@types/react": "^19.3.0",
+    "autoprefixer": "^10.5.6",
+    "postcss": "^8.5.28",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^7.0.2"
+  }
+}

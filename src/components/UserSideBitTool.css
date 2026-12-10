@@ -1,0 +1,1467 @@
+/* =========================================================================
+   USER SIDE BITTOOL SYSTEM
+   Exact recreation of the Business Portal Bit-tool strip & panels (Image 2)
+   - Vertical strip on the right side
+   - Blue B (SART Portal / Captain Hub)
+   - Yellow Calendar (Schedule & Appointments)
+   - Mint Calculator (Fare / Expense Calculator)
+   - Soft Blue Contacts ID (Saved Pilots / Fleet Contacts)
+   - Pink File / Notes (Quick Notes)
+   - Dashed Plus button (Customize Shortcuts)
+   - Bottom Edit / Sliders controls
+   - Interactive sliding dock panels
+   ========================================================================= */
+
+.user-side-bittool-strip {
+  position: fixed;
+  right: 0;
+  top: 104px;
+  /* Below Main Navbar (64px) + SubNavbar (40px) = 104px */
+  height: calc(100vh - 104px) !important;
+  max-height: none !important;
+  bottom: 0 !important;
+  border-radius: 0 !important;
+  width: 60px;
+  border-bottom: 1px solid #e2e8f0;
+  border-radius: 0px;
+  padding-bottom: 10px;
+  background: #ffffff;
+  border-left: none !important;
+  border-right: 2px solid #2a1373 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 0;
+  gap: 12px;
+  z-index: 900;
+  box-shadow: -2px 0 10px rgba(0, 0, 0, 0.03);
+}
+
+.user-bittool-pill-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: transparent;
+  user-select: none;
+}
+
+.user-bittool-pill-btn:hover {
+  transform: scale(1.08);
+}
+
+.user-bittool-pill-btn.active-tool {
+  box-shadow: 0 0 0 2px #3b82f6, 0 4px 12px rgba(59, 130, 246, 0.25) !important;
+}
+
+/* 1. SART Business/Universal Brand Logo Button (Blue 'B') */
+.user-bittool-pill-btn.brand-b {
+  background: #ffffff;
+  border: 1.5px solid #dbeafe;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+/* 2. Yellow Calendar */
+.user-bittool-pill-btn.calendar {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+/* 3. Mint Calculator */
+.user-bittool-pill-btn.calculator {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+/* 4. Contact / ID Card */
+.user-bittool-pill-btn.contact-id {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+/* 5. Document / Notes Pink */
+.user-bittool-pill-btn.doc-note {
+  background: #fdf2f8;
+  color: #db2777;
+}
+
+/* Small horizontal divider */
+.user-bittool-divider {
+  width: 28px;
+  height: 1.5px;
+  background: #e2e8f0;
+  border-radius: 2px;
+  margin: 2px 0;
+}
+
+/* 6. Dashed Add Button */
+.user-bittool-pill-btn.add-more {
+  border: 1.5px dashed #cbd5e1;
+  color: #94a3b8;
+  background: transparent;
+}
+
+.user-bittool-pill-btn.add-more:hover {
+  border-color: #3b82f6;
+  color: #3b82f6;
+  background: #eff6ff;
+}
+
+/* Bottom tools: Edit and Sliders */
+.user-bittool-pill-btn.bottom-tool {
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  background: #f8fafc;
+}
+
+.user-bittool-pill-btn.bottom-tool:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Navbar Slider Control Button matching Business Navbar End */
+.nav-bittool-slider-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.nav-bittool-slider-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.nav-bittool-slider-btn.active {
+  background: #B59CDE;
+  color: #000000;
+  border-color: #B59CDE;
+}
+
+/* =========================================================================
+   DOCK PANELS (Calendar, Calculator, Contacts, Notes, Quick Launch)
+   ========================================================================= */
+
+.user-side-dock-panel,
+.user-side-dock-panel * {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+.user-side-dock-panel::-webkit-scrollbar,
+.user-side-dock-panel *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.user-side-dock-panel {
+  position: fixed !important;
+  top: 104px !important;
+  right: 60px !important;
+  width: 380px !important;
+  height: calc(100vh - 104px) !important;
+  max-height: none !important;
+  bottom: 0 !important;
+  background: #ffffff !important;
+  border-radius: 0 !important;
+  border: 1px solid #eef2f6 !important;
+  border-left: none !important;
+  border-right: 2px solid #2a1373 !important;
+  box-shadow: -8px 8px 30px rgba(0, 0, 0, 0.06) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  animation: slideBittoolIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-y: auto !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  z-index: 920 !important;
+}
+
+@keyframes slideBittoolIn {
+  from {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.user-dock-header {
+  height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.user-dock-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 0.5px;
+}
+
+.user-dock-close-btn {
+  background: #f1f5f9;
+  border: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.15s ease;
+}
+
+.user-dock-close-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.user-dock-inner {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+}
+
+/* Calendar Card inside Panel */
+.user-cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.user-cal-arrow {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.user-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.user-cal-wk {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  padding: 6px 0;
+}
+
+.user-cal-cell {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.user-cal-cell:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.user-cal-cell.active-day {
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+
+/* Calculator Grid */
+.user-calc-screen {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: right;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.user-calc-formula {
+  font-size: 13px;
+  color: #94a3b8;
+  margin-bottom: 4px;
+  min-height: 18px;
+}
+
+.user-calc-display {
+  font-size: 28px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.user-calc-pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.user-calc-key {
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e293b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.user-calc-key:hover {
+  background: #f1f5f9;
+}
+
+.user-calc-key.op {
+  background: #eff6ff;
+  color: #2563eb;
+  border-color: #bfdbfe;
+}
+
+.user-calc-key.clear {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.user-calc-key.equal {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #1d4ed8;
+}
+
+/* Notes List */
+.user-note-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.user-note-input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 13px;
+  outline: none;
+}
+
+.user-note-add-btn {
+  padding: 0 16px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.user-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.user-note-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.user-note-delete-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.user-note-delete-btn:hover {
+  color: #ef4444;
+}
+
+/* Contacts List */
+.user-contacts-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.user-contact-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.user-contact-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #1d4ed8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.user-contact-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.user-contact-role {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.user-contact-call-btn {
+  margin-left: auto;
+  background: #22c55e;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+
+
+/* =========================================================================
+   BNX MAIL INBOX SIDE STRIP EXACT MATCH (Image 1 UI)
+   ========================================================================= */
+.user-side-bittool-strip.bnx-style {
+  position: fixed;
+  right: 0;
+  top: 64px;
+  bottom: 0;
+  width: 60px;
+  height: calc(100vh - 64px) !important;
+  bottom: 0 !important;
+  border-radius: 0 !important;
+  background: #ffffff;
+  border-left: 1.5px solid #e0edff;
+  border-top-left-radius: 0px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 0 2px;
+  gap: 14px;
+  z-index: 900;
+  box-shadow: -4px 0 20px rgba(37, 99, 235, 0.05);
+  box-sizing: border-box;
+}
+
+/* BNX B Logo at the Top */
+.bnx-brand-b {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0;
+  margin-bottom: 2px;
+}
+
+.bnx-brand-b .bnx-b-letter {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 800;
+  font-size: 26px;
+  color: #0d5bb5;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+  line-height: 1;
+  display: inline-block;
+  transition: transform 0.2s;
+}
+
+.bnx-brand-b:hover .bnx-b-letter {
+  transform: scale(1.1);
+}
+
+/* Thin horizontal line divider under B */
+.bnx-divider {
+  width: 32px;
+  height: 1px;
+  background: #e2e8f0;
+  margin: 0 0 4px;
+}
+
+/* Circular Pill Action Buttons (Image 1 UI) */
+.bnx-tool-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: none !important;
+  position: relative;
+  user-select: none;
+}
+
+.bnx-tool-btn:hover {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: none !important;
+}
+
+.bnx-tool-btn.active-tool {
+  box-shadow: none !important;
+}
+
+/* 1. Yellow Calendar Circle */
+.bnx-tool-btn.bnx-calendar {
+  background: #fffbeb;
+}
+
+/* 2. Mint Green Calculator Circle */
+.bnx-tool-btn.bnx-calculator {
+  background: #f0fdf4;
+}
+
+/* 3. Soft Blue People Circle */
+.bnx-tool-btn.bnx-people {
+  background: #eff6ff;
+}
+
+/* 4. Warm Yellow Notes / Clipboard Circle */
+.bnx-tool-btn.bnx-notes {
+  background: #fefce8;
+}
+
+/* 5. Lavender Purple Keyboard Circle */
+.bnx-tool-btn.bnx-keyboard {
+  background: #eef2ff;
+}
+
+/* 6. Soft Cyan Cloud Storage Circle */
+.bnx-tool-btn.bnx-cloud {
+  background: #ecfeff;
+}
+
+/* Circular White Toggle Button in Navbar (Image 1 top) */
+.nav-bittool-slider-btn.bnx-toggle {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.nav-bittool-slider-btn.bnx-toggle:hover {
+  transform: scale(1.05) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18) !important;
+}
+
+.nav-bittool-slider-btn.bnx-toggle .bnx-slider-icon-img {
+  width: 22px !important;
+  height: 22px !important;
+  object-fit: contain !important;
+}
+
+/* Classes matching user BNX Mail DevTools inspection */
+.right-tools-sidebar {
+  width: 60px !important;
+  overflow: visible !important;
+}
+
+.right-tools-sidebar::-webkit-scrollbar,
+.user-side-bittool-strip::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.right-tools-sidebar,
+.user-side-bittool-strip {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+.hidden-scrollbar::-webkit-scrollbar {
+  display: none !important;
+}
+
+.hidden-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+.bnx-brand-b .bnx-b-logo-img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bnx-brand-b:hover .bnx-b-logo-img {
+  transform: scale(1.12);
+}
+
+/* =========================================================================
+   EXACT BNX CALENDAR MODAL (Matches user uploaded image pixel-perfect)
+   ========================================================================= */
+
+.user-side-dock-panel.bnx-cal-panel {
+  position: fixed !important;
+  top: 104px !important;
+  right: 60px !important;
+  width: 380px !important;
+  height: calc(100vh - 104px) !important;
+  max-height: none !important;
+  bottom: 0 !important;
+  background: #ffffff !important;
+  border-radius: 0 !important;
+  border: 1px solid #eef2f6 !important;
+  border-left: none !important;
+  border-right: 2px solid #2a1373 !important;
+  box-shadow: -8px 8px 30px rgba(0, 0, 0, 0.06) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  z-index: 920 !important;
+}
+
+/* Header with Title and subtle close icon */
+.bnx-cal-header {
+  height: 60px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f1f5f9;
+  flex-shrink: 0;
+}
+
+.bnx-cal-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.2px;
+}
+
+.bnx-cal-close-btn {
+  background: #f8fafc;
+  border: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.bnx-cal-close-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* Calendar Body */
+.bnx-cal-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* Month row: "November 2026" on the left, "< >" arrows on the right */
+.bnx-month-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.bnx-month-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: -0.3px;
+}
+
+.bnx-month-arrows {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bnx-arrow-btn {
+  background: transparent;
+  border: none;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.bnx-arrow-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* 7-column Days Grid */
+.bnx-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 14px;
+  column-gap: 6px;
+  text-align: center;
+}
+
+.bnx-day-wk {
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+
+.bnx-day-cell {
+  height: 38px;
+  width: 38px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1e293b;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.bnx-day-cell:hover:not(.active-orange):not(.empty) {
+  background: #f8fafc;
+}
+
+.bnx-day-cell.empty {
+  cursor: default;
+}
+
+/* Active Selected Day: Exact Solid Warm Orange Pill with Soft Shadow (Image) */
+.bnx-day-cell.active-orange {
+  background: #f59e0b !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 14px rgba(245, 158, 11, 0.38) !important;
+}
+
+/* Active BitTool button in the sidebar (Calendar button with orange border) */
+.bnx-tool-btn.bnx-calendar.active-tool {
+  border: 2px solid #f59e0b !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2) !important;
+  background: #fffbeb !important;
+}
+
+/* Divider before footer schedule */
+.bnx-cal-footer-divider {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid #f1f5f9;
+}
+
+/* Footer Schedule row */
+.bnx-schedule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+
+.bnx-schedule-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #94a3b8;
+  letter-spacing: 0.6px;
+}
+
+/* "+ Add" Button with pale orange background */
+.bnx-add-btn {
+  background: #fef3c7;
+  color: #d97706;
+  border: none;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.bnx-add-btn:hover {
+  background: #fde68a;
+  color: #b45309;
+}
+
+/* =========================================================================
+   PERFECT MATCH FOR USER SCREENSHOT SIDEBAR & CALENDAR
+   ========================================================================= */
+
+/* Top EDIT PINS label */
+.bnx-edit-pins-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #0f172a;
+  letter-spacing: 0.8px;
+  padding: 6px 0 4px;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity 0.2s;
+}
+
+.bnx-edit-pins-btn:hover {
+  opacity: 0.7;
+}
+
+/* Sidebar Icons: Compact 34px x 34px Square shape with subtle rounded corners (8px) */
+.bnx-tool-btn {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background: #ffffff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+  box-shadow: none !important;
+}
+
+.bnx-tool-btn.bnx-square-shape {
+  border-radius: 8px !important;
+  border: 1px solid #dbeafe !important;
+  background: #ffffff !important;
+}
+
+.bnx-tool-btn.bnx-custom_edit {
+  border-radius: 8px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+}
+
+.bnx-tool-btn.bnx-rides {
+  border-radius: 8px !important;
+  border: 1px solid #2563eb !important;
+  background: #ffffff !important;
+}
+
+.bnx-tool-btn.bnx-rentals {
+  border-radius: 8px !important;
+  border: 1px solid #10b981 !important;
+  background: #ffffff !important;
+}
+
+.bnx-tool-btn.bnx-logistics {
+  border-radius: 8px !important;
+  border: 1px solid #f59e0b !important;
+  background: #ffffff !important;
+}
+
+.bnx-tool-btn.bnx-parking {
+  border-radius: 8px !important;
+  border: 1px solid #8b5cf6 !important;
+  background: #ffffff !important;
+}
+
+/* Inactive States: Soft tinted full color background with NO border */
+.bnx-tool-btn.bnx-brand-b {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #eff6ff !important;
+}
+
+.bnx-tool-btn.bnx-calendar {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #fff7ed !important;
+}
+
+.bnx-tool-btn.bnx-calculator {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #ecfdf5 !important;
+}
+
+.bnx-tool-btn.bnx-contacts,
+.bnx-tool-btn.bnx-people {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #eff6ff !important;
+}
+
+.bnx-tool-btn.bnx-notes {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #fefce8 !important;
+}
+
+.bnx-tool-btn.bnx-keyboard {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #eef2ff !important;
+}
+
+.bnx-tool-btn.bnx-cloud {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #ecfeff !important;
+}
+
+.bnx-tool-btn.bnx-pencil {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #f1f5f9 !important;
+}
+
+/* Active Selected Tool: Square with full matching tinted background and NO box shadow */
+.bnx-tool-btn.active-tool {
+  border-radius: 8px !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: #dbeafe !important;
+}
+
+.bnx-tool-btn.bnx-calendar.active-tool {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #ffedd5 !important;
+  box-shadow: none !important;
+}
+
+.bnx-tool-btn.bnx-calculator.active-tool {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #d1fae5 !important;
+  box-shadow: none !important;
+}
+
+.bnx-tool-btn.bnx-contacts.active-tool,
+.bnx-tool-btn.bnx-people.active-tool {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #dbeafe !important;
+  box-shadow: none !important;
+}
+
+.bnx-tool-btn.bnx-notes.active-tool {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #fef9c3 !important;
+  box-shadow: none !important;
+}
+
+.bnx-tool-btn.bnx-keyboard.active-tool {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #e0e7ff !important;
+  box-shadow: none !important;
+}
+
+.bnx-tool-btn.bnx-cloud.active-tool {
+  border-radius: 8px !important;
+  border: none !important;
+  background: #cffafe !important;
+  box-shadow: none !important;
+}
+
+/* Solid Green Checkmark Circle Button */
+.bnx-tool-btn.bnx-check {
+  background: #10b981 !important;
+  border-radius: 50% !important;
+  border: none !important;
+}
+
+.bnx-tool-btn.bnx-check:hover {
+  background: #059669 !important;
+}
+
+/* Subtle Pencil / Edit Button - Square */
+.bnx-tool-btn.bnx-pencil {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+}
+
+.bnx-tool-btn.bnx-pencil:hover {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Image 1 Sliders / Tune Filter Button - Square */
+.bnx-tool-btn.bnx-sliders-btn {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+}
+
+.bnx-tool-btn.bnx-sliders-btn:hover {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Dashed unpinned slot in edit mode - Square */
+.bnx-tool-btn.dashed-unpinned {
+  border: 1.5px dashed #2563eb !important;
+  border-radius: 8px !important;
+  background: #f8fafc !important;
+}
+
+.bnx-tool-btn.dashed-unpinned:hover {
+  border-color: #1d4ed8 !important;
+  background: #eff6ff !important;
+}
+
+/* Calendar empty message */
+.bnx-cal-empty-msg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 90px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #94a3b8;
+  letter-spacing: -0.2px;
+}
+
+/* =========================================================================
+   BNX BETA APP LAUNCHER FLYOUT DRAWER (Exact Image 1 UI)
+   ========================================================================= */
+
+.user-side-dock-panel.bnx-beta-panel {
+  margin-top: 0;
+  position: fixed !important;
+  top: 104px !important;
+  right: 60px !important;
+  width: 380px !important;
+  height: calc(100vh - 104px) !important;
+  max-height: none !important;
+  bottom: 0 !important;
+  background: #ffffff !important;
+  border-radius: 0 !important;
+  border: 1px solid #eef2f6 !important;
+  border-left: none !important;
+  border-right: 2px solid #2a1373 !important;
+  box-shadow: -8px 8px 32px rgba(0, 0, 0, 0.08) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  overflow-y: auto !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  z-index: 920 !important;
+}
+
+.bnx-beta-header {
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f1f5f9;
+  flex-shrink: 0;
+}
+
+.bnx-beta-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  color: #1d4ed8;
+  letter-spacing: 0.5px;
+  font-family: 'Impact', 'Arial Black', sans-serif;
+}
+
+.bnx-beta-edit-btn {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 14px;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.bnx-beta-edit-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.bnx-beta-body {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.bnx-beta-card-box {
+  background: #ffffff;
+  border: 1.5px solid #edf2f7;
+  border-radius: 24px;
+  padding: 16px 20px 24px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+}
+
+.bnx-beta-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.bnx-beta-tab {
+  background: none;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #94a3b8;
+  padding-bottom: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.5px;
+  position: relative;
+}
+
+.bnx-beta-tab.active {
+  color: #065f46;
+}
+
+.bnx-beta-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: #047857;
+  border-radius: 2px;
+}
+
+.bnx-beta-tab-divider {
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+/* 3-Column Apps Grid */
+.bnx-beta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px 12px;
+  text-align: center;
+}
+
+.bnx-app-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.bnx-app-item:hover {
+  transform: translateY(-3px);
+}
+
+.bnx-app-icon-wrap {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.bnx-app-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+/* BASE Section */
+.bnx-base-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: #0f172a;
+  letter-spacing: 0.5px;
+  position: relative;
+  display: inline-block;
+  padding-bottom: 2px;
+}
+
+.bnx-base-title::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  background: #1d4ed8;
+  border-radius: 2px;
+}
+
+.bnx-card-slot {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.bnx-card-slot:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 4px 10px rgba(59, 130, 246, 0.12);
+  transform: translateY(-2px);
+}
+
+/* Tooltip on left for Pin Bar icons with top/bottom vertical spacing */
+.bnx-pin-wrapper {
+  position: relative;
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+
+.bnx-tooltip {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: #1e293b;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+}
+
+.bnx-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  transform: translateY(-50%);
+  border-width: 4px;
+  border-style: solid;
+  border-color: transparent transparent transparent #1e293b;
+}
+
+.bnx-tool-btn:hover .bnx-tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Dashed unpinned slot in edit mode */
+.bnx-tool-btn.dashed-unpinned {
+  border: 2px dashed #64748b !important;
+  border-radius: 18px !important;
+  background: #ffffff !important;
+}
+
+.bnx-tool-btn.dashed-unpinned:hover {
+  border-color: #2563eb !important;
+  background: #eff6ff !important;
+}
+
+.bnx-edit-pins-btn.active-mode {
+  border-radius: 12px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* =========================================================================
+   VIRTUAL KEYBOARD BUTTONS (Image 1 UI)
+   ========================================================================= */
+.vk-btn {
+  height: 42px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.vk-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.vk-btn:active {
+  transform: translateY(1px);
+  background: #f1f5f9;
+}
+
+/* =========================================================================
+   VIRTUAL KEYBOARD BUTTONS (Image 1 UI)
+   ========================================================================= */
+.vk-btn {
+  height: 42px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.vk-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.vk-btn:active {
+  transform: translateY(1px);
+  background: #f1f5f9;
+}
+
+/* Virtual Keyboard specific compact drawer with height between 200px and 300px */
+.user-side-dock-panel.bnx-vk-panel {
+  top: 350px !important;
+  width: 680px !important;
+  max-width: calc(100vw - 80px) !important;
+  height: 215px !important;
+  max-height: 220px !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1) !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.user-side-dock-panel.bnx-vk-panel .vk-btn {
+  height: 25px !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+}
