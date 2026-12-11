@@ -290,15 +290,14 @@ export default function InteractiveRideMap({
   // Custom Red Ring Pin for Dropping Location (or User Location Pin in Captain view)
   const dropMarkerIcon = useMemo(() => {
     const isUserPin = dropMarkerType === 'user';
-    const labelText = dropMarkerLabel || (isUserPin ? '👤 Rider / Pickup Point' : `🔴 ${dropAddress || 'Dropping Point'}`);
+    const hasExplicitEmptyLabel = dropMarkerLabel === '';
+    const labelText = hasExplicitEmptyLabel
+      ? ''
+      : dropMarkerLabel || (isUserPin ? '👤 Rider / Pickup Point' : `🔴 ${dropAddress || 'Dropping Point'}`);
     const pinColor = isUserPin ? '#2563eb' : '#dc2626';
     const pinIconClass = isUserPin ? 'fa-user' : 'fa-location-dot';
-
-    return L.divIcon({
-      className: isUserPin ? 'sart-user-location-pin' : 'sart-drop-ring-pin',
-      html: `
-        <div style="position: relative; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%);">
-          <div style="
+    const labelHtml = labelText
+      ? `<div style="
             background: #ffffff;
             color: #0f172a;
             padding: 4px 10px;
@@ -314,7 +313,14 @@ export default function InteractiveRideMap({
             text-overflow: ellipsis;
           ">
             ${labelText}
-          </div>
+          </div>`
+      : '';
+
+    return L.divIcon({
+      className: isUserPin ? 'sart-user-location-pin' : 'sart-drop-ring-pin',
+      html: `
+        <div style="position: relative; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%);">
+          ${labelHtml}
           <div style="
             width: 34px;
             height: 34px;

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { io as socketIO } from 'socket.io-client';
 import './CaptainHub.css';
 import CaptainHeader from './CaptainHeader';
 import CaptainDutyRightView from './CaptainDutyRightView';
@@ -104,6 +105,39 @@ export default function CaptainHubView({ initialCategory = 'bike' }: CaptainHubV
     fetchGpsLocation();
   }, []);
 
+  // Join approved category socket room (captains_approved_<VEHICLE_CATEGORY>)
+  useEffect(() => {
+    if (!partnerDetails) return;
+    const status = String(
+      partnerDetails?.captainProfile?.verificationStatus ||
+      partnerDetails?.verificationStatus ||
+      '',
+    ).toUpperCase();
+    const cat = String(
+      partnerDetails?.captainProfile?.vehicleCategory ||
+      partnerDetails?.serviceType ||
+      '',
+    ).toUpperCase();
+    if (status !== 'APPROVED' || !['BIKE', 'AUTO', 'CAR'].includes(cat)) return;
+
+    const token =
+      typeof window !== 'undefined' ? localStorage.getItem('sart_captain_jwt_token') || '' : '';
+    const socket = socketIO(process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000', {
+      transports: ['websocket', 'polling'],
+      auth: token ? { token } : undefined,
+    });
+    socket.on('connect', () => {
+      socket.emit('join_portal_room', {
+        role: 'CAPTAIN',
+        verificationStatus: status,
+        vehicleCategory: cat,
+      });
+    });
+    return () => {
+      socket.disconnect();
+    };
+  }, [partnerDetails]);
+
   useEffect(() => {
     const handleScroll = () => {
       const scrollPos = window.scrollY || document.documentElement.scrollTop;
@@ -190,9 +224,19 @@ export default function CaptainHubView({ initialCategory = 'bike' }: CaptainHubV
     );
   }
 
-  // If Captain is not logged in / registered, show the Captain Authentication & Registration Page
-  // STRICT ROUTE GUARD: If Captain is not authenticated, redirect to /ride/captain/login
-  if (!partnerDetails) {
+  // STRICT ROUTE GUARD: Require authenticated + APPROVED captain matching initialCategory
+  const captainStatus = String(
+    partnerDetails?.captainProfile?.verificationStatus ||
+    partnerDetails?.verificationStatus ||
+    '',
+  ).toUpperCase();
+  const captainCategory = String(
+    partnerDetails?.captainProfile?.vehicleCategory ||
+    partnerDetails?.serviceType ||
+    '',
+  ).toLowerCase();
+
+  if (!partnerDetails || captainStatus !== 'APPROVED') {
     if (typeof window !== 'undefined') {
       window.location.replace('/ride/captain/login?category=' + initialCategory);
     }
@@ -206,10 +250,25 @@ export default function CaptainHubView({ initialCategory = 'bike' }: CaptainHubV
     );
   }
 
+  if (captainCategory && ['bike', 'auto', 'car'].includes(captainCategory) && captainCategory !== initialCategory) {
+    if (typeof window !== 'undefined') {
+      window.location.replace(`/ride/captain/dashboard/${captainCategory}`);
+    }
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a101d' }}>
+        <div style={{ color: '#94a3b8', fontSize: '15px', fontWeight: 700 }}>
+          <i className="fa-solid fa-shield-halved" style={{ marginRight: '10px', color: '#f59e0b' }}></i>
+          Redirecting to your registered {captainCategory.toUpperCase()} Captain dashboard...
+        </div>
+      </div>
+    );
+  }
+
   // Original fallback if already on login view
   if (!partnerDetails && false) {
     return (
       <CaptainRegisterPage
+        targetCategory={captainCategory || 'bike'}
         onLoginSuccess={(captainUser: any) => {
           setPartnerDetails(captainUser);
         }}

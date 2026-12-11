@@ -812,7 +812,7 @@ export default function CaptainDutyRightView({
               const dropLabel = activeAcceptedOrder
                 ? (isTripStarted
                   ? `🏁 Destination: ${activeAcceptedOrder.dropLoc || 'Drop Point'}`
-                  : `👤 ${activeAcceptedOrder.customerName || 'Customer'} • ${activeAcceptedOrder.pickupLoc || 'Pickup'}`)
+                  : "")
                 : "";
 
               return (

@@ -1398,7 +1398,11 @@ export default function RideBookingView({
                     parsedSession = userSession ? JSON.parse(userSession) : {};
                   } catch (e) { }
 
-                  const activeUserName = parsedSession.name || parsedSession.fullName || parsedSession.phone || 'sai';
+                  const sessionCandidateName = parsedSession.name || parsedSession.fullName || '';
+                  const activeUserName =
+                    sessionCandidateName && !/^\+?\d[\d\s-]{6,16}$/.test(String(sessionCandidateName).trim())
+                      ? sessionCandidateName
+                      : parsedSession.email?.split('@')[0] || 'sai';
                   const activeUserPhone = parsedSession.phone || '+91 98765 43210';
 
                   const selectedDriver = backendDrivers.length > 0 ? backendDrivers[0] : null;

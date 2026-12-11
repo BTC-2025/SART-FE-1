@@ -10,13 +10,22 @@ function CaptainRegisterContent() {
   const targetCategory = searchParams?.get('category') || 'bike';
 
   const handleLoginSuccess = (captainUser: any) => {
-    const serviceType = captainUser?.serviceType || targetCategory || 'bike';
-    router.push(`/ride/captain/${serviceType}`);
+    const serviceType = String(
+      captainUser?.captainProfile?.vehicleCategory ||
+        captainUser?.serviceType ||
+        targetCategory ||
+        'bike',
+    ).toLowerCase();
+    router.push(`/ride/captain/dashboard/${serviceType}`);
   };
 
   return (
     <div style={{ minHeight: '100vh', background: '#0a101d' }}>
-      <CaptainRegisterPage onLoginSuccess={handleLoginSuccess} initialTab="register" />
+      <CaptainRegisterPage
+        onLoginSuccess={handleLoginSuccess}
+        initialTab="register"
+        targetCategory={targetCategory}
+      />
     </div>
   );
 }
