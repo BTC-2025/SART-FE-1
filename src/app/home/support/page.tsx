@@ -15,8 +15,7 @@ import {
   ChevronDown,
   Globe,
 } from 'lucide-react';
-import Navbar from '@/components/Navbar';
-import SubNavbar from '@/components/SubNavbar';
+
 import Footer from '@/components/Footer';
 import UserSideBitTool from '@/components/UserSideBitTool';
 import { useSartStore } from '@/store/useSartStore';
@@ -168,11 +167,11 @@ export default function SupportPage() {
     const q = searchQuery.trim().toLowerCase();
     const list = q
       ? FAQ_ITEMS.filter(
-          (f) =>
-            f.question.toLowerCase().includes(q) ||
-            f.category.toLowerCase().includes(q) ||
-            f.answer.toLowerCase().includes(q),
-        )
+        (f) =>
+          f.question.toLowerCase().includes(q) ||
+          f.category.toLowerCase().includes(q) ||
+          f.answer.toLowerCase().includes(q),
+      )
       : FAQ_ITEMS;
     return showAllFaqs ? list : list.slice(0, 6);
   }, [searchQuery, showAllFaqs]);
@@ -215,66 +214,17 @@ export default function SupportPage() {
 
   return (
     <div className="web-app-layout" style={{ minHeight: '100vh' }}>
-      <Navbar />
-      <SubNavbar />
-      <UserSideBitTool
-        isOpen={isBitToolOpen}
-        onActivePanelChange={(panel) => setActiveBitToolPanel(panel)}
-      />
 
       <div
-        className={`web-main-content ${
-          isBitToolOpen
-            ? activeBitToolPanel
-              ? 'has-bittool-panel'
-              : 'has-bittool-strip'
-            : ''
-        }`}
+        className={`web-main-content ${isBitToolOpen
+          ? activeBitToolPanel
+            ? 'has-bittool-panel'
+            : 'has-bittool-strip'
+          : ''
+          }`}
       >
         <div className="sart-support-shell">
-          {/* Help Center Top Bar (Image 1) */}
-          <div className="sart-support-topbar">
-            <div className="sart-support-topbar-inner">
-              <div className="sart-support-brand">
-                <div className="sart-support-logo-badge">
-                  <Send size={15} />
-                </div>
-                <strong style={{ fontSize: '15px', color: '#2A1373' }}>SART Support</strong>
-                <span className="sart-support-divider" />
-                <span style={{ fontSize: '14px', color: '#5f5580', fontWeight: 600 }}>
-                  Help Center
-                </span>
-              </div>
 
-              <div className="sart-support-topsearch">
-                <input
-                  type="text"
-                  placeholder="Search articles, topics or keywords..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <Search
-                  size={15}
-                  style={{
-                    position: 'absolute',
-                    right: '14px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: '#7c6fa3',
-                  }}
-                />
-              </div>
-
-              <button
-                type="button"
-                className="sart-support-btn-primary"
-                onClick={() => scrollToSection(ticketFormRef, true)}
-              >
-                <Headphones size={15} />
-                <span>Contact Support</span>
-              </button>
-            </div>
-          </div>
 
           <div className="sart-support-container">
             {/* Hero Banner (Image 1) */}
