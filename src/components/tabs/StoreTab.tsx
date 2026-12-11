@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import './StoreTab.css';
-import IndiaFuelPricesWidget from '@/components/store/IndiaFuelPricesWidget';
 import { useSartStore } from '@/store/useSartStore';
 import {
   EquipmentOption,
@@ -622,7 +621,6 @@ export default function StoreTab() {
         {/* TAB 5: EV & FUEL STATIONS / PORTALS (MATCHING IMAGES 1, 2, 3, 4) */}
         {activeHubTab === 'ev_fuel_stations' && (
           <>
-            <IndiaFuelPricesWidget />
             <FuelEnergyPortalsHub
               showToast={showToast}
               selectedFuelCity={selectedFuelCity}
