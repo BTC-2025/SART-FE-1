@@ -16,9 +16,6 @@ import {
   Globe,
 } from 'lucide-react';
 
-import Footer from '@/components/Footer';
-import UserSideBitTool from '@/components/UserSideBitTool';
-import { useSartStore } from '@/store/useSartStore';
 import './SupportPage.css';
 
 interface SupportTicket {
@@ -121,7 +118,6 @@ const QUICK_SEARCHES = [
 const TICKETS_STORAGE_KEY = 'sart_support_tickets_v1';
 
 export default function SupportPage() {
-  const { isBitToolOpen } = useSartStore();
   const [activeBitToolPanel, setActiveBitToolPanel] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -216,12 +212,7 @@ export default function SupportPage() {
     <div className="web-app-layout" style={{ minHeight: '100vh' }}>
 
       <div
-        className={`web-main-content ${isBitToolOpen
-          ? activeBitToolPanel
-            ? 'has-bittool-panel'
-            : 'has-bittool-strip'
-          : ''
-          }`}
+
       >
         <div className="sart-support-shell">
 
@@ -950,7 +941,7 @@ export default function SupportPage() {
             </section>
           </div>
         </div>
-        <Footer />
+
       </div>
 
       {/* Compose Email Docked Window (Right End) */}

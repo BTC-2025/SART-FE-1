@@ -133,7 +133,7 @@ export default function SubNavbar() {
 
   const handleSupportClick = () => {
     setActiveTab('support');
-    router.push('/support', { scroll: false });
+    router.push('Home/support', { scroll: false });
   };
 
   const handleSettingsClick = () => {
@@ -277,19 +277,19 @@ export default function SubNavbar() {
               </div>
             )}
           </div>
-
           <button
             type="button"
             className="subnav-action-pill-btn"
-            onClick={handleSupportClick}
-            title="Help & Support"
-            aria-label="Help & Support"
+            onClick={handleSettingsClick}
+            title="Settings"
+            aria-label="Settings"
           >
             <span className="subnav-action-icon-circle">
-              <i className="fa-solid fa-headset"></i>
+              {/* <i className="fa-solid fa-gear"></i> */}
             </span>
             <span className="subnav-action-text">Help & Support</span>
           </button>
+
           <button
             type="button"
             className="subnav-action-pill-btn"

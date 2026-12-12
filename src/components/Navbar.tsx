@@ -44,6 +44,31 @@ export default function Navbar() {
         if (stored) {
           const parsed = JSON.parse(stored);
           setUserSession(parsed);
+          if (!parsed.name || !parsed.email || parsed.name === 'User') {
+            const matchPhone = String(parsed.phone || '').replace(/\D/g, '').slice(-10);
+            fetch('/AdminSart/api/user/all')
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d) => {
+                const list = d?.users || d?.data?.users || d?.data || (Array.isArray(d) ? d : []);
+                if (!Array.isArray(list)) return;
+                const found = list.find((u: any) => {
+                  const uPhone = String(u.phone || '').replace(/\D/g, '').slice(-10);
+                  return (matchPhone && uPhone === matchPhone) || (parsed.email && u.email === parsed.email);
+                });
+                if (!found) return;
+                const next = {
+                  ...parsed,
+                  name: found.name || parsed.name,
+                  email: found.email || parsed.email,
+                  phone: found.phone || parsed.phone,
+                  avatar: found.avatar || parsed.avatar,
+                  createdAt: found.createdAt || parsed.createdAt,
+                };
+                setUserSession(next);
+                localStorage.setItem('sart_user_session', JSON.stringify(next));
+              })
+              .catch(() => { });
+          }
           const qParams = new URLSearchParams();
           if (parsed.token) qParams.append('token', parsed.token);
           if (parsed.phone) qParams.append('phone', parsed.phone);
@@ -564,7 +589,7 @@ export default function Navbar() {
               <span className="login-circle-avatar">
                 <i className="fa-solid fa-user"></i>
               </span>
-              <span>Log in/Sign up</span>
+              <span>Login/Sign up</span>
             </button>
           ) : (
             /* Logged-in state: Image 2 */
@@ -580,68 +605,68 @@ export default function Navbar() {
 
           {userSession && isProfileOpen && (
             /* Image 1 Dropdown */
-            <div className="profile-dropdown-menu show" style={{ width: '320px', height: '470px', marginTop: '30px', marginRight: '40px', padding: '14px', borderRadius: '28px', textAlign: 'center', background: '#ffffff', border: '1px solid #e5e7eb', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)', color: '#000000' }}>
-              <div style={{ position: 'relative', width: '80px', height: '80px', margin: '0 auto 12px' }}>
-                {userSession.avatar ? (
-                  <img
-                    src={userSession.avatar}
-                    alt={userSession.name || 'Avatar'}
-                    style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
-                  />
-                ) : (
-                  <div style={{ width: '100%', height: '100%', borderRadius: '50%', color: 'blue', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '36px', fontWeight: 500 }}>
-                    {(userSession.name || 'A').charAt(0).toUpperCase()}
-                  </div>
+            <div className="profile-dropdown-menu show" style={{ width: '320px', marginTop: '30px', marginRight: '40px', padding: '0 0 12px', borderRadius: '20px', textAlign: 'center', background: '#ffffff', border: '1px solid #e5e7eb', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.14)', color: '#000000', overflow: 'hidden' }}>
+              <div style={{ background: 'linear-gradient(180deg, #eef2f9 0%, #f5f7fc 100%)', padding: '20px 16px 18px' }}>
+                <div style={{ position: 'relative', width: '76px', height: '76px', margin: '0 auto 12px' }}>
+                  {userSession.avatar ? (
+                    <img
+                      src={userSession.avatar}
+                      alt={userSession.name || 'Avatar'}
+                      style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <div style={{ width: '100%', height: '100%', borderRadius: '50%', background: '#1a73e8', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '34px', fontWeight: 600 }}>
+                      {(userSession.name || 'S').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <label style={{ position: 'absolute', bottom: 0, right: 0, background: 'white', color: 'black', width: '26px', height: '26px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', cursor: 'pointer' }}>
+                    <i className="fa-solid fa-camera"></i>
+                    <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = async () => {
+                        const base64 = reader.result as string;
+                        try {
+                          await fetch('http://localhost:5000/api/user/profile/photo', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ image: base64 })
+                          });
+                        } catch (err) { }
+                        const updated = { ...userSession, avatar: base64 };
+                        setUserSession(updated);
+                        localStorage.setItem('sart_user_session', JSON.stringify(updated));
+                        window.dispatchEvent(new CustomEvent('user-photo-updated', { detail: base64 }));
+                      };
+                      reader.readAsDataURL(file);
+                    }} />
+                  </label>
+                </div>
+                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#111827' }}>
+                  {userSession.name || '—'}
+                </h3>
+                <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#4b5563' }}>
+                  Email Id : {userSession.email || '—'}
+                </p>
+                {userSession.phone && (
+                  <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#4b5563' }}>
+                    Mobile Number : {userSession.phone}
+                  </p>
                 )}
-                <label style={{ position: 'absolute', bottom: 0, right: 0, background: 'white', color: 'black', width: '26px', height: '26px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', cursor: 'pointer' }}>
-                  <i className="fa-solid fa-camera"></i>
-                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = async () => {
-                      const base64 = reader.result as string;
-                      try {
-                        await fetch('http://localhost:5000/api/user/profile/photo', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ image: base64 })
-                        });
-                      } catch (err) { }
-                      const updated = { ...userSession, avatar: base64 };
-                      setUserSession(updated);
-                      localStorage.setItem('sart_user_session', JSON.stringify(updated));
-                      window.dispatchEvent(new CustomEvent('user-photo-updated', { detail: base64 }));
-                    };
-                    reader.readAsDataURL(file);
-                  }} />
-                </label>
+                {/* <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#4b5563' }}>
+                  Joined : {userSession.createdAt ? new Date(userSession.createdAt).toLocaleDateString() : '12/9/2026'}
+                </p> */}
               </div>
-              <div style={{ display: 'inline-block', background: '#eff6ff', color: '#1d4ed8', fontSize: '11px', fontWeight: 100, padding: '3px 10px', borderRadius: '12px', marginBottom: '8px', border: '1px solid #bfdbfe' }}>
-                USER
-              </div>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#2563eb' }}>
-                {userSession.name || ''}
-              </h3>
-              <p style={{ margin: '4px 0 16px', fontSize: '14px', color: '#4b5563' }}>
-                {userSession.email || ''}
-              </p>
-              <p style={{ margin: '4px 0 16px', fontSize: '14px', color: '#4b5563' }}>
-                Mobile Number : {userSession.phone || ''}
-              </p>
 
-              <button onClick={() => { setActiveTab('profile'); router.push('/home/profile', { scroll: false }); setIsProfileOpen(false); }} style={{ background: 'transparent', border: '1px solid #d1d5db', color: '#000000', borderRadius: '24px', padding: '10px 20px', fontSize: '14px', fontWeight: 500, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', marginBottom: '20px', width: 'auto' }}>
-                <i className="fa-solid fa-user-gear"></i> Manage your account
-              </button>
-
-              <div style={{ borderTop: '1px solid #e5e7eb', margin: '0 -24px 10px' }}></div>
+              <a className="dropdown-item" style={{ padding: '12px 24px', textAlign: 'left', fontSize: '14px', fontWeight: 500, color: '#000000', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', marginTop: '6px' }} onClick={() => { setActiveTab('profile'); router.push('/home/profile', { scroll: false }); setIsProfileOpen(false); }}>
+                <i className="fa-solid fa-user-gear" style={{ fontSize: '18px', color: '#4b5563' }}></i> Manage your account
+              </a>
 
               <a className="dropdown-item" style={{ padding: '12px 24px', textAlign: 'left', fontSize: '14px', fontWeight: 500, color: '#000000', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }} onClick={() => setIsLoginModalOpen(true)}>
                 <i className="fa-solid fa-user-plus" style={{ fontSize: '18px', color: '#4b5563' }}></i> Add another account
               </a>
-              <a className="dropdown-item" style={{ padding: '12px 24px', textAlign: 'left', fontSize: '14px', fontWeight: 500, color: '#000000', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }} onClick={() => { setActiveTab('support'); router.push('/home/support', { scroll: false }); setIsProfileOpen(false); }}>
-                <i className="fa-solid fa-headset" style={{ fontSize: '18px', color: '#4b5563' }}></i> Help & Support
-              </a>
+
               <a className="dropdown-item" style={{ padding: '12px 24px', textAlign: 'left', fontSize: '14px', fontWeight: 500, color: '#000000', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }} onClick={() => { setActiveTab('profile'); router.push('/profile', { scroll: false }); setIsProfileOpen(false); }}>
                 <i className="fa-solid fa-gear" style={{ fontSize: '18px', color: '#4b5563' }}></i> Settings
               </a>
