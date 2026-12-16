@@ -45,8 +45,12 @@ export default function Navbar() {
           const parsed = JSON.parse(stored);
           setUserSession(parsed);
           if (!parsed.name || !parsed.email || parsed.name === 'User') {
-            const matchPhone = String(parsed.phone || '').replace(/\D/g, '').slice(-10);
-            fetch('/AdminSart/api/user/all')
+            const token = parsed.token || localStorage.getItem('sart_user_token') || localStorage.getItem('sart_admin_token') || '';
+            if (token) {
+              const matchPhone = String(parsed.phone || '').replace(/\D/g, '').slice(-10);
+              fetch('/AdminSart/api/user/all', {
+                headers: { Authorization: `Bearer ${token}` },
+              })
               .then((r) => (r.ok ? r.json() : null))
               .then((d) => {
                 const list = d?.users || d?.data?.users || d?.data || (Array.isArray(d) ? d : []);
@@ -68,6 +72,7 @@ export default function Navbar() {
                 localStorage.setItem('sart_user_session', JSON.stringify(next));
               })
               .catch(() => { });
+            }
           }
           const qParams = new URLSearchParams();
           if (parsed.token) qParams.append('token', parsed.token);
@@ -644,10 +649,10 @@ export default function Navbar() {
                   </label>
                 </div>
                 <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#111827' }}>
-                  {userSession.name || '—'}
+                  {userSession.name || userSession.fullName || '—'}
                 </h3>
                 <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#4b5563' }}>
-                  Email Id : {userSession.email || '—'}
+                  Email Id : {userSession.email || userSession.primaryEmail || '—'}
                 </p>
                 {userSession.phone && (
                   <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#4b5563' }}>
@@ -659,7 +664,7 @@ export default function Navbar() {
                 </p> */}
               </div>
 
-              <a className="dropdown-item" style={{ padding: '12px 24px', textAlign: 'left', fontSize: '14px', fontWeight: 500, color: '#000000', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', marginTop: '6px' }} onClick={() => { setActiveTab('profile'); router.push('/home/profile', { scroll: false }); setIsProfileOpen(false); }}>
+              <a className="dropdown-item" style={{ padding: '12px 24px', textAlign: 'left', fontSize: '14px', fontWeight: 500, color: '#000000', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', marginTop: '6px' }} onClick={() => { router.push('/Manageyouraccount'); setIsProfileOpen(false); }}>
                 <i className="fa-solid fa-user-gear" style={{ fontSize: '18px', color: '#4b5563' }}></i> Manage your account
               </a>
 

@@ -469,7 +469,19 @@ export default function UsedCarCatalogView({
   };
 
   const handleOpenSellerModal = (car: UsedCarItem) => {
-    setSellerModalCar(car);
+    const rawCat = String((car as any).vehicleCategory || (car as any).category || 'cars-suvs').toLowerCase();
+    let folder = 'explore-new-cars-suvs';
+    if (rawCat.includes('bus')) folder = 'explore-new-buses';
+    else if (rawCat.includes('truck') || rawCat.includes('lorr')) folder = 'explore-new-trucks';
+    else if (rawCat.includes('bike') || rawCat.includes('scooter')) folder = 'explore-new-bikes';
+    const slug = String(car.name || car.id || 'vehicle')
+      .toLowerCase()
+      .replace(/\+/g, '-plus-')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    const target = `/store/CompareVehicles/${folder}/${slug}`;
+    window.history.pushState({}, '', target);
+    window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
   const handleCloseSellerModal = () => {

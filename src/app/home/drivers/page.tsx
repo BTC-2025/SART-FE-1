@@ -133,6 +133,7 @@ function DriversSearchContent() {
       setIsLoading(true);
     }
     let loaded: DriverFleetItem[] = [];
+    let backendResponded = false;
 
     const endpoints = [
       '/api/drivers',
@@ -145,32 +146,39 @@ function DriversSearchContent() {
         const res = await fetch(ep, { cache: 'no-store' });
         if (res.ok) {
           const json = await res.json();
-          if (json.success && Array.isArray(json.drivers) && json.drivers.length > 0) {
+          if (json.success && Array.isArray(json.drivers)) {
+            backendResponded = true;
             json.drivers.forEach((d: any) => {
               if (!loaded.some(item => item.id === d.id)) {
                 loaded.push(d);
               }
             });
-            break;
+            if (loaded.length > 0) break;
           }
         }
       } catch (e) { }
     }
 
-    // Local storage fallback sync
-    try {
-      const stored = localStorage.getItem('sart_fleet_drivers');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          parsed.forEach((d: any) => {
-            if (!loaded.some(item => item.id === d.id)) {
-              loaded.unshift(d);
-            }
-          });
+    // Local storage fallback only when backend is unreachable
+    if (!backendResponded) {
+      try {
+        const stored = localStorage.getItem('sart_fleet_drivers');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            parsed.forEach((d: any) => {
+              if (!loaded.some(item => item.id === d.id)) {
+                loaded.unshift(d);
+              }
+            });
+          }
         }
-      }
-    } catch (e) { }
+      } catch (e) { }
+    } else {
+      try {
+        localStorage.removeItem('sart_fleet_drivers');
+      } catch (e) { }
+    }
 
     setDrivers(loaded);
     if (!isBackground) {

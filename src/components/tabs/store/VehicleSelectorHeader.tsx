@@ -120,6 +120,27 @@ export default function VehicleSelectorHeader({
   return (
     <div className="sart-vehicle-nav-selector-bar animate-fade-in" ref={headerRef}>
       <div className="vehicle-selector-inner-row">
+        <button
+          type="button"
+          onClick={() => window.history.back()}
+          title="Back"
+          aria-label="Back"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '36px',
+            height: '36px',
+            borderRadius: '9999px',
+            border: '1px solid #cbd5e1',
+            background: '#ffffff',
+            color: '#0f172a',
+            cursor: 'pointer',
+            flexShrink: 0,
+          }}
+        >
+          <i className="fa-solid fa-arrow-left" />
+        </button>
         {/* 1. CHOOSE VEHICLE DROPDOWN SELECTOR (ALL 9 VEHICLE CATEGORIES) */}
         <div className="choose-vehicle-dropdown-wrapper">
           <button

@@ -464,7 +464,7 @@ export default function StoreTab() {
               }}
             >
               {[
-                { id: 'buy_sell', label: 'Buy / Sell Vehicle', icon: 'fa-car', hasCaret: true },
+                { id: 'buy_sell', label: 'Buy Vehicle', icon: 'fa-car', hasCaret: true },
                 { id: 'spare_parts', label: 'Spare Parts', icon: 'fa-gears', hasCaret: true },
                 { id: 'mechanic_service', label: 'Mechanic & Service', icon: 'fa-wrench', hasCaret: true },
                 { id: 'emergency_sos', label: '24/7 Roadside Assistance', icon: 'fa-truck-medical', badge: 'SOS', hasCaret: true },
@@ -535,6 +535,9 @@ export default function StoreTab() {
 
       {/* MAIN CONTAINER */}
       <div className="store-container">
+        {typeof window !== 'undefined' && window.location.pathname.toLowerCase().startsWith('/store/') && (
+          <style>{`.store-top-bar-clean { display: none !important; }`}</style>
+        )}
         {/* TAB 1: BUY / SELL VEHICLE */}
         {activeHubTab === 'buy_sell' && (
           <StoreBuySellHub

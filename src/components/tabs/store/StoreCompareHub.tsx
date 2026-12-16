@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import CarCompareDetailView from './CarCompareDetailView';
 import { UsedCarItem } from './usedCarsData';
 
 interface StoreCompareHubProps {
@@ -19,17 +20,27 @@ interface StoreCompareHubProps {
   onBookNow?: (v: UsedCarItem) => void;
 }
 
+type AdminVehicleProduct = Record<string, unknown>;
+
+interface CompareVehicleDetail {
+  id: string;
+  name?: string;
+  brand: string;
+  model: string;
+  price: string;
+  image: string;
+  altImage?: string;
+  isTruck?: boolean;
+  adminProduct?: AdminVehicleProduct;
+}
+
 const NAV_CATEGORIES = [
   'Bikes',
   'Scooters',
   'Cars & SUVs',
   'Buses',
   'Trucks / Lorries',
-  'Commercial Vans',
   '3-Wheelers',
-  'JCB',
-  'Agri Tractors',
-  'Cranes & Forklifts',
 ];
 
 const PRICE_RANGES = [
@@ -41,10 +52,50 @@ const PRICE_RANGES = [
   'Above ₹ 5 Lakh',
 ];
 
-const POPULAR_BRANDS = [
-  'Honda', 'Royal Enfield', 'TVS', 'Yamaha', 'Hero', 'Bajaj',
-  'KTM', 'Kawasaki', 'BMW', 'Suzuki', 'Jawa', 'Triumph',
+const PRICE_RANGE_LIMITS: Array<[number, number]> = [
+  [30000, 50000],
+  [50000, 70000],
+  [70000, 100000],
+  [100000, 200000],
+  [200000, 500000],
+  [500000, Number.POSITIVE_INFINITY],
 ];
+
+function getVehiclePriceBounds(price: string): [number, number] | null {
+  const normalizedPrice = price.replace(/,/g, '');
+  const amountStrings = normalizedPrice.match(/\d+(?:\.\d+)?/g);
+  if (!amountStrings?.length) return null;
+  const multiplier = /crore|cr\b/i.test(normalizedPrice)
+    ? 10000000
+    : /lakh|lac\b/i.test(normalizedPrice)
+      ? 100000
+      : 1;
+  const amounts = amountStrings.map((amount) => Number(amount) * multiplier);
+  return [Math.min(...amounts), Math.max(...amounts)];
+}
+
+const POPULAR_BRANDS = [
+  'Honda', 'Hyundai', 'Mahindra', 'Maruti Suzuki', 'Tata Motors',
+  'Kia', 'Citroen', 'MG', 'Skoda', 'Toyota',
+  'Bajaj', 'Audi', 'Bentley', 'BMW',
+];
+
+const BRAND_LOGO_MAP: Record<string, string> = {
+  Honda: '/images/brands/honda.png',
+  Hyundai: '/images/brands/hyundai.png',
+  Mahindra: '/images/brands/mahindra.png',
+  'Maruti Suzuki': '/images/brands/maruti-suzuki.png',
+  'Tata Motors': '/images/brands/tata-motors.png',
+  Kia: '/images/brands/kia.png',
+  Citroen: '/images/brands/citroen.png',
+  MG: '/images/brands/mg.png',
+  Skoda: '/images/brands/skoda.jpg',
+  Toyota: '/images/brands/toyota.png',
+  Bajaj: '/images/brands/bajaj.png',
+  Audi: '/images/brands/audi.jpg',
+  Bentley: '/images/brands/bentley.jpg',
+  BMW: '/images/brands/bmw.png',
+};
 
 const PUBLIC_BIKES = [
   { id: 'komaki-xone', brand: 'Komaki', model: 'X One', price: '39,999', image: '/bikes/komaki-xone.jpg' },
@@ -107,6 +158,132 @@ const PUBLIC_TRUCKS = [
   { id: 'tata-ultra-e9-container', brand: 'Tata Motors', model: 'Ultra E.9 Container', price: '26.90 - ₹29.90 Lakh', image: '/trucks/tata-ultra-e9-container.jpg', bodyType: 'Pick Up', isTruck: true },
 ];
 
+function slugify(value: string): string {
+  return value
+    .replace(/\+/g, ' plus ')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function getVehicleTitle(vehicle: Pick<CompareVehicleDetail, 'brand' | 'model'>): string {
+  const model = vehicle.model.replace(/\+$/, ' Plus');
+  return model.toLowerCase().startsWith(vehicle.brand.toLowerCase())
+    ? model
+    : `${vehicle.brand} ${model}`.trim();
+}
+
+function getProductImage(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    for (const image of value) {
+      const url = getProductImage(image);
+      if (url) return url;
+    }
+  }
+  if (value && typeof value === 'object' && 'url' in value) {
+    return typeof value.url === 'string' ? value.url : '';
+  }
+  return '';
+}
+
+function getProductImages(product: AdminVehicleProduct): string[] {
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+  const variantImages = variants.flatMap((variant) => {
+    if (!variant || typeof variant !== 'object' || !('images' in variant)) return [];
+    return Array.isArray(variant.images)
+      ? variant.images.map(getProductImage)
+      : [getProductImage(variant.images)];
+  });
+  const galleryImages = Array.isArray(product.galleryImages)
+    ? product.galleryImages.map(getProductImage)
+    : [getProductImage(product.galleryImages)];
+  return Array.from(new Set([
+    getProductImage(product.image),
+    getProductImage(product.featuredImage),
+    ...galleryImages,
+    ...variantImages,
+  ].filter(Boolean)));
+}
+
+function getAdminProductPrice(product: AdminVehicleProduct): string {
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+  const firstVariant = variants.find((variant) => variant && typeof variant === 'object') as AdminVehicleProduct | undefined;
+  const sizes = Array.isArray(firstVariant?.sizes) ? firstVariant.sizes : [];
+  const firstSize = sizes.find((size) => size && typeof size === 'object') as AdminVehicleProduct | undefined;
+  const rawPrice = [
+    product.price,
+    product.specs && typeof product.specs === 'object' ? (product.specs as AdminVehicleProduct).exShowroomPrice : undefined,
+    firstVariant?.price,
+    firstSize?.finalPrice,
+    firstSize?.price,
+  ].find((price) => price !== null && price !== undefined && price !== '' && Number(price) > 0);
+  if (typeof rawPrice === 'number' && Number.isFinite(rawPrice)) {
+    return `₹${rawPrice.toLocaleString('en-IN')}`;
+  }
+  if (typeof rawPrice === 'string' && rawPrice.trim()) return rawPrice.trim();
+  return 'Price on request';
+}
+
+function formatListingPrice(price: string): string {
+  if (/price on request/i.test(price)) return price;
+  return price.startsWith('₹') ? price : `₹${price}`;
+}
+
+function getAdminVehicleType(product: AdminVehicleProduct): string {
+  const category = product.category && typeof product.category === 'object'
+    ? (product.category as AdminVehicleProduct).name
+    : product.category;
+  const specs = product.specs && typeof product.specs === 'object'
+    ? product.specs as AdminVehicleProduct
+    : {};
+  return [
+    product.vehicleType,
+    category,
+    product.bodyType,
+    specs.vehicleType,
+    specs.category,
+    product.name,
+    product.model,
+  ].filter(Boolean).join(' ').toLowerCase();
+}
+
+function toDisplayLabel(value: string): string {
+  return value
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function getProductDetailRows(value: unknown, prefix = ''): Array<[string, string]> {
+  if (value === null || value === undefined || value === '') return [];
+  if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') {
+    return [[toDisplayLabel(prefix), String(value)]];
+  }
+  if (Array.isArray(value)) {
+    const primitiveValues = value.filter((item) => ['string', 'number', 'boolean'].includes(typeof item));
+    if (primitiveValues.length === value.length && primitiveValues.length > 0) {
+      return [[toDisplayLabel(prefix), primitiveValues.join(', ')]];
+    }
+    return value.flatMap((item, index) => getProductDetailRows(item, `${prefix} ${index + 1}`.trim()));
+  }
+  if (typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) => {
+      if (/^(?:_id|id|__v|createdAt|updatedAt|image|images|galleryImages|url|slug)$/i.test(key)) return [];
+      return getProductDetailRows(child, prefix ? `${prefix} ${key}` : key);
+    });
+  }
+  return [];
+}
+
+function getVehicleCategorySlugLabel(slug: string): string {
+  const choices = NAV_CATEGORIES.flatMap((category) => [
+    ...getNewDropdownItems(category),
+    ...getUsedDropdownItems(category),
+  ]);
+  return choices.find((item) => slugify(item) === slug) || slug.replace(/-/g, ' ');
+}
+
 const getNewDropdownItems = (cat: string) => [
   `Explore New ${cat}`,
   `Electric ${cat}`,
@@ -139,13 +316,17 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
   const [popularFilter, setPopularFilter] = useState<string>('Cars');
   const [brandFilter, setBrandFilter] = useState('');
   const [modelFilter, setModelFilter] = useState('');
-  const [priceRangeIdx, setPriceRangeIdx] = useState(0);
+  const [priceRangeIdx, setPriceRangeIdx] = useState(-1);
   const [carBodyType, setCarBodyType] = useState('');
   const [truckBodyType, setTruckBodyType] = useState('');
   const [carBrandTab, setCarBrandTab] = useState<'Current' | 'Upcoming' | 'Brands'>('Current');
-  const [detailVehicle, setDetailVehicle] = useState<{ id: string; brand: string; model: string; price: string; image: string; altImage?: string; isTruck?: boolean } | null>(null);
+  const [detailVehicle, setDetailVehicle] = useState<CompareVehicleDetail | null>(null);
   const [detailTruckTab, setDetailTruckTab] = useState<string>('Overview');
   const [detailColorIdx, setDetailColorIdx] = useState(0);
+  const [detailTab, setDetailTab] = useState('Overview');
+  const [detailCity, setDetailCity] = useState(_props.userLocationCity || 'Ahmedabad');
+  const [showImageViewer, setShowImageViewer] = useState(false);
+  const [showPriceBreakup, setShowPriceBreakup] = useState(false);
   const [showAllCarBrands, setShowAllCarBrands] = useState(false);
   const [showDetailCompare, setShowDetailCompare] = useState(false);
   const [selectedBrandPage, setSelectedBrandPage] = useState<string | null>(null);
@@ -157,17 +338,147 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
   const [compareSearch, setCompareSearch] = useState('');
   const [hideCommon, setHideCommon] = useState(false);
   const [highlightDiff, setHighlightDiff] = useState(false);
-  const [liveAdminProducts, setLiveAdminProducts] = useState<any[]>([]);
+  const [liveAdminProducts, setLiveAdminProducts] = useState<AdminVehicleProduct[]>([]);
+  const [adminProductsUnavailable, setAdminProductsUnavailable] = useState(false);
 
   useEffect(() => {
-    fetch('http://localhost:5000/product/all')
-      .then((r) => (r.ok ? r.json() : null))
+    const controller = new AbortController();
+    fetch('/AdminSart/api/product/all', { signal: controller.signal, cache: 'no-store' })
+      .then((r) => {
+        if (!r.ok) throw new Error(`Vehicle inventory request failed (${r.status})`);
+        return r.json();
+      })
       .then((d) => {
         const list = Array.isArray(d?.products) ? d.products : Array.isArray(d?.data) ? d.data : Array.isArray(d) ? d : [];
         setLiveAdminProducts(list);
+        setAdminProductsUnavailable(false);
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        console.error('Unable to load admin vehicle inventory', error);
+        setAdminProductsUnavailable(true);
+      });
+    return () => controller.abort();
   }, []);
+
+  const vehicleDetailFromAdminProduct = (product: AdminVehicleProduct): CompareVehicleDetail => {
+    const brand = String(product.brand || product.brandName || 'SART');
+    const model = String(product.model || product.name || 'Vehicle');
+    const imageList = getProductImages(product);
+    const vehicleType = String(product.vehicleType || '');
+    return {
+      id: String(product._id || product.id || product.slug || slugify(`${brand} ${model}`)),
+      brand,
+      model,
+      price: getAdminProductPrice(product),
+      image: imageList[0] || '/bikes/hero-splendor.jpg',
+      altImage: imageList[1],
+      isTruck: /truck|lorry|tipper/i.test(vehicleType),
+      adminProduct: product,
+    };
+  };
+
+  const findVehicleBySlug = (vehicleSlug: string): CompareVehicleDetail | null => {
+    const adminVehicle = liveAdminProducts
+      .map(vehicleDetailFromAdminProduct)
+      .find((vehicle) => slugify(getVehicleTitle(vehicle)) === vehicleSlug || slugify(vehicle.id) === vehicleSlug);
+    if (adminVehicle) return adminVehicle;
+
+    const featuredVehicles = [
+      ...PUBLIC_BIKES.map((vehicle) => ({ ...vehicle, isTruck: false })),
+      ...PUBLIC_CARS.map((vehicle) => ({ ...vehicle, isTruck: false })),
+      ...PUBLIC_TRUCKS,
+    ];
+    const featured = featuredVehicles.find((vehicle) => slugify(getVehicleTitle(vehicle)) === vehicleSlug || slugify(vehicle.id) === vehicleSlug);
+    return featured ? { ...featured } : null;
+  };
+
+  const openVehicleDetail = (vehicle: CompareVehicleDetail) => {
+    const typeText = `${vehicle.brand} ${vehicle.model} ${String(vehicle.adminProduct?.vehicleType || '')} ${vehicle.image}`.toLowerCase();
+    const defaultCategory = vehicle.isTruck || /truck|lorry|tipper/.test(typeText)
+      ? 'Explore New Trucks / Lorries'
+      : /bus|coach/.test(typeText)
+        ? 'Explore New Buses'
+        : /\/cars\/|car|suv/.test(typeText)
+          ? 'Explore New Cars & SUVs'
+          : /\/bikes\/|bike/.test(typeText)
+            ? 'Explore New Bikes'
+            : 'Explore New Scooters';
+    const categoryLabel = selectedSubItem || defaultCategory;
+    const categorySlug = slugify(categoryLabel);
+    const vehicleSlug = slugify(getVehicleTitle(vehicle));
+    setSelectedSubItem(categoryLabel);
+    setSelectedBrandPage(null);
+    setDetailVehicle(vehicle);
+    setDetailColorIdx(0);
+    setDetailTab('Overview');
+    setShowDetailCompare(false);
+    setShowPriceBreakup(false);
+    setShowImageViewer(false);
+    if (typeof window !== 'undefined') {
+      window.history.pushState(
+        { storeTab: 'finance_insurance' },
+        '',
+        `/store/CompareVehicles/${categorySlug}/${vehicleSlug}`
+      );
+    }
+  };
+
+  const backToVehicleList = () => {
+    const categorySlug = slugify(selectedSubItem || 'Explore New Scooters');
+    setDetailVehicle(null);
+    setDetailTab('Overview');
+    setShowDetailCompare(false);
+    setShowImageViewer(false);
+    setShowPriceBreakup(false);
+    if (typeof window !== 'undefined') {
+      window.history.pushState(
+        { storeTab: 'finance_insurance' },
+        '',
+        `/store/CompareVehicles/${categorySlug}`
+      );
+    }
+  };
+
+  useEffect(() => {
+    const syncRoute = () => {
+      const pathSegments = window.location.pathname
+        .split('/')
+        .filter(Boolean)
+        .map((segment) => decodeURIComponent(segment));
+      if (pathSegments[0] !== 'store' || pathSegments[1]?.toLowerCase() !== 'comparevehicles') return;
+
+      const categorySlug = pathSegments[2];
+      if (!categorySlug) {
+        setSelectedSubItem(null);
+        setDetailVehicle(null);
+        return;
+      }
+
+      const routeCategory = getVehicleCategorySlugLabel(slugify(categorySlug));
+      setSelectedSubItem(routeCategory);
+      const vehicleSlug = pathSegments[3] ? slugify(pathSegments[3]) : '';
+      const brandChoices = [...CAR_BRANDS, ...TRUCK_BRANDS, ...POPULAR_BRANDS.map((name) => ({ name, logo: '' }))];
+      const routeBrand = brandChoices.find((brand) => slugify(brand.name) === vehicleSlug);
+      if (routeBrand && vehicleSlug && !vehicleSlug.startsWith('compare-')) {
+        setSelectedBrandPage(routeBrand.name);
+        setDetailVehicle(null);
+        return;
+      }
+      setSelectedBrandPage(null);
+      if (vehicleSlug && !vehicleSlug.startsWith('compare-')) {
+        const vehicle = findVehicleBySlug(vehicleSlug);
+        setDetailVehicle(vehicle);
+        setDetailColorIdx(0);
+      } else {
+        setDetailVehicle(null);
+      }
+    };
+
+    syncRoute();
+    window.addEventListener('popstate', syncRoute);
+    return () => window.removeEventListener('popstate', syncRoute);
+  }, [liveAdminProducts]);
 
   if (compareVehiclesList && compareVehiclesList.length >= 2) {
     const COMPARE_TABS = ['Basic Information', 'Engine', 'Performance', 'Ride & Control', 'Dimensions', 'Comfort', 'Interior', 'Exterior', 'Safety', 'ADAS', 'Advance Internet', 'Entertainment'];
@@ -175,15 +486,15 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
     const EXTRA_POOL = isTruckCompare
       ? PUBLIC_TRUCKS.map((t) => ({ brand: t.brand, model: t.model, price: t.price, image: t.image, variant: `${t.bodyType} • GVW` }))
       : [
-          { brand: 'Tata', model: 'Tiago', price: '5.51 - 9.88 Lakh', image: '/cars/tata-tiago-white.jpg', variant: 'XZ+ Petrol MT' },
-          { brand: 'Tata', model: 'Nexon', price: '7.99 - 15.49 Lakh', image: '/cars/tata-tiago-white.jpg', variant: 'Creative+ Petrol AT' },
-          { brand: 'Tata', model: 'Punch', price: '5.80 - 10.84 Lakh', image: '/cars/tata-tiago-orange.jpg', variant: 'Accomplished Diesel' },
-          { brand: 'Maruti Suzuki', model: 'Swift', price: '5.84 - 8.96 Lakh', image: '/cars/tata-tiago-white.jpg', variant: 'ZXi+ AMT' },
-          { brand: 'Maruti Suzuki', model: 'Wagon R', price: '4.99 - 7.24 Lakh', image: '/cars/tata-tiago-white.jpg', variant: 'ZXi Plus 1.2' },
-          { brand: 'Maruti Suzuki', model: 'Brezza', price: '8.34 - 14.14 Lakh', image: '/cars/tata-tiago-orange.jpg', variant: 'ZXi+ AT' },
-          { brand: 'Hyundai', model: 'Creta', price: '10.99 - 20.15 Lakh', image: '/cars/tata-tiago-white.jpg', variant: 'SX (O) Turbo DCT' },
-          { brand: 'Mahindra', model: 'XUV700', price: '13.99 - 26.99 Lakh', image: '/cars/tata-tiago-orange.jpg', variant: 'AX7 Luxury Diesel AT' },
-        ];
+        { brand: 'Tata', model: 'Tiago', price: '5.51 - 9.88 Lakh', image: '/cars/tata-tiago-white.jpg', variant: 'XZ+ Petrol MT' },
+        { brand: 'Tata', model: 'Nexon', price: '7.99 - 15.49 Lakh', image: '/cars/tata-tiago-white.jpg', variant: 'Creative+ Petrol AT' },
+        { brand: 'Tata', model: 'Punch', price: '5.80 - 10.84 Lakh', image: '/cars/tata-tiago-orange.jpg', variant: 'Accomplished Diesel' },
+        { brand: 'Maruti Suzuki', model: 'Swift', price: '5.84 - 8.96 Lakh', image: '/cars/tata-tiago-white.jpg', variant: 'ZXi+ AMT' },
+        { brand: 'Maruti Suzuki', model: 'Wagon R', price: '4.99 - 7.24 Lakh', image: '/cars/tata-tiago-white.jpg', variant: 'ZXi Plus 1.2' },
+        { brand: 'Maruti Suzuki', model: 'Brezza', price: '8.34 - 14.14 Lakh', image: '/cars/tata-tiago-orange.jpg', variant: 'ZXi+ AT' },
+        { brand: 'Hyundai', model: 'Creta', price: '10.99 - 20.15 Lakh', image: '/cars/tata-tiago-white.jpg', variant: 'SX (O) Turbo DCT' },
+        { brand: 'Mahindra', model: 'XUV700', price: '13.99 - 26.99 Lakh', image: '/cars/tata-tiago-orange.jpg', variant: 'AX7 Luxury Diesel AT' },
+      ];
     const addableBrands = Array.from(new Set(EXTRA_POOL.map((x) => x.brand)));
     const addableModels = EXTRA_POOL.filter((x) => !addCarBrand || x.brand === addCarBrand);
 
@@ -304,7 +615,7 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
               </div>
               <button
                 type="button"
-                onClick={() => { setCompareVehiclesList(null); setDetailVehicle({ id: v.model, brand: v.brand, model: v.model, price: v.price, image: v.image }); }}
+                onClick={() => { setCompareVehiclesList(null); openVehicleDetail({ id: v.model, brand: v.brand, model: v.model, price: v.price, image: v.image }); }}
                 style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #ea580c', background: '#ffffff', color: '#ea580c', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
               >
                 View December Offers
@@ -424,14 +735,35 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
   }
 
   if (detailVehicle) {
-    const activeImg = detailColorIdx === 1 && detailVehicle.altImage ? detailVehicle.altImage : detailVehicle.image;
+    const adminProduct = detailVehicle.adminProduct;
+    const adminVariants = Array.isArray(adminProduct?.variants)
+      ? adminProduct.variants.filter((variant): variant is AdminVehicleProduct => Boolean(variant) && typeof variant === 'object')
+      : [];
+    const activeVariant = adminVariants.length ? adminVariants[detailColorIdx % adminVariants.length] : null;
+    const galleryImages = adminProduct ? getProductImages(adminProduct) : [detailVehicle.image, detailVehicle.altImage].filter((image): image is string => Boolean(image));
+    const activeImg = getProductImage(activeVariant?.images) || galleryImages[detailColorIdx % Math.max(galleryImages.length, 1)] || detailVehicle.image;
+    const activePrice = activeVariant?.price !== undefined && activeVariant.price !== null
+      ? formatListingPrice(typeof activeVariant.price === 'number' ? activeVariant.price.toLocaleString('en-IN') : String(activeVariant.price))
+      : formatListingPrice(detailVehicle.price);
+    const productDetails = adminProduct
+      ? Object.entries(adminProduct)
+        .filter(([key]) => !/^(?:_id|id|__v|createdAt|updatedAt|slug|image|galleryImages|variants|isDeleted)$/i.test(key))
+        .flatMap(([key, value]) => getProductDetailRows(value, key))
+      : [];
+    const uniqueProductDetails = Array.from(
+      new Map(productDetails.map(([label, value]) => [`${label.toLowerCase()}::${value}`, [label, value]])).values()
+    );
+    const isTwoWheeler = /bike|scoot/i.test(`${selectedSubItem || ''} ${String(adminProduct?.vehicleType || '')}`);
+    const comparisonCandidates = (isTwoWheeler ? PUBLIC_BIKES : detailVehicle.isTruck ? PUBLIC_TRUCKS : PUBLIC_CARS)
+      .filter((vehicle) => slugify(getVehicleTitle(vehicle)) !== slugify(getVehicleTitle(detailVehicle)))
+      .slice(0, 3);
     if (detailVehicle.isTruck) {
       return (
         <section style={{ minHeight: '60vh', background: '#ffffff', padding: '16px 24px 40px', maxWidth: '1280px', margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '22px', borderBottom: '1px solid #e2e8f0', paddingBottom: '10px', marginBottom: '20px', overflowX: 'auto' }}>
             <button
               type="button"
-              onClick={() => { setDetailVehicle(null); setShowDetailCompare(false); }}
+              onClick={backToVehicleList}
               style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '6px 12px', fontSize: '12.5px', fontWeight: 600, color: '#0f172a', cursor: 'pointer', whiteSpace: 'nowrap' }}
             >
               &larr; Back
@@ -633,187 +965,275 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
         </section>
       );
     }
+    const detailSections = [
+      { label: 'Overview', id: 'vehicle-overview' },
+      { label: 'Price', id: 'vehicle-price' },
+      { label: 'Variants', id: 'vehicle-variants' },
+      { label: 'Compare', id: 'vehicle-compare' },
+      { label: 'User Reviews', id: 'vehicle-reviews' },
+      { label: 'Specs', id: 'vehicle-specs' },
+      { label: 'Images', id: 'vehicle-images' },
+      { label: 'News', id: 'vehicle-news' },
+      { label: 'Videos', id: 'vehicle-videos' },
+      { label: 'More', id: 'vehicle-more' },
+    ];
+    const jumpToSection = (section: { label: string; id: string }) => {
+      setDetailTab(section.label);
+      setShowDetailCompare(section.label === 'Compare');
+      document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    const compareWithVehicle = (rival: (typeof comparisonCandidates)[number]) => {
+      setCompareVehiclesList([
+        { brand: detailVehicle.brand, model: detailVehicle.model, price: activePrice.replace(/^₹/, ''), image: activeImg },
+        { brand: rival.brand, model: rival.model, price: rival.price, image: rival.image },
+      ]);
+      const categorySlug = slugify(selectedSubItem || 'Explore New Scooters');
+      const compareSlug = slugify(`compare-${getVehicleTitle(detailVehicle)}-vs-${getVehicleTitle(rival)}`);
+      if (typeof window !== 'undefined') {
+        window.history.pushState(
+          { storeTab: 'finance_insurance' },
+          '',
+          `/store/CompareVehicles/${categorySlug}/${compareSlug}`
+        );
+      }
+    };
+    const formatVariantPrice = (price: unknown): string => {
+      if (typeof price === 'number' && Number.isFinite(price)) return formatListingPrice(price.toLocaleString('en-IN'));
+      return formatListingPrice(typeof price === 'string' && price.trim() ? price : detailVehicle.price);
+    };
+
     return (
-      <section style={{ minHeight: '60vh', background: '#ffffff', padding: '16px 24px 40px', maxWidth: '1280px', margin: '0 auto' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '24px', borderBottom: '1px solid #e2e8f0', paddingBottom: '10px', marginBottom: '20px', overflowX: 'auto' }}>
+      <section style={{ minHeight: '60vh', background: '#f8fafc', padding: '16px 24px 40px', maxWidth: '1280px', margin: '0 auto' }}>
+        <nav aria-label="Vehicle detail navigation" style={{ display: 'flex', alignItems: 'center', gap: '22px', borderBottom: '1px solid #e2e8f0', paddingBottom: '10px', marginBottom: '20px', overflowX: 'auto', background: '#ffffff' }}>
           <button
             type="button"
-            onClick={() => { setDetailVehicle(null); setShowDetailCompare(false); }}
+            onClick={backToVehicleList}
             style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '6px 12px', fontSize: '12.5px', fontWeight: 600, color: '#0f172a', cursor: 'pointer', whiteSpace: 'nowrap' }}
           >
             &larr; Back
           </button>
-          {[detailVehicle.model.toUpperCase(), 'PRICE', 'VARIANTS', 'COMPARE', 'USER REVIEWS', 'SPECS', 'IMAGES', 'NEWS', 'VIDEOS', 'MORE'].map((tab, i) => {
-            const isActive = tab === 'COMPARE' ? showDetailCompare : (i === 0 && !showDetailCompare);
-            return (
-              <span
-                key={tab}
-                onClick={() => {
-                  if (tab === 'COMPARE') setShowDetailCompare((v) => !v);
-                  else if (i === 0) setShowDetailCompare(false);
-                }}
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  color: isActive ? '#ea580c' : '#475569',
-                  borderBottom: isActive ? '2px solid #ea580c' : '2px solid transparent',
-                  paddingBottom: '6px',
-                  whiteSpace: 'nowrap',
-                  cursor: 'pointer',
-                }}
-              >
-                {tab}
-              </span>
-            );
-          })}
-        </div>
-
-        {showDetailCompare && (
-          <div style={{ marginBottom: '28px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px' }}>
-              {[
-                { bBrand: 'Tata', bModel: 'Punch', bPrice: '5.80 - 10.84 Lakh', bImg: '/cars/tata-tiago-orange.jpg' },
-                { bBrand: 'Maruti Suzuki', bModel: 'Swift', bPrice: '5.84 - 8.96 Lakh', bImg: '/cars/tata-tiago-white.jpg' },
-                { bBrand: 'Maruti Suzuki', bModel: 'Wagon R', bPrice: '4.99 - 7.24 Lakh', bImg: '/cars/tata-tiago-white.jpg' },
-              ].map((rival) => (
-                <div key={rival.bModel} style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden', background: '#ffffff' }}>
-                  <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: '1fr 1fr', background: '#f8fafc', height: '130px', alignItems: 'center' }}>
-                    <img src={activeImg} alt={detailVehicle.model} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '6px' }} />
-                    <img src={rival.bImg} alt={rival.bModel} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '6px' }} />
-                    <span
-                      style={{
-                        position: 'absolute',
-                        left: '50%',
-                        top: '50%',
-                        transform: 'translate(-50%, -50%)',
-                        width: '28px',
-                        height: '28px',
-                        borderRadius: '50%',
-                        background: '#1e293b',
-                        color: '#ffffff',
-                        fontSize: '11px',
-                        fontWeight: 800,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      VS
-                    </span>
-                  </div>
-                  <div style={{ padding: '12px 14px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '12px' }}>
-                      <div>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>{detailVehicle.brand}</div>
-                        <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}>{detailVehicle.model}</div>
-                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#334155', marginTop: '2px' }}>&#8377;{detailVehicle.price}*</div>
-                      </div>
-                      <div>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>{rival.bBrand}</div>
-                        <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}>{rival.bModel}</div>
-                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#334155', marginTop: '2px' }}>&#8377;{rival.bPrice}*</div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCompareVehiclesList([
-                          { brand: detailVehicle.brand, model: detailVehicle.model, price: detailVehicle.price, image: activeImg },
-                          { brand: rival.bBrand, model: rival.bModel, price: rival.bPrice, image: rival.bImg },
-                        ]);
-                        if (typeof window !== 'undefined') {
-                          const subSlug = encodeURIComponent(
-                            (selectedSubItem || 'Explore-New-Cars-SUVs').replace(/\s*&\s*/g, '-').replace(/\s*\/\s*/g, '-').replace(/\s+/g, '-')
-                          );
-                          const cmpSlug = encodeURIComponent(`compare-${detailVehicle.model}-vs-${rival.bModel}`.replace(/\s+/g, '-'));
-                          window.history.pushState({ storeTab: 'finance_insurance' }, '', `/store/CompareVehicles/${subSlug}/${cmpSlug}`);
-                        }
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '8px 10px',
-                        borderRadius: '6px',
-                        border: '1px solid #ea580c',
-                        background: '#ffffff',
-                        color: '#ea580c',
-                        fontSize: '12.5px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {detailVehicle.model} vs {rival.bModel}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div style={{ marginTop: '12px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#ea580c', cursor: 'pointer' }}>
-                Compare any two cars &rsaquo;
-              </span>
-            </div>
-          </div>
-        )}
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)', gap: '32px', alignItems: 'center' }}>
-          <div>
-            <div style={{ background: '#f8fafc', borderRadius: '12px', overflow: 'hidden', height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <img src={activeImg} alt={`${detailVehicle.brand} ${detailVehicle.model}`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '12px' }}>
-              <span style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '5px 10px', fontSize: '12px', fontWeight: 600, color: '#334155' }}>360 View</span>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                {['#ffffff', '#ea580c', '#64748b', '#94a3b8'].map((hex, idx) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    onClick={() => setDetailColorIdx(idx % 2)}
-                    style={{
-                      width: '20px',
-                      height: '20px',
-                      borderRadius: '50%',
-                      background: hex,
-                      border: detailColorIdx === idx % 2 ? '2px solid #0f172a' : '1px solid #cbd5e1',
-                      cursor: 'pointer',
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h1 style={{ margin: '0 0 6px', fontSize: '26px', fontWeight: 800, color: '#0f172a' }}>
-              {detailVehicle.brand} {detailVehicle.model}
-            </h1>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#475569', marginBottom: '16px' }}>
-              <span style={{ color: '#eab308' }}>&#9733;</span> 4.6 &nbsp; <span style={{ color: '#64748b', fontWeight: 500 }}>51 Reviews</span>
-            </div>
-            <div style={{ fontSize: '22px', fontWeight: 800, color: '#0f172a', marginBottom: '4px' }}>
-              &#8377;{detailVehicle.price} <span style={{ fontSize: '13px', fontWeight: 600, color: '#2563eb', marginLeft: '8px', cursor: 'pointer' }}>View On-Road Price Breakup</span>
-            </div>
-            <div style={{ fontSize: '13px', color: '#64748b', marginBottom: '10px' }}>
-              On Road Price in <span style={{ color: '#2563eb', textDecoration: 'underline' }}>Ahmedabad</span>
-            </div>
-            <div style={{ fontSize: '13px', color: '#334155', marginBottom: '20px' }}>
-              Get EMI at <span style={{ color: '#2563eb', fontWeight: 700 }}>&#8377;12,538/month &rsaquo;</span>
-            </div>
+          {detailSections.map((section) => (
             <button
+              key={section.id}
               type="button"
+              onClick={() => jumpToSection(section)}
+              aria-current={detailTab === section.label ? 'page' : undefined}
               style={{
-                background: '#ea580c',
-                color: '#ffffff',
+                background: 'none',
                 border: 'none',
-                borderRadius: '8px',
-                padding: '12px 36px',
-                fontSize: '14px',
+                borderBottom: detailTab === section.label ? '2px solid #ea580c' : '2px solid transparent',
+                padding: '6px 0',
+                color: detailTab === section.label ? '#ea580c' : '#475569',
+                fontSize: '12px',
                 fontWeight: 700,
+                whiteSpace: 'nowrap',
                 cursor: 'pointer',
               }}
             >
-              View December Offers
+              {section.label === 'Overview' ? getVehicleTitle(detailVehicle).toUpperCase() : section.label.toUpperCase()}
             </button>
+          ))}
+        </nav>
+
+        <div id="vehicle-overview" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)', gap: '28px', alignItems: 'center', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '20px', scrollMarginTop: '20px' }}>
+          <div>
+            <button
+              type="button"
+              aria-label={`Open ${getVehicleTitle(detailVehicle)} image viewer`}
+              onClick={() => setShowImageViewer(true)}
+              style={{ display: 'block', width: '100%', height: '300px', padding: 0, background: '#f8fafc', border: 'none', borderRadius: '10px', overflow: 'hidden', cursor: 'zoom-in' }}
+            >
+              <img src={activeImg} alt={getVehicleTitle(detailVehicle)} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            </button>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginTop: '12px' }}>
+              <button
+                type="button"
+                onClick={() => setShowImageViewer(true)}
+                style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '6px 10px', fontSize: '12px', fontWeight: 600, color: '#334155', cursor: 'pointer' }}
+              >
+                360 View
+              </button>
+              {adminVariants.length > 1 && (
+                <div role="group" aria-label="Vehicle color variants" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  {adminVariants.map((variant, idx) => (
+                    <button
+                      key={String(variant._id || variant.color || idx)}
+                      type="button"
+                      aria-label={`Select ${String(variant.color || `variant ${idx + 1}`)}`}
+                      aria-pressed={detailColorIdx === idx}
+                      title={String(variant.color || `Variant ${idx + 1}`)}
+                      onClick={() => setDetailColorIdx(idx)}
+                      style={{
+                        width: '22px',
+                        height: '22px',
+                        borderRadius: '50%',
+                        background: String(variant.colorCode || '#94a3b8'),
+                        border: detailColorIdx === idx ? '2px solid #0f172a' : '1px solid #cbd5e1',
+                        cursor: 'pointer',
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
+
+          <div>
+            <h1 style={{ margin: '0 0 8px', fontSize: '28px', fontWeight: 800, color: '#0f172a' }}>{getVehicleTitle(detailVehicle)}</h1>
+            <div style={{ fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>
+              {typeof activeVariant?.rating === 'number' && activeVariant.rating > 0
+                ? <><span style={{ color: '#eab308' }}>&#9733;</span> {activeVariant.rating.toFixed(1)} <span>Admin rating</span></>
+                : 'No rating information provided'}
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f172a', marginBottom: '10px' }}>{activePrice}</div>
+            <button
+              type="button"
+              onClick={() => { setShowPriceBreakup((shown) => !shown); jumpToSection(detailSections[1]); }}
+              style={{ padding: 0, border: 'none', background: 'none', color: '#2563eb', fontSize: '13px', fontWeight: 600, cursor: 'pointer', textAlign: 'left' }}
+            >
+              {showPriceBreakup ? 'Hide' : 'View'} On-Road Price Breakup
+            </button>
+            <div style={{ margin: '12px 0', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '13px', color: '#64748b' }}>
+              <label htmlFor="vehicle-price-city">On Road Price in</label>
+              <select
+                id="vehicle-price-city"
+                value={detailCity}
+                onChange={(event) => setDetailCity(event.target.value)}
+                aria-label="Select city for on-road pricing"
+                style={{ border: '1px solid #cbd5e1', borderRadius: '5px', padding: '4px 8px', color: '#2563eb', background: '#ffffff' }}
+              >
+                {Array.from(new Set([_props.userLocationCity || 'Ahmedabad', detailCity, 'Ahmedabad', 'Vellore', 'Chennai', 'Bengaluru'])).map((city) => <option key={city}>{city}</option>)}
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={() => jumpToSection(detailSections[1])}
+              style={{ marginBottom: '18px', padding: 0, border: 'none', background: 'none', color: '#2563eb', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
+            >
+              Explore EMI options &rsaquo;
+            </button>
+            <div>
+              <button
+                type="button"
+                onClick={() => jumpToSection({ label: 'More', id: 'vehicle-more' })}
+                style={{ background: '#ea580c', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '12px 30px', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}
+              >
+                View Offers
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {showImageViewer && (
+          <div role="dialog" aria-modal="true" aria-label={`${getVehicleTitle(detailVehicle)} image viewer`} onClick={() => setShowImageViewer(false)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(15, 23, 42, .88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+            <button type="button" aria-label="Close image viewer" onClick={() => setShowImageViewer(false)} style={{ position: 'absolute', top: '20px', right: '24px', border: '1px solid #ffffff', background: '#ffffff', borderRadius: '6px', padding: '8px 12px', cursor: 'pointer' }}>Close</button>
+            {galleryImages.length > 1 && (
+              <button type="button" aria-label="Previous image" onClick={(event) => { event.stopPropagation(); setDetailColorIdx((idx) => (idx + galleryImages.length - 1) % galleryImages.length); }} style={{ position: 'absolute', left: '24px', padding: '10px 14px', cursor: 'pointer' }}>&larr;</button>
+            )}
+            <img src={activeImg} alt={getVehicleTitle(detailVehicle)} onClick={(event) => event.stopPropagation()} style={{ maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain' }} />
+            {galleryImages.length > 1 && (
+              <button type="button" aria-label="Next image" onClick={(event) => { event.stopPropagation(); setDetailColorIdx((idx) => (idx + 1) % galleryImages.length); }} style={{ position: 'absolute', right: '24px', padding: '10px 14px', cursor: 'pointer' }}>&rarr;</button>
+            )}
+          </div>
+        )}
+
+        <div id="vehicle-price" style={{ marginTop: '18px', scrollMarginTop: '20px' }}>
+          <CarCompareDetailView
+            vehicles={[
+              {
+                ...(detailVehicle as any),
+                name: detailVehicle?.name || 'Vehicle',
+                price: activePrice,
+                raw: detailVehicle,
+              },
+            ]}
+            onBack={() => setDetailVehicle(null)}
+            showToast={_props?.showToast}
+          />
+        </div>
+
+        <div id="vehicle-variants" style={{ marginTop: '18px', padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', scrollMarginTop: '20px' }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: '20px', color: '#0f172a' }}>Available variants</h2>
+          {adminVariants.length ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
+              {adminVariants.map((variant, idx) => (
+                <button key={String(variant._id || variant.color || idx)} type="button" onClick={() => { setDetailColorIdx(idx); setDetailTab('Variants'); }} style={{ textAlign: 'left', padding: '14px', border: detailColorIdx === idx ? '2px solid #ea580c' : '1px solid #e2e8f0', borderRadius: '8px', background: '#ffffff', cursor: 'pointer' }}>
+                  <strong style={{ display: 'block', color: '#0f172a' }}>{String(variant.color || `Variant ${idx + 1}`)}</strong>
+                  <span style={{ display: 'block', marginTop: '6px', color: '#334155' }}>{formatVariantPrice(variant.price ?? (Array.isArray(variant.sizes) ? (variant.sizes[0] as AdminVehicleProduct | undefined)?.price : undefined))}</span>
+                  {typeof variant.rating === 'number' && variant.rating > 0 && <span style={{ display: 'block', marginTop: '4px', color: '#64748b', fontSize: '12px' }}>Rating: {variant.rating.toFixed(1)}</span>}
+                </button>
+              ))}
+            </div>
+          ) : <p style={{ margin: 0, color: '#64748b' }}>No variants have been added to this vehicle.</p>}
+        </div>
+
+        <div id="vehicle-compare" style={{ marginTop: '18px', padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', scrollMarginTop: '20px' }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: '20px', color: '#0f172a' }}>Compare {getVehicleTitle(detailVehicle)}</h2>
+          {comparisonCandidates.length ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+              {comparisonCandidates.map((rival) => (
+                <article key={rival.id} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
+                  <img src={rival.image} alt={getVehicleTitle(rival)} style={{ width: '100%', height: '130px', objectFit: 'contain', background: '#f8fafc' }} />
+                  <div style={{ padding: '12px' }}>
+                    <strong style={{ color: '#0f172a' }}>{getVehicleTitle(rival)}</strong>
+                    <p style={{ margin: '6px 0 10px', color: '#475569' }}>₹{rival.price}</p>
+                    <button type="button" onClick={() => compareWithVehicle(rival)} style={{ width: '100%', padding: '8px', border: '1px solid #ea580c', borderRadius: '6px', background: '#ffffff', color: '#ea580c', fontWeight: 600, cursor: 'pointer' }}>Compare vehicles</button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : <p style={{ margin: 0, color: '#64748b' }}>No comparable vehicles are available right now.</p>}
+        </div>
+
+        <div id="vehicle-reviews" style={{ marginTop: '18px', padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', scrollMarginTop: '20px' }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '20px', color: '#0f172a' }}>User reviews</h2>
+          <p style={{ margin: 0, color: '#64748b' }}>{typeof activeVariant?.rating === 'number' && activeVariant.rating > 0 ? `Admin-provided rating: ${activeVariant.rating.toFixed(1)} / 5. No written reviews are available.` : 'No user reviews have been added for this vehicle yet.'}</p>
+        </div>
+
+        <div id="vehicle-specs" style={{ marginTop: '18px', padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', scrollMarginTop: '20px' }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: '20px', color: '#0f172a' }}>Complete specifications and details</h2>
+          {uniqueProductDetails.length ? (
+            <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0', margin: 0, border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
+              {uniqueProductDetails.map(([label, value], idx) => (
+                <div key={`${label}-${idx}`} style={{ padding: '12px 14px', borderBottom: '1px solid #f1f5f9', borderRight: '1px solid #f1f5f9' }}>
+                  <dt style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{label}</dt>
+                  <dd style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 600, color: '#0f172a', overflowWrap: 'anywhere' }}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p style={{ margin: 0, color: '#64748b' }}>Detailed specifications have not been added for this featured vehicle yet.</p>
+          )}
+        </div>
+
+        <div id="vehicle-images" style={{ marginTop: '18px', padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', scrollMarginTop: '20px' }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: '20px', color: '#0f172a' }}>Images</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
+            {galleryImages.map((image, idx) => (
+              <button key={`${image}-${idx}`} type="button" aria-label={`View vehicle image ${idx + 1}`} onClick={() => { setDetailColorIdx(idx); setShowImageViewer(true); }} style={{ padding: 0, border: '1px solid #e2e8f0', borderRadius: '8px', background: '#f8fafc', overflow: 'hidden', cursor: 'pointer' }}>
+                <img src={image} alt={`${getVehicleTitle(detailVehicle)} view ${idx + 1}`} style={{ width: '100%', height: '120px', objectFit: 'contain' }} />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div id="vehicle-news" style={{ marginTop: '18px', padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', scrollMarginTop: '20px' }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '20px', color: '#0f172a' }}>News</h2>
+          <p style={{ margin: 0, color: '#64748b' }}>{adminProduct?.news ? String(adminProduct.news) : 'No vehicle news has been added by the admin.'}</p>
+        </div>
+
+        <div id="vehicle-videos" style={{ marginTop: '18px', padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', scrollMarginTop: '20px' }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '20px', color: '#0f172a' }}>Videos</h2>
+          <p style={{ margin: 0, color: '#64748b' }}>{adminProduct?.videos ? String(adminProduct.videos) : 'No vehicle videos have been added by the admin.'}</p>
+        </div>
+
+        <div id="vehicle-more" style={{ marginTop: '18px', padding: '20px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', scrollMarginTop: '20px' }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '20px', color: '#0f172a' }}>More about {getVehicleTitle(detailVehicle)}</h2>
+          <p style={{ margin: 0, color: '#475569', whiteSpace: 'pre-wrap' }}>
+            {typeof adminProduct?.description === 'string' && adminProduct.description.trim()
+              ? adminProduct.description
+              : 'No additional description or offer information has been provided by the admin.'}
+          </p>
         </div>
       </section>
     );
@@ -826,7 +1246,7 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
     const liveBrandModels = liveAdminProducts
       .filter((p) => {
         const b = String(p.brand || p.brandName || '').toLowerCase();
-        const vt = String(p.vehicleType || '').toLowerCase();
+        const vt = getAdminVehicleType(p);
         const brandMatch =
           b === selectedBrandPage.toLowerCase() ||
           selectedBrandPage.toLowerCase().includes(b) && b.length > 1;
@@ -839,12 +1259,8 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
         return true;
       })
       .map((p) => ({
-        id: p._id || p.id,
-        brand: p.brand || p.brandName || selectedBrandPage,
-        model: p.model || p.name || '',
-        price: p.price ? String(p.price) : 'On Request',
-        image: p.image || p.featuredImage || (isTruckPage ? '/trucks/mahindra-furio-10.jpg' : isCarPage ? '/cars/tata-tiago-white.jpg' : '/bikes/komaki-xone.jpg'),
-        altImage: isCarPage ? '/cars/tata-tiago-orange.jpg' : undefined,
+        ...vehicleDetailFromAdminProduct(p),
+        brand: String(p.brand || p.brandName || selectedBrandPage),
         isTruck: isTruckPage,
       }));
     const fallbackBrandModels = (isTruckPage ? PUBLIC_TRUCKS : isCarPage ? PUBLIC_CARS : PUBLIC_BIKES).filter(
@@ -895,11 +1311,11 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
                   <img src={v.image} alt={`${v.brand} ${v.model}`} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '6px' }} />
                 </div>
                 <div style={{ padding: '12px' }}>
-                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{v.brand} {v.model}</div>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#334155', margin: '4px 0 10px' }}>&#8377;{v.price.replace(/₹|Rs\.?/gi, '').trim()} Onwards</div>
+                  <button type="button" onClick={() => openVehicleDetail(v)} style={{ display: 'block', padding: 0, border: 'none', background: 'none', textAlign: 'left', fontSize: '14px', fontWeight: 700, color: '#0f172a', cursor: 'pointer' }}>{getVehicleTitle(v)}</button>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#334155', margin: '4px 0 10px' }}>{v.price}</div>
                   <button
                     type="button"
-                    onClick={() => { setDetailVehicle(v); setDetailColorIdx(0); setShowDetailCompare(false); }}
+                    onClick={() => openVehicleDetail(v)}
                     style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #ea580c', background: '#ffffff', color: '#ea580c', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
                   >
                     View Offers
@@ -916,29 +1332,33 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
   if (selectedSubItem) {
     const isCarPage = /car|suv/i.test(selectedSubItem);
     const isTruckPage = /truck|lorr/i.test(selectedSubItem);
+    const availableBrands = Array.from(new Set([
+      ...POPULAR_BRANDS,
+      ...liveAdminProducts.map((product) => String(product.brand || product.brandName || '')).filter(Boolean),
+    ]));
     const liveMapped = liveAdminProducts
       .filter((p) => {
-        const vt = String(p.vehicleType || '').toLowerCase();
+        const vt = getAdminVehicleType(p);
         if (isCarPage) return /car|suv/i.test(vt);
         if (isTruckPage) return /truck|lorr/i.test(vt);
-        if (/bike/i.test(selectedSubItem)) return /bike/i.test(vt);
         if (/scooter/i.test(selectedSubItem)) return /scoot/i.test(vt);
+        if (/bike/i.test(selectedSubItem)) return /bike/i.test(vt);
         if (/bus/i.test(selectedSubItem)) return /bus/i.test(vt);
         return true;
       })
       .map((p) => ({
-        id: p._id || p.id,
-        brand: p.brand || p.brandName || '',
-        model: p.model || p.name || '',
-        price: p.price ? String(p.price) : 'On Request',
-        image: p.image || p.featuredImage || (isTruckPage ? '/trucks/mahindra-furio-10.jpg' : isCarPage ? '/cars/tata-tiago-white.jpg' : '/bikes/komaki-xone.jpg'),
-        altImage: isCarPage ? '/cars/tata-tiago-orange.jpg' : undefined,
+        ...vehicleDetailFromAdminProduct(p),
         isTruck: isTruckPage,
       }));
     const sourceList = liveMapped.length > 0 ? liveMapped : (isTruckPage ? PUBLIC_TRUCKS : isCarPage ? PUBLIC_CARS : PUBLIC_BIKES);
     const filteredCards = sourceList.filter((v) => {
       if (brandFilter && v.brand.toLowerCase() !== brandFilter.toLowerCase()) return false;
       if (modelFilter && !v.model.toLowerCase().includes(modelFilter.toLowerCase())) return false;
+      if (priceRangeIdx >= 0) {
+        const priceBounds = getVehiclePriceBounds(v.price);
+        const [rangeMin, rangeMax] = PRICE_RANGE_LIMITS[priceRangeIdx];
+        if (!priceBounds || priceBounds[1] < rangeMin || priceBounds[0] > rangeMax) return false;
+      }
       return true;
     });
 
@@ -965,7 +1385,7 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
               style={{ border: 'none', padding: '8px 12px', fontSize: '13px', color: '#334155', background: 'transparent', outline: 'none', minWidth: '150px' }}
             >
               <option value="">Select Brand</option>
-              {(isTruckPage ? TRUCK_BRANDS.map((b) => b.name) : isCarPage ? CAR_BRANDS.map((b) => b.name) : POPULAR_BRANDS).map((b) => (
+              {(isTruckPage ? TRUCK_BRANDS.map((b) => b.name) : isCarPage ? CAR_BRANDS.map((b) => b.name) : availableBrands).map((b) => (
                 <option key={b} value={b}>{b}</option>
               ))}
             </select>
@@ -978,6 +1398,7 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
             />
             <button
               type="button"
+              onClick={() => document.getElementById('vehicle-search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               style={{ background: '#dc2626', color: '#ffffff', border: 'none', borderRadius: '6px', padding: '8px 22px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
             >
               Search
@@ -1033,7 +1454,7 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
                       <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', margin: '4px 0 10px' }}>&#8377; {trk.price}</div>
                       <button
                         type="button"
-                        onClick={() => { setDetailVehicle(trk); setDetailColorIdx(0); setShowDetailCompare(false); }}
+                        onClick={() => openVehicleDetail(trk)}
                         style={{
                           width: '100%',
                           padding: '7px 10px',
@@ -1191,7 +1612,7 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
                       <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', margin: '4px 0 10px' }}>&#8377; {car.price}</div>
                       <button
                         type="button"
-                        onClick={() => { setDetailVehicle(car); setDetailColorIdx(0); setShowDetailCompare(false); }}
+                        onClick={() => openVehicleDetail(car)}
                         style={{
                           width: '100%',
                           padding: '7px 10px',
@@ -1307,7 +1728,7 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '18px 20px', marginBottom: '16px' }}>
             <h3 style={{ margin: '0 0 14px', fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>Search {selectedSubItem} By Brand</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '12px' }}>
-              {POPULAR_BRANDS.slice(0, 10).map((b) => (
+              {POPULAR_BRANDS.map((b) => (
                 <button
                   key={b}
                   type="button"
@@ -1338,9 +1759,10 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
           </div>
         )}
 
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '18px 20px' }}>
+        <div id="vehicle-search-results" style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '18px 20px', scrollMarginTop: '20px' }}>
           <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{selectedSubItem} By Price</h3>
           <div style={{ display: 'flex', gap: '20px', borderBottom: '1px solid #e2e8f0', marginBottom: '16px', overflowX: 'auto' }}>
+            <button type="button" onClick={() => setPriceRangeIdx(-1)} aria-pressed={priceRangeIdx === -1} style={{ background: 'none', border: 'none', borderBottom: priceRangeIdx === -1 ? '2px solid #dc2626' : '2px solid transparent', padding: '8px 2px', fontSize: '12.5px', fontWeight: priceRangeIdx === -1 ? 700 : 500, color: priceRangeIdx === -1 ? '#0f172a' : '#64748b', cursor: 'pointer', whiteSpace: 'nowrap' }}>All Prices</button>
             {PRICE_RANGES.map((r, i) => (
               <button
                 key={r}
@@ -1370,11 +1792,11 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
                   <img src={v.image} alt={v.model} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
                 <div style={{ padding: '12px' }}>
-                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}>{v.brand} {v.model}</div>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#334155', margin: '4px 0 10px' }}>&#8377;{v.price.replace(/₹|Rs\.?/gi, '').trim()} Onwards</div>
+                  <button type="button" onClick={() => openVehicleDetail(v)} style={{ display: 'block', padding: 0, border: 'none', background: 'none', textAlign: 'left', fontSize: '13.5px', fontWeight: 700, color: '#0f172a', cursor: 'pointer' }}>{getVehicleTitle(v)}</button>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#334155', margin: '4px 0 10px' }}>{formatListingPrice(v.price)} Onwards</div>
                   <button
                     type="button"
-                    onClick={() => { setDetailVehicle(v); setDetailColorIdx(0); setShowDetailCompare(false); }}
+                    onClick={() => openVehicleDetail(v)}
                     style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #dc2626', background: '#ffffff', color: '#dc2626', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
                   >
                     View Offers
@@ -1594,25 +2016,26 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '14px' }}>
-            {[
-              { name: 'Maruti Suzuki Swift', price: '₹7.03 - 10.71 Lakh', image: '/cars/tata-tiago-orange.jpg', type: 'Cars', cta: 'View Offers' },
-              { name: 'Royal Enfield Classic 350', price: '₹1.93 - 2.25 Lakh', image: '/bikes/tvs-raider.jpg', type: 'Bikes', cta: 'View Offers' },
-              { name: 'Tata STARBUS 9/12 EV', price: 'Price Coming Soon', image: '/STARBUS SKL 34+A+D_1.jpg', type: 'Buses', cta: 'View Offers' },
-              { name: 'Mahindra Furio 11', price: '₹17.72 - 18.21 Lakh', image: '/trucks/mahindra-furio-10.jpg', type: 'Trucks', cta: 'Talk to Dealer' },
-              { name: 'Tata Ace Gold EV', price: '₹6.82 - 7.30 Lakh', image: '/trucks/tata-ultra-e7.jpg', type: 'Commercial Trucks', cta: 'Talk to Dealer' },
-            ]
-              .filter((v) => latestFilter === 'All' || v.type === latestFilter)
+            {liveAdminProducts
+              .map((p: any) => ({
+                name: p.productName || p.name || 'Vehicle',
+                price: p.price ? `₹${p.price}` : 'Price Coming Soon',
+                image: p.image || p.images?.[0] || '/cars/tata-tiago-orange.jpg',
+                type: p.vehicleType || p.type || 'Cars',
+                cta: 'View Offers',
+              }))
+              .filter((v) => latestFilter === 'All' || String(v.type).toLowerCase().includes(latestFilter.toLowerCase()))
               .map((v) => (
                 <div key={v.name} style={{ border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden', background: '#ffffff', display: 'flex', flexDirection: 'column' }}>
                   <div style={{ height: '132px', background: '#f8fafc', overflow: 'hidden' }}>
                     <img src={v.image} alt={v.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </div>
                   <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
-                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{v.name}</div>
+                    <button type="button" onClick={() => openVehicleDetail({ id: slugify(v.name), brand: v.name.split(' ')[0], model: v.name, price: v.price, image: v.image })} style={{ padding: 0, border: 'none', background: 'none', textAlign: 'left', fontSize: '13px', fontWeight: 600, color: '#0f172a', cursor: 'pointer' }}>{v.name}</button>
                     <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}>{v.price}</div>
                     <button
                       type="button"
-                      onClick={() => setDetailVehicle({ id: v.name.toLowerCase().replace(/\s+/g, '-'), brand: v.name.split(' ')[0], model: v.name, price: v.price, image: v.image })}
+                      onClick={() => openVehicleDetail({ id: slugify(v.name), brand: v.name.split(' ')[0], model: v.name, price: v.price, image: v.image })}
                       style={{
                         marginTop: 'auto',
                         width: '100%',
@@ -1687,11 +2110,11 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
                     <img src={v.image} alt={v.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </div>
                   <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
-                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{v.name}</div>
+                    <button type="button" onClick={() => openVehicleDetail({ id: slugify(v.name), brand: v.name.split(' ')[0], model: v.name, price: v.price, image: v.image })} style={{ padding: 0, border: 'none', background: 'none', textAlign: 'left', fontSize: '13px', fontWeight: 600, color: '#0f172a', cursor: 'pointer' }}>{v.name}</button>
                     <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}>{v.price}</div>
                     <button
                       type="button"
-                      onClick={() => setDetailVehicle({ id: v.name.toLowerCase().replace(/\s+/g, '-'), brand: v.name.split(' ')[0], model: v.name, price: v.price, image: v.image })}
+                      onClick={() => openVehicleDetail({ id: slugify(v.name), brand: v.name.split(' ')[0], model: v.name, price: v.price, image: v.image })}
                       style={{
                         marginTop: 'auto',
                         width: '100%',
@@ -1819,7 +2242,7 @@ export default function StoreCompareHub(_props: StoreCompareHubProps) {
                       fontSize: '22px',
                     }}
                   >
-                    <i className={`fa-solid ${tool.icon}`}></i>
+                    <i className={`fa-solid ${(tool as { icon?: string }).icon || 'fa-circle-info'}`}></i>
                   </div>
                 )}
                 <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', textAlign: 'center' }}>{tool.label}</span>

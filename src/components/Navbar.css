@@ -607,6 +607,10 @@
   color: #2563eb;
   font-weight: 700;
   font-size: 14.5px;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .profile-nav-btn .fa-chevron-down {

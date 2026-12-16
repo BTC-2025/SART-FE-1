@@ -287,10 +287,6 @@ export default function CheckFuelPricesView({
             <i className="fa-solid fa-bolt"></i>
             <span>Charging Station</span>
           </button>
-          <button type="button" className="energy-nav-pill" onClick={() => navigateTo('/store/ServiceCenters')}>
-            <i className="fa-solid fa-wrench"></i>
-            <span>Service Centers</span>
-          </button>
         </div>
       </div>
 

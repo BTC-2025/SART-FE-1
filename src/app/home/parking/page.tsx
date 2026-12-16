@@ -371,11 +371,11 @@ export default function ParkingSearchPage() {
         <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
 
           {/* Header Title & Subtitle */}
-          <div style={{ marginBottom: '24px', textAlign: 'left' }}>
-            <h1 style={{ fontSize: '26px', fontWeight: 900, color: '#0f172a', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ marginBottom: '14px', textAlign: 'left' }}>
+            <h1 style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', margin: '0 0 4px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ color: '#2563eb' }}></span> Smart Parking & Yard Reservation
             </h1>
-            <p style={{ margin: 0, fontSize: '14px', color: '#64748b' }}>
+            <p style={{ margin: 0, fontSize: '12.5px', color: '#64748b' }}>
               Select your vehicle type, date, time and location. Turn on live location to discover verified parking yards in your state, sorted nearest to you.
             </p>
           </div>
@@ -384,11 +384,11 @@ export default function ParkingSearchPage() {
           <div
             style={{
               backgroundColor: '#ffffff',
-              borderRadius: '20px',
-              border: '1.5px solid #e2e8f0',
-              boxShadow: '0 10px 30px -5px rgba(0, 0, 0, 0.05)',
-              padding: '24px 28px',
-              marginBottom: '32px'
+              borderRadius: '12px',
+              border: '1px solid #e2e8f0',
+              boxShadow: '0 4px 12px -2px rgba(0, 0, 0, 0.04)',
+              padding: '14px 18px',
+              marginBottom: '20px'
             }}
           >
             <form onSubmit={handleSearch}>

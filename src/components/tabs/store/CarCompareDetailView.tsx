@@ -5,14 +5,16 @@ import { CompareVehicleCandidate } from './TruckCompareDetailView';
 
 interface CarCompareDetailViewProps {
   vehicles: CompareVehicleCandidate[];
-  onBack: () => void;
-  showToast: (msg: string) => void;
+  onBack?: () => void;
+  showToast?: (msg: string) => void;
 }
 
 export default function CarCompareDetailView({
   vehicles,
-  onBack,
-  showToast
+  onBack = () => {
+    if (typeof window !== 'undefined') window.history.back();
+  },
+  showToast = () => {}
 }: CarCompareDetailViewProps) {
   const [activeTab, setActiveTab] = useState('Basic Information');
   const [hideCommon, setHideCommon] = useState(false);
@@ -52,7 +54,11 @@ export default function CarCompareDetailView({
     'Ride & Control': 'suspension',
     Dimensions: 'dimensions',
     Comfort: 'comfort',
+    Interior: 'interior',
+    Exterior: 'exterior',
     Safety: 'safety',
+    ADAS: 'adas',
+    'Advance Internet': 'internet',
     Entertainment: 'entertainment'
   };
 
@@ -66,8 +72,12 @@ export default function CarCompareDetailView({
     }
   };
 
-  const vA = vehicles[0];
-  const vB = vehicles[1];
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [availableModels, setAvailableModels] = useState<any[]>([]);
+  const [addedVehicles, setAddedVehicles] = useState<any[]>([]);
+  const safeVehicles = [...(Array.isArray(vehicles) ? vehicles : []), ...addedVehicles];
+  const vA = safeVehicles[0] || ({} as any);
+  const vB = safeVehicles[1] || vA;
 
   const toggleSection = (key: string) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -286,7 +296,27 @@ export default function CarCompareDetailView({
           {vehicles.length < 3 && (
             <button
               type="button"
-              onClick={onBack}
+              onClick={() => {
+                if (availableModels.length === 0) {
+                  fetch('/AdminSart/api/product/all')
+                    .then((r) => r.json())
+                    .then((d) => {
+                      const list = Array.isArray(d?.products) ? d.products : Array.isArray(d?.data) ? d.data : [];
+                      const rawType = String((vA as any)?.vehicleType || (vA as any)?.type || (typeof window !== 'undefined' ? window.location.pathname : '')).toLowerCase();
+                      let key = '';
+                      if (rawType.includes('bus')) key = 'bus';
+                      else if (rawType.includes('bike') || rawType.includes('scooter')) key = 'bike';
+                      else if (rawType.includes('truck')) key = 'truck';
+                      else if (rawType.includes('car') || rawType.includes('suv')) key = 'car';
+                      const filtered = key
+                        ? list.filter((p: any) => String(p.vehicleType || p.type || '').toLowerCase().includes(key))
+                        : list;
+                      setAvailableModels(filtered);
+                    })
+                    .catch(() => {});
+                }
+                setShowAddModal((s) => !s);
+              }}
               style={{
                 border: '1px solid #e2e8f0',
                 borderRadius: '12px',
@@ -304,7 +334,39 @@ export default function CarCompareDetailView({
               <div style={{ width: '56px', height: '56px', borderRadius: '50%', border: '1.5px dashed #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '26px', color: '#64748b', fontWeight: 300 }}>
                 +
               </div>
-              <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#64748b' }}>Add car</span>
+              <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#64748b' }}>Add vehicle</span>
+              {showAddModal && (
+                <select
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => {
+                    const m = availableModels.find((x: any) => String(x._id || x.name) === e.target.value);
+                    if (m) {
+                      setAddedVehicles((prev) => [...prev, { ...m, name: m.productName || m.name, raw: m }]);
+                      setShowAddModal(false);
+                    }
+                  }}
+                  defaultValue=""
+                  className="w-full mt-2 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800"
+                >
+                  <option value="" disabled>Select Brand / Model</option>
+                  {Object.entries(
+                    availableModels.reduce((acc: Record<string, any[]>, m: any) => {
+                      const brand = m.vehicleBrand || m.brandName || 'Other';
+                      if (!acc[brand]) acc[brand] = [];
+                      acc[brand].push(m);
+                      return acc;
+                    }, {})
+                  ).map(([brand, items]) => (
+                    <optgroup key={brand} label={brand}>
+                      {items.map((m: any) => (
+                        <option key={m._id || m.name} value={m._id || m.name}>
+                          {m.productName || m.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              )}
             </button>
           )}
         </div>
@@ -313,7 +375,7 @@ export default function CarCompareDetailView({
       {/* Category Tabs + Search */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px 16px', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-          {['Basic Information', 'Engine', 'Performance', 'Ride & Control', 'Dimensions', 'Comfort', 'Safety', 'Entertainment'].map((tab) => (
+          {['Basic Information', 'Engine', 'Performance', 'Ride & Control', 'Dimensions', 'Comfort', 'Interior', 'Exterior', 'Safety', 'ADAS', 'Advance Internet', 'Entertainment'].map((tab) => (
             <button
               key={tab}
               type="button"
@@ -407,6 +469,19 @@ export default function CarCompareDetailView({
         { label: 'Bluetooth Connectivity', values: vehicles.map(() => '✓') },
         { label: 'USB Ports', values: vehicles.map(() => 'Front & Rear') }
       ])}
+
+      {(() => {
+        const skipKeys = new Set(['_id', '__v', 'images', 'colors', 'variants', 'createdAt', 'updatedAt', 'categoryId', 'subCategoryId', 'subSubCategoryId']);
+        const raw = (vA as any)?.raw || (vA as any) || {};
+        const extraRows = Object.entries(raw)
+          .filter(([k, v]) => !skipKeys.has(k) && v !== null && v !== undefined && v !== '' && typeof v !== 'object')
+          .map(([k, v]) => ({
+            label: k.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase()),
+            values: vehicles.map((veh: any) => String(veh?.raw?.[k] ?? veh?.[k] ?? v ?? '—')),
+          }));
+        if (extraRows.length === 0) return null;
+        return renderSection('all-admin-specs', 'All Added Specifications', extraRows);
+      })()}
 
       {/* Pros & Cons */}
       <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px 20px' }}>
