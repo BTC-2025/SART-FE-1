@@ -280,12 +280,15 @@ export default function SubNavbar() {
           <button
             type="button"
             className="subnav-action-pill-btn"
-            onClick={handleSettingsClick}
-            title="Settings"
-            aria-label="Settings"
+            onClick={() => {
+              setActiveTab('support');
+              router.push('/Help&Support');
+            }}
+            title="Help & Support"
+            aria-label="Help & Support"
           >
             <span className="subnav-action-icon-circle">
-              {/* <i className="fa-solid fa-gear"></i> */}
+              <i className="fa-solid fa-headset"></i>
             </span>
             <span className="subnav-action-text">Help & Support</span>
           </button>

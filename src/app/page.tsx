@@ -90,7 +90,7 @@ export default function Home() {
       setActiveTab('wallet');
     } else if (pathname.startsWith('/profile')) {
       setActiveTab('profile');
-    } else if (pathname.startsWith('/support')) {
+    } else if (pathname.startsWith('/support') || pathname.toLowerCase().includes('help&support') || pathname.toLowerCase().includes('help%26support')) {
       setActiveTab('support');
     } else {
       // Check for top-level tabs (e.g. /store, /wallet)

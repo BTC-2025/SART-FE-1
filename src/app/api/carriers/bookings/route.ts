@@ -52,6 +52,8 @@ export async function OPTIONS() {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const vehicleId = searchParams.get('vehicleId');
+  const userId = searchParams.get('userId');
+  const businessId = searchParams.get('businessId');
   let bookings = readBookings();
 
   if (bookings.length === 0) {
@@ -79,6 +81,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: true, count: matched.length, bookings: matched }, { headers: corsHeaders });
   }
 
+  if (userId) {
+    bookings = bookings.filter((b) => String(b.userId || '') === String(userId));
+  }
+  if (businessId) {
+    bookings = bookings.filter(
+      (b) => String(b.businessId || b.ownerId || '') === String(businessId)
+    );
+  }
+
   return NextResponse.json({ success: true, count: bookings.length, bookings }, { headers: corsHeaders });
 }
 
@@ -92,6 +103,8 @@ export async function POST(request: Request) {
       ...b,
       id,
       bookingId: id,
+      userId: b.userId || 'guest-user',
+      businessId: b.businessId || b.ownerId || '',
       status: b.status || 'Advance Paid - Ready to Dispatch',
       createdAt: b.createdAt || new Date().toISOString()
     };

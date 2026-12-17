@@ -6,8 +6,8 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 9999px;
-  padding: 8px 14px;
-  margin-bottom: 18px;
+  padding: 6px 10.5px;
+  margin-bottom: 13.5px;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
 }
 
@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 9px;
   flex-wrap: wrap;
 }
 
@@ -34,11 +34,11 @@
 .choose-vehicle-dropdown-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7.5px;
   background: linear-gradient(180deg, #4b5278 0%, #343a5e 52%, #292f4d 100%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
-  padding: 6px 14px 6px 12px;
+  padding: 4.5px 10.5px 4.5px 9px;
   color: #ffffff;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -55,16 +55,16 @@
 .choose-vehicle-btn-content {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .label-prefix-icon {
   color: #ea580c;
-  font-size: 13px;
+  font-size: 10px;
 }
 
 .choose-vehicle-prefix {
-  font-size: 12px;
+  font-size: 9px;
   font-weight: 800;
   color: #ea580c;
   letter-spacing: 0.4px;
@@ -74,22 +74,22 @@
 .choose-vehicle-current-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4.5px;
   background: #ea580c;
   color: #ffffff;
-  padding: 3px 10px;
-  border-radius: 14px;
-  font-size: 12px;
+  padding: 2px 7.5px;
+  border-radius: 10.5px;
+  font-size: 9px;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .choose-vehicle-current-pill i {
-  font-size: 11px;
+  font-size: 9px;
 }
 
 .caret-indicator {
-  font-size: 11px;
+  font-size: 9px;
   color: #ea580c;
   transition: transform 0.2s;
   margin-left: 2px;
@@ -103,7 +103,7 @@
   width: 340px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 9px;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
   z-index: 1100;
   overflow: hidden;
@@ -125,11 +125,11 @@
 .choose-dropdown-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
+  gap: 6px;
+  padding: 7.5px 10.5px;
   background: #f8fafc;
   border-bottom: 1px solid #e2e8f0;
-  font-size: 12px;
+  font-size: 9px;
   font-weight: 700;
   color: #475569;
   letter-spacing: 0.3px;
@@ -137,20 +137,20 @@
 
 .choose-dropdown-header i {
   color: #ea580c;
-  font-size: 12px;
+  font-size: 9px;
 }
 
 .choose-dropdown-list {
   max-height: 420px;
   overflow-y: auto;
-  padding: 6px 0;
+  padding: 4.5px 0;
 }
 
 .choose-dropdown-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
+  padding: 7.5px 10.5px;
   cursor: pointer;
   transition: all 0.15s ease;
   border-left: 3px solid transparent;
@@ -169,19 +169,19 @@
 .option-info-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
 }
 
 .option-icon-box {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  width: 27px;
+  height: 27px;
+  border-radius: 6px;
   background: #f1f5f9;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #64748b;
-  font-size: 14px;
+  font-size: 10.5px;
   transition: all 0.15s;
 }
 
@@ -197,7 +197,7 @@
 }
 
 .option-title {
-  font-size: 13px;
+  font-size: 10px;
   font-weight: 700;
   color: #1e293b;
 }
@@ -207,18 +207,18 @@
 }
 
 .option-sub {
-  font-size: 11px;
+  font-size: 9px;
   color: #64748b;
   margin-top: 1px;
 }
 
 .check-selected-icon {
-  font-size: 15px;
+  font-size: 11px;
   color: #ea580c;
 }
 
 .arrow-indicator {
-  font-size: 11px;
+  font-size: 9px;
   color: #cbd5e1;
   transition: transform 0.15s, color 0.15s;
 }
@@ -236,12 +236,12 @@
 .nav-dropdown-trigger-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 7px 13px;
-  font-size: 12px;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 9px;
   font-weight: 700;
   color: #1e293b;
   cursor: pointer;
@@ -263,15 +263,15 @@
   width: 250px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 7.5px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
-  padding: 6px 0;
+  padding: 4.5px 0;
   z-index: 1000;
 }
 
 .dropdown-menu-item {
-  padding: 8px 14px;
-  font-size: 13px;
+  padding: 6px 10.5px;
+  font-size: 10px;
   color: #334155;
   font-weight: 500;
   display: flex;
@@ -294,38 +294,38 @@
 .item-ad-badge {
   background: #f1f5f9;
   color: #64748b;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 3px;
   border: 1px solid #e2e8f0;
 }
 
 .flyout-arrow {
-  font-size: 11px;
+  font-size: 9px;
   color: #94a3b8;
 }
 
 /* Flyout menus */
 .nested-flyout-menu {
   position: absolute;
-  top: -6px;
+  top: -4.5px;
   left: 100%;
   width: 240px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 7.5px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
-  padding: 6px 0;
+  padding: 4.5px 0;
   z-index: 1010;
 }
 
 .flyout-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  font-size: 12.5px;
+  gap: 7.5px;
+  padding: 6px 10.5px;
+  font-size: 9.5px;
   color: #334155;
   cursor: pointer;
   transition: all 0.15s;
@@ -337,7 +337,7 @@
 }
 
 .flyout-item i {
-  font-size: 12px;
+  font-size: 9px;
   color: #ea580c;
 }
 
@@ -345,8 +345,8 @@
   width: 320px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 10px;
+  gap: 4.5px;
+  padding: 7.5px;
   max-height: 340px;
   overflow-y: auto;
 }
@@ -355,9 +355,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 4px;
+  padding: 6px 3px;
   border: 1px solid #f1f5f9;
-  border-radius: 6px;
+  border-radius: 4.5px;
   text-align: center;
   cursor: pointer;
   transition: all 0.15s;
@@ -369,15 +369,15 @@
 }
 
 .brand-thumb-logo {
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   object-fit: cover;
   border-radius: 50%;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .flyout-brand-logo-item span {
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 600;
   color: #334155;
   white-space: nowrap;
@@ -390,13 +390,13 @@
 .btn-sell-vehicle-shortcut {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
+  gap: 4.5px;
+  padding: 5px 10.5px;
   background: #fff7ed;
   border: 1px solid #fdba74;
-  border-radius: 8px;
+  border-radius: 6px;
   color: #c2410c;
-  font-size: 12px;
+  font-size: 9px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s;
@@ -412,7 +412,7 @@
 .cascading-vehicle-selector-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-left: auto;
 }
 
@@ -423,12 +423,12 @@
 .cascading-select-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 7px 12px;
-  font-size: 12px;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 9px;
   font-weight: 600;
   color: #1e293b;
   cursor: pointer;
@@ -457,14 +457,14 @@
 .selected-brand-pill {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4.5px;
   font-weight: 700;
   color: #0f172a;
 }
 
 .brand-pill-logo {
-  width: 18px;
-  height: 18px;
+  width: 13.5px;
+  height: 13.5px;
   border-radius: 50%;
   object-fit: cover;
 }
@@ -483,9 +483,9 @@
   max-width: 94vw;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 10.5px;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.14);
-  padding: 14px;
+  padding: 10.5px;
   z-index: 1050;
   max-height: 470px;
   display: flex;
@@ -496,17 +496,17 @@
 .dropdown-search-strip {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 8px 12px;
-  margin-bottom: 12px;
+  border-radius: 7.5px;
+  padding: 6px 9px;
+  margin-bottom: 9px;
 }
 
 .dropdown-search-strip i {
   color: #94a3b8;
-  font-size: 14px;
+  font-size: 10.5px;
 }
 
 .dropdown-search-strip input {
@@ -514,7 +514,7 @@
   background: transparent;
   outline: none;
   width: 100%;
-  font-size: 13px;
+  font-size: 10px;
   color: #0f172a;
 }
 
@@ -533,20 +533,20 @@
 .brands-logo-grid-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 7.5px;
   overflow-y: auto;
   overflow-x: hidden;
   max-height: 375px;
-  padding-right: 4px;
+  padding-right: 3px;
 }
 
 .brand-grid-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 8px;
+  padding: 7.5px 6px;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 7.5px;
   cursor: pointer;
   text-align: center;
   transition: all 0.15s;
@@ -572,8 +572,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 8px;
-  border-radius: 8px;
+  margin-bottom: 6px;
+  border-radius: 6px;
   overflow: hidden;
   background: #f8fafc;
 }
@@ -586,7 +586,7 @@
 }
 
 .brand-tile-name {
-  font-size: 12px;
+  font-size: 9px;
   font-weight: 700;
   color: #1e293b;
   white-space: nowrap;
@@ -604,9 +604,9 @@
   max-width: 92vw;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 9px;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.14);
-  padding: 12px;
+  padding: 9px;
   z-index: 1050;
   max-height: 430px;
   display: flex;
@@ -614,26 +614,26 @@
 }
 
 .model-panel-header {
-  font-size: 12px;
+  font-size: 9px;
   color: #475569;
-  padding-bottom: 8px;
+  padding-bottom: 6px;
   border-bottom: 1px solid #f1f5f9;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .model-chips-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4.5px;
   overflow-y: auto;
   max-height: 360px;
-  padding: 4px 2px;
+  padding: 3px 2px;
 }
 
 .model-chips-grid.with-images {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 
 @media (max-width: 540px) {
@@ -647,13 +647,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 8px;
-  border-radius: 10px;
+  gap: 4.5px;
+  padding: 6px;
+  border-radius: 7.5px;
   border: 1px solid #e2e8f0;
   background: #f8fafc;
   color: #334155;
-  font-size: 11.5px;
+  font-size: 9px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -677,7 +677,7 @@
 .model-card-thumb-wrap {
   width: 100%;
   height: 64px;
-  border-radius: 6px;
+  border-radius: 4.5px;
   overflow: hidden;
   background: #e2e8f0;
   display: flex;
@@ -701,9 +701,9 @@
 
 .model-check-badge {
   position: absolute;
-  top: 5px;
-  right: 5px;
-  font-size: 13px;
+  top: 4px;
+  right: 4px;
+  font-size: 10px;
   color: #ea580c;
   background: #ffffff;
   border-radius: 50%;
@@ -712,12 +712,12 @@
 .btn-clear-vehicle-selection {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px 10px;
+  gap: 3px;
+  padding: 4.5px 7.5px;
   background: #f1f5f9;
   border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 11px;
+  border-radius: 4.5px;
+  font-size: 9px;
   font-weight: 600;
   color: #64748b;
   cursor: pointer;

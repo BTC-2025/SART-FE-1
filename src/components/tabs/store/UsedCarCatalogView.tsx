@@ -1,25 +1,14 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   UsedCarItem,
-  USED_CARS_MOCK_DATA,
   UsedCarsFilterState,
   INITIAL_USED_CARS_FILTER
 } from './usedCarsData';
-import { USED_BIKES_MOCK_DATA } from './usedBikesData';
-import { USED_COMMERCIAL_MOCK_DATA } from './commercialVehiclesData';
 import { VehicleCategoryType } from './vehicleBrandsModelsData';
-import {
-  ALL_BRAND_CAR_CATALOG,
-  ALL_BRAND_BIKE_CATALOG,
-  ALL_BRAND_TRUCK_CATALOG,
-  ALL_BRAND_AUTO_CATALOG,
-  ALL_BRAND_BUS_CATALOG,
-  ALL_BRAND_TRACTOR_CATALOG,
-  ALL_BRAND_VAN_CATALOG,
-  FULL_INDIA_VEHICLE_CATALOG
-} from './allBrandVehiclesCatalog';
+import { loadCatalogVehicles } from '@/services/vehicleCatalogApi';
 import UsedCarFilterSidebar from './UsedCarFilterSidebar';
 import UsedCarGridCard from './UsedCarGridCard';
 import VehicleSelectorHeader from './VehicleSelectorHeader';
@@ -45,6 +34,7 @@ export default function UsedCarCatalogView({
   cityCatalogFilter = '',
   onClearCityCatalogFilter
 }: UsedCarCatalogViewProps) {
+  const router = useRouter();
   // Primary vehicle category switcher
   const [vehicleType, setVehicleType] = useState<VehicleCategoryType>('All');
   const [selectedBrand, setSelectedBrand] = useState<string>('');
@@ -54,8 +44,10 @@ export default function UsedCarCatalogView({
   const [topSearchKeyword, setTopSearchKeyword] = useState('');
   const [sortBy, setSortBy] = useState<'relevance' | 'price_asc' | 'price_desc' | 'year_desc' | 'km_asc'>('relevance');
   const [currentPage, setCurrentPage] = useState(1);
-  const [backendVehicles, setBackendVehicles] = useState<UsedCarItem[] | null>(null);
-  const [backendSourceLoaded, setBackendSourceLoaded] = useState(false);
+  const [catalogVehicles, setCatalogVehicles] = useState<UsedCarItem[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [adminLoaded, setAdminLoaded] = useState(false);
+  const [businessLoaded, setBusinessLoaded] = useState(false);
   const ITEMS_PER_PAGE = 8; // 2 columns per row x 4 rows
 
   // Sync URL /store/Buy&Sell/<Category> and /store/ExploreNewVehicles(?brand=..&type=..)
@@ -91,156 +83,25 @@ export default function UsedCarCatalogView({
     return () => window.removeEventListener('popstate', syncCategoryFromUrl);
   }, []);
 
-  // Fetch all brands, models & vehicles from Backend API (/api/vehicles)
+  // Load vehicles added by Admin (/AdminSart/api/product/all) and Business
+  // (/api/business/vehicles-catalog/products). Loaded once; the vehicle type
+  // switcher filters the in-memory list instead of refetching.
   useEffect(() => {
-    let cancelled = false;
     const controller = new AbortController();
-
-    Promise.all([
-      fetch('/AdminSart/api/product/all', {
-        cache: 'no-store',
-        signal: controller.signal,
+    setCatalogLoading(true);
+    loadCatalogVehicles(controller.signal)
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        setCatalogVehicles(res.vehicles);
+        setAdminLoaded(res.adminLoaded);
+        setBusinessLoaded(res.businessLoaded);
       })
-        .then((res) => (res.ok ? res.json() : null))
-        .catch(() => null),
-      fetch('/AdminSart/api/category/all', {
-        cache: 'no-store',
-        signal: controller.signal,
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .catch(() => null),
-    ])
-      .then(([adminData, catData]) => {
-        if (cancelled) return;
-
-        const rawCategories = Array.isArray(catData?.categories)
-          ? catData.categories
-          : Array.isArray(catData?.data)
-            ? catData.data
-            : Array.isArray(catData)
-              ? catData
-              : [];
-        const categoryMap = new Map<string, any>();
-        rawCategories.forEach((c: any) => {
-          if (c?._id) categoryMap.set(String(c._id), c);
-        });
-
-        const rawAdminProducts = Array.isArray(adminData?.products)
-          ? adminData.products
-          : Array.isArray(adminData?.data)
-            ? adminData.data
-            : [];
-
-        const normalizeVehicleCategory = (p: any): VehicleCategoryType => {
-          const catObj =
-            typeof p.categoryId === 'object' && p.categoryId !== null
-              ? p.categoryId
-              : categoryMap.get(String(p.categoryId || ''));
-          const raw = [
-            p.vehicleType,
-            catObj?.vehicleType,
-            catObj?.type,
-            catObj?.categoryType,
-            catObj?.name,
-            p.category?.name,
-            typeof p.category === 'string' ? p.category : '',
-            p.subcategoryId?.name,
-            p.specs?.category,
-            p.bodyType,
-            p.name,
-            p.model,
-            p.slug,
-          ]
-            .filter(Boolean)
-            .join(' ')
-            .toLowerCase();
-          if (/bike|scooter|two.?wheeler|motorcycle|splendor|pulsar|raider|ntorq|activa|komaki|classic\s*350/.test(raw)) return 'Bike';
-          if (/truck|lorry|tipper|trailer|furio|signa|prima|ultra\s*e|dost|ace\s*gold/.test(raw)) return 'Truck';
-          if (/bus|starbus|coach|staff\s*bus/.test(raw)) return 'Bus';
-          if (/van|tempo|minivan/.test(raw)) return 'Van';
-          if (/tractor|agri/.test(raw)) return 'Tractor';
-          if (/auto|3.?wheeler|rickshaw/.test(raw)) return 'Auto';
-          return 'Car';
-        };
-
-        const mappedAdminItems: UsedCarItem[] = rawAdminProducts
-          .map((p: any, idx: number): UsedCarItem => {
-            const firstVariant = Array.isArray(p.variants) && p.variants.length > 0 ? p.variants[0] : null;
-            const firstSize = Array.isArray(firstVariant?.sizes) && firstVariant.sizes.length > 0 ? firstVariant.sizes[0] : null;
-            const rawPrice = Number(
-              firstVariant?.price ??
-              firstSize?.price ??
-              p.price ??
-              p.specs?.exShowroomPrice ??
-              p.specs?.onRoadPrice ??
-              550000
-            );
-            const priceDisplay =
-              rawPrice >= 100000
-                ? `₹${(rawPrice / 100000).toFixed(2)} Lakh`
-                : `₹${rawPrice.toLocaleString('en-IN')}`;
-            const img =
-              (Array.isArray(p.image) ? p.image[0] : p.image) ||
-              firstVariant?.images?.[0]?.url ||
-              '/cars/tata-tiago-white.jpg';
-            const vehCat = normalizeVehicleCategory(p);
-            return {
-              id: p._id || `admin-veh-${idx}`,
-              vehicleCategory: vehCat,
-              name: `${p.brand ? `${p.brand} ` : ''}${p.name || p.model || 'Vehicle'}`.trim(),
-              brand: p.brand || 'SART',
-              model: p.name || p.model || 'Vehicle',
-              year: Number(p.year) || new Date().getFullYear(),
-              variant: firstVariant?.size || firstVariant?.label || p.variant || p.specs?.category || 'Standard',
-              price: priceDisplay,
-              rawPrice,
-              emi: `₹${Math.round(rawPrice / 60).toLocaleString('en-IN')}/m`,
-              kms: Number(p.km) || 0,
-              kmsDisplay: `${Number(p.km) || 0} km`,
-              fuel: (p.fuelType || p.specs?.fuelType || p.fuel || 'Petrol') as UsedCarItem['fuel'],
-              transmission: (p.transmission || p.specs?.transmission || p.specs?.gearbox || 'Manual') as UsedCarItem['transmission'],
-              rto: 'DL-01',
-              rtoState: 'Delhi',
-              bodyType: (p.bodyType || p.specs?.bodyType || (vehCat === 'Bike' ? 'Hatchback' : 'SUV')) as UsedCarItem['bodyType'],
-              ownership: 'First owner',
-              sellerType: 'Enterprise Cars',
-              partnerTag: 'Admin Added',
-              seats: Number(p.seats) || (vehCat === 'Bike' ? 2 : 5),
-              badges: ['Certified', 'Admin Added'],
-              location: p.city || userLocationCity || 'Delhi',
-              images: [img],
-              sellerDetails: {
-                name: 'SART Admin',
-                phone: '+91 90000 00000',
-                type: 'Authorized Hub',
-                verified: true,
-                rating: 4.9,
-                address: p.city || userLocationCity || 'Delhi',
-                inspectionScore: '9.5/10',
-              },
-              isCertified: true,
-              isPriceDrop: false,
-              isLuxury: false,
-            };
-          })
-          .filter((item: UsedCarItem) =>
-            vehicleType === 'All' || item.vehicleCategory === vehicleType
-          );
-
-        setBackendVehicles(mappedAdminItems);
-        setBackendSourceLoaded(true);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setBackendVehicles([]);
-          setBackendSourceLoaded(false);
-        }
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setCatalogLoading(false);
       });
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [vehicleType, userLocationCity]);
+    return () => controller.abort();
+  }, []);
 
   // Modals state
   const [offerModalCar, setOfferModalCar] = useState<UsedCarItem | null>(null);
@@ -249,10 +110,24 @@ export default function UsedCarCatalogView({
 
   const [sellerModalCar, setSellerModalCar] = useState<UsedCarItem | null>(null);
 
-  // Show only Admin-added vehicles from backend API
+  // Only vehicles added by Admin / Business, narrowed to the chosen vehicle type
   const baseVehicles = useMemo(() => {
-    return backendVehicles || [];
-  }, [backendVehicles]);
+    if (vehicleType === 'All') return catalogVehicles;
+    if (vehicleType === 'Electric') return catalogVehicles.filter((v) => v.fuel === 'Electric');
+    return catalogVehicles.filter((v) => v.vehicleCategory === vehicleType);
+  }, [catalogVehicles, vehicleType]);
+
+  // Brand -> models map built from the real listings (drives header dropdowns)
+  const brandsModels = useMemo(() => {
+    const map: Record<string, { logo: string; models: string[] }> = {};
+    baseVehicles.forEach((v) => {
+      if (!v.brand) return;
+      const entry = (map[v.brand] ||= { logo: '', models: [] });
+      if (!entry.logo && v.images[0]) entry.logo = v.images[0];
+      if (v.model && !entry.models.includes(v.model)) entry.models.push(v.model);
+    });
+    return map;
+  }, [baseVehicles]);
 
   // Filter application
   const filteredVehicles = useMemo(() => {
@@ -320,12 +195,13 @@ export default function UsedCarCatalogView({
         if (!text.includes(query)) return false;
       }
 
-      // 5. Model Year
-      if (car.year < filters.minYear) return false;
+      // 5. Model Year (vehicles without a year are not hidden by the default range)
+      if (car.year && car.year < filters.minYear) return false;
 
       // 6. Age
       if (filters.carAge.length > 0) {
-        const currentYear = 2024;
+        if (!car.year) return false;
+        const currentYear = new Date().getFullYear();
         const age = currentYear - car.year;
         const matchesAge = filters.carAge.some((a) => {
           if (a === '<1yr') return age <= 1;
@@ -382,8 +258,8 @@ export default function UsedCarCatalogView({
         return false;
       }
 
-      // 15. Seats (for cars)
-      if (vehicleType === 'Car' && filters.seats.length > 0 && !filters.seats.includes(Number(car.seats))) {
+      // 15. Seats
+      if (filters.seats.length > 0 && !filters.seats.includes(Number(car.seats))) {
         return false;
       }
 
@@ -469,19 +345,12 @@ export default function UsedCarCatalogView({
   };
 
   const handleOpenSellerModal = (car: UsedCarItem) => {
-    const rawCat = String((car as any).vehicleCategory || (car as any).category || 'cars-suvs').toLowerCase();
-    let folder = 'explore-new-cars-suvs';
-    if (rawCat.includes('bus')) folder = 'explore-new-buses';
-    else if (rawCat.includes('truck') || rawCat.includes('lorr')) folder = 'explore-new-trucks';
-    else if (rawCat.includes('bike') || rawCat.includes('scooter')) folder = 'explore-new-bikes';
-    const slug = String(car.name || car.id || 'vehicle')
+    const slug = String(car.detailKey || car.model || car.name || car.id || 'vehicle')
       .toLowerCase()
       .replace(/\+/g, '-plus-')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '');
-    const target = `/store/CompareVehicles/${folder}/${slug}`;
-    window.history.pushState({}, '', target);
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    router.push(`/store/newvehicle/${slug}`);
   };
 
   const handleCloseSellerModal = () => {
@@ -512,6 +381,8 @@ export default function UsedCarCatalogView({
         onOpenSellVehicle={onSelectSellVehicle || (() => {})}
         userCity={userLocationCity}
         baseRouteMode={catalogMode === 'new_explore' ? 'explore_new' : 'buy_sell'}
+        brandsModels={brandsModels}
+        vehicles={baseVehicles}
       />
 
       {/* 2. CATALOG HEADER STRIP */}
@@ -556,7 +427,11 @@ export default function UsedCarCatalogView({
             {selectedBrand && <span> • {selectedBrand} {selectedModel}</span>}
           </h2>
           <span className="catalog-cars-count-badge">
-            {filteredVehicles.length} of {baseVehicles.length} Vehicles Available {backendSourceLoaded ? '• Live Backend Catalog' : ''}
+            {catalogLoading
+              ? 'Loading vehicles…'
+              : `${filteredVehicles.length} of ${baseVehicles.length} Vehicles Available${
+                  adminLoaded || businessLoaded ? ' • Live Backend Catalog' : ''
+                }`}
           </span>
         </div>
 
@@ -661,6 +536,7 @@ export default function UsedCarCatalogView({
             totalCount={filteredVehicles.length}
             onResetFilters={handleResetFilters}
             vehicleType={vehicleType}
+            vehicles={baseVehicles}
           />
         </div>
 
@@ -742,18 +618,34 @@ export default function UsedCarCatalogView({
           ) : (
             <div className="used-cars-empty-state animate-fade-in">
               <div className="empty-state-icon">
-                <i className={`fa-solid ${vehicleType === 'Bike' ? 'fa-motorcycle' : 'fa-car-side'}`}></i>
+                <i className={`fa-solid ${catalogLoading ? 'fa-spinner fa-spin' : vehicleType === 'Bike' ? 'fa-motorcycle' : 'fa-car-side'}`}></i>
               </div>
-              <h3>No matching {vehicleType === 'Bike' ? 'bikes' : vehicleType === 'Truck' ? 'trucks' : vehicleType === 'Van' ? 'commercial vans' : vehicleType === 'Bus' ? 'buses' : vehicleType === 'Tractor' ? 'tractors' : vehicleType === 'Auto' ? '3-wheelers' : 'vehicles'} found</h3>
-              <p>We couldn&apos;t find any {vehicleType.toLowerCase()} matching your selected brand, model, or filter criteria.</p>
-              <button
-                type="button"
-                className="btn-empty-reset"
-                onClick={handleResetFilters}
-              >
-                <i className="fa-solid fa-arrow-rotate-left"></i>
-                <span>Reset All Filters</span>
-              </button>
+              {catalogLoading ? (
+                <h3>Loading vehicles…</h3>
+              ) : !adminLoaded && !businessLoaded ? (
+                <>
+                  <h3>Vehicle catalog is unreachable</h3>
+                  <p>We couldn&apos;t reach the Admin or Business vehicle services. Please try again in a moment.</p>
+                </>
+              ) : baseVehicles.length === 0 ? (
+                <>
+                  <h3>No vehicles added yet</h3>
+                  <p>Vehicles added by Admin and Business partners will appear here.</p>
+                </>
+              ) : (
+                <>
+                  <h3>No matching vehicles found</h3>
+                  <p>We couldn&apos;t find any vehicle matching your selected brand, model, or filter criteria.</p>
+                  <button
+                    type="button"
+                    className="btn-empty-reset"
+                    onClick={handleResetFilters}
+                  >
+                    <i className="fa-solid fa-arrow-rotate-left"></i>
+                    <span>Reset All Filters</span>
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>

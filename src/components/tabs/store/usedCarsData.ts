@@ -12,13 +12,13 @@ export interface UsedCarItem {
   emi: string;
   kms: number;
   kmsDisplay: string;
-  fuel: 'Petrol' | 'Diesel' | 'Electric' | 'CNG';
-  transmission: 'Automatic' | 'Manual';
+  fuel: 'Petrol' | 'Diesel' | 'Electric' | 'CNG' | (string & {});
+  transmission: 'Automatic' | 'Manual' | (string & {});
   rto: string;
   rtoState: string;
-  bodyType: 'Hatchback' | 'SUV' | 'Sedan' | 'MUV' | 'Minivan' | 'Convertible' | 'Coupe' | 'Pickup Truck';
-  ownership: 'First owner' | 'Second owner' | 'Third owner or more';
-  sellerType: 'All Cars' | 'Partner Cars' | 'Enterprise Cars' | 'Direct Owner Cars';
+  bodyType: 'Hatchback' | 'SUV' | 'Sedan' | 'MUV' | 'Minivan' | 'Convertible' | 'Coupe' | 'Pickup Truck' | (string & {});
+  ownership: 'First owner' | 'Second owner' | 'Third owner or more' | (string & {});
+  sellerType: 'All Cars' | 'Partner Cars' | 'Enterprise Cars' | 'Direct Owner Cars' | 'Admin Listed' | 'Business Listed';
   premiumSeller?: 'Cars24' | 'Spinny';
   partnerTag: string; // 'Cars24 | Ad' | 'Crest Corner | Featured' | 'Cars24' | 'Spinny' | 'Partner | Featured' | 'Partner'
   saveAmount?: string; // 'Save ₹15k'
@@ -40,6 +40,18 @@ export interface UsedCarItem {
   isCertified: boolean;
   isPriceDrop: boolean;
   isLuxury: boolean;
+
+  // --- Live catalog fields (Admin / Business listings) ---
+  /** Which backend added this vehicle. Unset for legacy mock rows. */
+  source?: 'admin' | 'business';
+  /** Cabin / body description exactly as entered by the lister (e.g. "12 Cabin"). */
+  cabin?: string;
+  /** Whether the lister entered a price / km / year; used so the UI never invents them. */
+  hasPrice?: boolean;
+  hasYear?: boolean;
+  hasKms?: boolean;
+  /** Raw backend _id, used to open the vehicle detail page. */
+  detailKey?: string;
 }
 
 export const USED_CARS_MOCK_DATA: UsedCarItem[] = [

@@ -15,6 +15,7 @@ import {
   SlidersHorizontal,
   Crown,
   CloudSun,
+  Bus,
 } from 'lucide-react';
 import Subscription from './account/Subscription';
 import Personalinfo from './account/Personalinfo';
@@ -22,6 +23,7 @@ import Security from './account/Security';
 import Password from './account/Password';
 import Weathercondition from './account/Weathercondition';
 import PaymentPage from './account/PaymentPage';
+import UserBusPasses from './buspass/UserBusPasses';
 
 const ROUTE_BY_KEY = {
   home: '/Manageyouraccount',
@@ -31,6 +33,7 @@ const ROUTE_BY_KEY = {
   security: '/Manageyouraccount/Security',
   password: '/Manageyouraccount/Password',
   weather: '/Manageyouraccount/Weathercondition',
+  buspass: '/Manageyouraccount/BusPass',
 };
 
 function keyFromPath(pathname) {
@@ -41,6 +44,7 @@ function keyFromPath(pathname) {
   if (p.includes('/manageyouraccount/security')) return 'security';
   if (p.includes('/manageyouraccount/password')) return 'password';
   if (p.includes('/manageyouraccount/weathercondition')) return 'weather';
+  if (p.includes('/manageyouraccount/buspass')) return 'buspass';
   return 'home';
 }
 
@@ -52,6 +56,7 @@ const SIDEBAR_ITEMS = [
   { key: 'password', label: 'Password & keys', icon: KeyRound, color: '#2563eb' },
   { key: 'people', label: 'People & sharing', icon: Users, color: '#ec4899' },
   { key: 'weather', label: 'Weather condition', icon: CloudSun, color: '#0ea5e9' },
+  { key: 'buspass', label: 'Bus Pass', icon: Bus, color: '#059669' },
 ];
 
 const QUICK_CHIPS = ['My password', 'Linked Devices', 'Password Manager', 'My Activity', 'Email'];
@@ -259,7 +264,9 @@ export default function ManageAccountView({ partnerDetails }) {
 
         {active === 'weather' && <Weathercondition />}
 
-        {!['home', 'personal', 'payments', 'security', 'password', 'weather'].includes(active) && (
+        {active === 'buspass' && <UserBusPasses />}
+
+        {!['home', 'personal', 'payments', 'security', 'password', 'weather', 'buspass'].includes(active) && (
           <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
             <h2 className="text-lg font-bold text-slate-900 capitalize">
               {SIDEBAR_ITEMS.find((i) => i.key === active)?.label}

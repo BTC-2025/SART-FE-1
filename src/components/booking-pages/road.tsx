@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import '../tabs/BookingsTab.css';
+import { getCurrentUserId, getUserKey } from '@/lib/currentUser';
 
 export default function RoadBooking({ selectedVehicleType, handleBackToFleet }: { selectedVehicleType: string, handleBackToFleet: () => void }) {
   const [activeSubTab, setActiveSubTab] = useState<'book' | 'upcoming' | 'past' | 'cancelled'>('book');
@@ -36,7 +37,8 @@ export default function RoadBooking({ selectedVehicleType, handleBackToFleet }: 
   const [cancelledBookings, setCancelledBookings] = useState<any[]>([]);
 
   useEffect(() => {
-    const saved = localStorage.getItem('sart_bookings_road');
+    const uid = getCurrentUserId();
+    const saved = localStorage.getItem(getUserKey('sart_bookings_road', uid));
     if (saved) {
       try {
         const data = JSON.parse(saved);
@@ -44,11 +46,17 @@ export default function RoadBooking({ selectedVehicleType, handleBackToFleet }: 
         setPastBookings(data.pastBookings || []);
         setCancelledBookings(data.cancelledBookings || []);
       } catch (e) {}
+    } else {
+      setActiveBooking(null);
+      setPastBookings([]);
+      setCancelledBookings([]);
     }
   }, []);
 
   const saveToStorage = (active: any, past: any[], cancelled: any[]) => {
-    localStorage.setItem('sart_bookings_road', JSON.stringify({
+    const uid = getCurrentUserId();
+    localStorage.setItem(getUserKey('sart_bookings_road', uid), JSON.stringify({
+      userId: uid,
       activeBooking: active,
       pastBookings: past,
       cancelledBookings: cancelled
@@ -91,10 +99,12 @@ export default function RoadBooking({ selectedVehicleType, handleBackToFleet }: 
     setActiveBooking(newBooking);
     saveToStorage(newBooking, pastBookings, cancelledBookings);
     
-    // Save to global storage for PNR tracking
-    const globalBookingsStr = localStorage.getItem('sart_global_bookings');
+    // Save to per-user storage for PNR tracking
+    const globalKey = getUserKey('sart_global_bookings');
+    const globalBookingsStr = localStorage.getItem(globalKey);
     let globalBookings = globalBookingsStr ? JSON.parse(globalBookingsStr) : [];
     globalBookings.push({
+      userId: getCurrentUserId(),
       pnr: newBooking.pnr,
       bookingId: newBooking.id,
       title: `${selectedVehicleType.toUpperCase()} RIDE`,
@@ -108,7 +118,7 @@ export default function RoadBooking({ selectedVehicleType, handleBackToFleet }: 
       destinationDate: new Date().toLocaleDateString(),
       stops: []
     });
-    localStorage.setItem('sart_global_bookings', JSON.stringify(globalBookings));
+    localStorage.setItem(globalKey, JSON.stringify(globalBookings));
 
     setBookingStep(0);
     setActiveSubTab('upcoming');
@@ -122,11 +132,12 @@ export default function RoadBooking({ selectedVehicleType, handleBackToFleet }: 
       saveToStorage(null, updatedPast, cancelledBookings);
       setActiveSubTab('past');
 
-      const globalStr = localStorage.getItem('sart_global_bookings');
+      const globalKey = getUserKey('sart_global_bookings');
+      const globalStr = localStorage.getItem(globalKey);
       if (globalStr) {
         let globals = JSON.parse(globalStr);
         globals = globals.map((g: any) => g.bookingId === activeBooking.id ? { ...g, statusText: 'COMPLETED' } : g);
-        localStorage.setItem('sart_global_bookings', JSON.stringify(globals));
+        localStorage.setItem(globalKey, JSON.stringify(globals));
       }
     }
   };
@@ -148,11 +159,12 @@ export default function RoadBooking({ selectedVehicleType, handleBackToFleet }: 
       saveToStorage(null, pastBookings, updatedCancelled);
       setActiveSubTab('cancelled');
 
-      const globalStr = localStorage.getItem('sart_global_bookings');
+      const globalKey = getUserKey('sart_global_bookings');
+      const globalStr = localStorage.getItem(globalKey);
       if (globalStr) {
         let globals = JSON.parse(globalStr);
         globals = globals.map((g: any) => g.bookingId === activeBooking.id ? { ...g, statusText: 'CANCELLED' } : g);
-        localStorage.setItem('sart_global_bookings', JSON.stringify(globals));
+        localStorage.setItem(globalKey, JSON.stringify(globals));
       }
     }
   };

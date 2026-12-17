@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Navbar from '@/components/Navbar';
+import SubNavbar from '@/components/SubNavbar';
 import ManageAccountView from '../../../components/ManageAccountView';
 
 export default function ManageYourAccountPage() {
@@ -15,5 +17,13 @@ export default function ManageYourAccountPage() {
     }
   }, []);
 
-  return <ManageAccountView partnerDetails={userDetails} />;
+  return (
+    <div className="web-app-layout">
+      <Navbar />
+      <SubNavbar />
+      <main className="web-main-content">
+        <ManageAccountView partnerDetails={userDetails} />
+      </main>
+    </div>
+  );
 }

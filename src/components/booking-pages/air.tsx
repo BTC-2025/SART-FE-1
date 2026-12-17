@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import '../tabs/BookingsTab.css';
+import { getCurrentUserId, getUserKey } from '@/lib/currentUser';
 
 const AIRPORTS = [
   { code: 'DEL', name: 'Indira Gandhi International Airport (New Delhi)' },
@@ -50,12 +51,14 @@ export default function AirBooking({ selectedVehicleType, handleBackToFleet }: {
   const [showTicketModal, setShowTicketModal] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem(`sart_bookings_air_${selectedVehicleType}`);
+    const saved = localStorage.getItem(getUserKey(`sart_bookings_air_${selectedVehicleType}`));
     if (saved) {
       try {
         const data = JSON.parse(saved);
         setActiveBooking(data.activeBooking || null);
       } catch (e) {}
+    } else {
+      setActiveBooking(null);
     }
   }, [selectedVehicleType]);
 
@@ -100,12 +103,14 @@ export default function AirBooking({ selectedVehicleType, handleBackToFleet }: {
     };
     
     setActiveBooking(newBooking);
-    localStorage.setItem(`sart_bookings_air_${selectedVehicleType}`, JSON.stringify({ activeBooking: newBooking }));
+    localStorage.setItem(getUserKey(`sart_bookings_air_${selectedVehicleType}`), JSON.stringify({ userId: getCurrentUserId(), activeBooking: newBooking }));
     
-    // Save to global storage for PNR tracking
-    const globalBookingsStr = localStorage.getItem('sart_global_bookings');
+    // Save to per-user storage for PNR tracking
+    const globalKey = getUserKey('sart_global_bookings');
+    const globalBookingsStr = localStorage.getItem(globalKey);
     let globalBookings = globalBookingsStr ? JSON.parse(globalBookingsStr) : [];
     globalBookings.push({
+      userId: getCurrentUserId(),
       pnr: newBooking.pnr,
       bookingId: newBooking.id,
       title: `${selectedVehicleType.toUpperCase()} BOOKING`,
@@ -119,7 +124,7 @@ export default function AirBooking({ selectedVehicleType, handleBackToFleet }: {
       destinationDate: new Date().toLocaleDateString(),
       stops: []
     });
-    localStorage.setItem('sart_global_bookings', JSON.stringify(globalBookings));
+    localStorage.setItem(globalKey, JSON.stringify(globalBookings));
 
     setSearchStep(0);
     setActiveSubTab('upcoming');
@@ -127,7 +132,7 @@ export default function AirBooking({ selectedVehicleType, handleBackToFleet }: {
 
   const cancelRide = () => {
     setActiveBooking(null);
-    localStorage.setItem(`sart_bookings_air_${selectedVehicleType}`, JSON.stringify({ activeBooking: null }));
+    localStorage.setItem(getUserKey(`sart_bookings_air_${selectedVehicleType}`), JSON.stringify({ userId: getCurrentUserId(), activeBooking: null }));
     setActiveSubTab('past');
   };
 

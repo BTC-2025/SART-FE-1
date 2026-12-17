@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { AppState, Booking, CartItem, NotificationItem, Transaction } from './types';
 
 const DEFAULT_STATE: AppState = {
@@ -104,8 +104,13 @@ export const useSartStore = create<SartStore>()(
 
       addToCart: (item) =>
         set((state) => {
+          const safeImage =
+            typeof item.image === 'string' && item.image.startsWith('data:image/') && item.image.length > 2048
+              ? undefined
+              : item.image;
           const itemWithTimestamp = {
             ...item,
+            image: safeImage,
             savedAt: item.savedAt || Date.now(),
           };
           const existing = state.cart.find((i) => i.id === item.id);
@@ -213,10 +218,50 @@ export const useSartStore = create<SartStore>()(
     }),
     {
       name: 'sart-storage-v2', // unique name
+      storage: createJSONStorage(() => ({
+        getItem: (name) => {
+          if (typeof window === 'undefined') return null;
+          try {
+            return window.localStorage.getItem(name);
+          } catch {
+            return null;
+          }
+        },
+        setItem: (name, value) => {
+          if (typeof window === 'undefined') return;
+          try {
+            window.localStorage.setItem(name, value);
+          } catch {
+            try {
+              const slim = JSON.parse(value);
+              if (Array.isArray(slim?.state?.cart)) {
+                slim.state.cart = slim.state.cart.map((c: any) => ({
+                  ...c,
+                  image: typeof c?.image === 'string' && c.image.startsWith('data:image/') ? undefined : c?.image,
+                }));
+              }
+              window.localStorage.setItem(name, JSON.stringify(slim));
+            } catch {
+              // ignore storage quota errors so UI never crashes
+            }
+          }
+        },
+        removeItem: (name) => {
+          if (typeof window === 'undefined') return;
+          try {
+            window.localStorage.removeItem(name);
+          } catch {
+            // ignore
+          }
+        },
+      })),
       partialize: (state) => ({
         wallet: state.wallet,
         bookings: state.bookings,
-        cart: state.cart,
+        cart: state.cart.map((c) => ({
+          ...c,
+          image: typeof c.image === 'string' && c.image.startsWith('data:image/') && c.image.length > 2048 ? undefined : c.image,
+        })),
         wishlist: state.wishlist,
         location: state.location,
       }), // only persist these fields

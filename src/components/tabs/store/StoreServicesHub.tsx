@@ -445,18 +445,19 @@ export default function StoreServicesHub({
               type="button"
               onClick={handleRegisterServiceClick}
               style={{
-                background: '#2563eb',
+                background: 'linear-gradient(135deg, #2563eb 0%, #06b6d4 100%)',
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: '999px',
-                padding: '10px 18px',
-                fontSize: '13.5px',
+                padding: '8px 16px',
+                fontSize: '12px',
                 fontWeight: 700,
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '8px',
-                whiteSpace: 'nowrap'
+                gap: '6px',
+                whiteSpace: 'nowrap',
+                boxShadow: '0 4px 12px rgba(37, 99, 235, 0.24)'
               }}
             >
               <i className="fa-solid fa-circle-plus"></i>
@@ -466,7 +467,7 @@ export default function StoreServicesHub({
 
           <div className="boodmo-dropdown-row">
             <div className="boodmo-select-col">
-              <label><i className="fa-solid fa-shapes"></i> 1. Vehicle Type</label>
+              <label><i className="fa-solid fa-car-side" style={{ color: '#0284c7' }}></i> Vehicle Type</label>
               <select
                 value={selectedVehicleType}
                 onChange={(e) => handleVehicleTypeChange(e.target.value)}
@@ -479,7 +480,7 @@ export default function StoreServicesHub({
             </div>
 
             <div className="boodmo-select-col">
-              <label><i className="fa-solid fa-copyright"></i> 2. Brand / Make</label>
+              <label><i className="fa-solid fa-shield-halved" style={{ color: '#0284c7' }}></i> Brand / Make</label>
               <select
                 value={selectedBrand}
                 onChange={(e) => handleBrandChange(e.target.value)}
@@ -493,7 +494,7 @@ export default function StoreServicesHub({
             </div>
 
             <div className="boodmo-select-col">
-              <label><i className="fa-solid fa-car-rear"></i> 3. Model</label>
+              <label><i className="fa-solid fa-car-rear" style={{ color: '#0284c7' }}></i> Model</label>
               <select
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
@@ -507,7 +508,7 @@ export default function StoreServicesHub({
             </div>
 
             <div className="boodmo-select-col">
-              <label><i className="fa-regular fa-calendar-check"></i> 4. Year</label>
+              <label><i className="fa-regular fa-calendar-check" style={{ color: '#0284c7' }}></i> Year</label>
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
@@ -521,7 +522,7 @@ export default function StoreServicesHub({
             </div>
 
             <div className="boodmo-select-col">
-              <label><i className="fa-solid fa-gas-pump"></i> 5. Fuel / Variant</label>
+              <label><i className="fa-solid fa-gas-pump" style={{ color: '#0284c7' }}></i> Fuel / Variant</label>
               <select
                 value={selectedFuel}
                 onChange={(e) => setSelectedFuel(e.target.value)}
@@ -676,9 +677,6 @@ export default function StoreServicesHub({
                         <section key={rowTitle} className="srv23-row-section">
                           <div className="srv23-row-section-header">
                             <h4>{rowTitle}</h4>
-                            <span className="srv23-row-section-tag">
-                              Row {rIdx + 1} &bull; {rowItems.length} Services
-                            </span>
                           </div>
                           <div className="srv23-cards-grid">
                             {rowItems.map((item) => renderCard(item))}

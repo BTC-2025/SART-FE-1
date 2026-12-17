@@ -1,0 +1,56 @@
+[
+  {
+    "_id": "tkt_mxr1u47p_za76",
+    "ticketId": "TKT-1042",
+    "userId": "cmxfnjgjl001o1y5g129ls9ol",
+    "userName": "SAI kumar",
+    "phone": "8976543214",
+    "email": "saip1997@bnxmail.com",
+    "city": "Vellore",
+    "category": "Plan My Trip",
+    "rideId": "ORD-9TR0J4H9",
+    "subject": "BIKE Ride Booking",
+    "description": "ones check on this",
+    "status": "Resolved",
+    "priority": "Medium",
+    "messages": [
+      {
+        "sender": "user",
+        "text": "ones check on this",
+        "timestamp": "2026-12-17T04:18:18.709Z"
+      },
+      {
+        "sender": "bot",
+        "text": "Ticket TKT-1042 has been created. A SART support specialist will review it shortly.",
+        "timestamp": "2026-12-17T04:18:18.709Z"
+      },
+      {
+        "sender": "user",
+        "text": "hii sir",
+        "timestamp": "2026-12-17T04:18:30.640Z"
+      },
+      {
+        "sender": "agent",
+        "text": "hii mam",
+        "timestamp": "2026-12-17T04:18:37.175Z"
+      },
+      {
+        "sender": "agent",
+        "text": "i will check now",
+        "timestamp": "2026-12-17T04:18:55.188Z"
+      },
+      {
+        "sender": "user",
+        "text": "sure",
+        "timestamp": "2026-12-17T04:19:05.703Z"
+      },
+      {
+        "sender": "agent",
+        "text": "i will rise the issue on this",
+        "timestamp": "2026-12-17T04:19:28.206Z"
+      }
+    ],
+    "createdAt": "2026-12-17T04:18:18.709Z",
+    "updatedAt": "2026-12-17T12:30:50.491Z"
+  }
+]

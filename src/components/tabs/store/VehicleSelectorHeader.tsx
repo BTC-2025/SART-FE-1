@@ -1,13 +1,12 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  VehicleCategoryType,
-  getBrandsForCategory,
-  BrandInfo
-} from './vehicleBrandsModelsData';
-import { buildVehicleImageUrl } from './allBrandVehiclesCatalog';
+import { VehicleCategoryType } from './vehicleBrandsModelsData';
+import { UsedCarItem } from './usedCarsData';
 import './VehicleSelectorHeader.css';
+
+/** Brand -> { first listing image, model names } built from the real listings. */
+export type HeaderBrandsModels = Record<string, { logo: string; models: string[] }>;
 
 interface VehicleSelectorHeaderProps {
   selectedVehicleType: VehicleCategoryType;
@@ -20,6 +19,10 @@ interface VehicleSelectorHeaderProps {
   onOpenSellVehicle: () => void;
   userCity: string;
   baseRouteMode?: 'buy_sell' | 'explore_new';
+  /** Brands/models taken from vehicles added by Admin / Business. */
+  brandsModels: HeaderBrandsModels;
+  /** Vehicles added by Admin / Business for the selected vehicle type. */
+  vehicles: UsedCarItem[];
 }
 
 const CATEGORY_TABS: { id: VehicleCategoryType; label: string; icon: string; desc: string }[] = [
@@ -44,7 +47,9 @@ export default function VehicleSelectorHeader({
   showToast,
   onOpenSellVehicle,
   userCity,
-  baseRouteMode = 'buy_sell'
+  baseRouteMode = 'buy_sell',
+  brandsModels,
+  vehicles
 }: VehicleSelectorHeaderProps) {
   // Category dropdown state
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
@@ -106,15 +111,30 @@ export default function VehicleSelectorHeader({
   const activeCategoryObj = CATEGORY_TABS.find(t => t.id === selectedVehicleType) || CATEGORY_TABS[0];
 
   // Active brands pool for selected category
-  const currentBrandsMap = getBrandsForCategory(selectedVehicleType);
-  const brandNames = Object.keys(currentBrandsMap);
+  const currentBrandsMap = brandsModels;
+  const brandNames = Object.keys(currentBrandsMap).sort((a, b) => a.localeCompare(b));
+
+  // Lists for the flyout menus come from real listings, never from canned names
+  const electricVehicles = vehicles.filter((v) => v.fuel === 'Electric').slice(0, 6);
+  const listedVehicles = vehicles.slice(0, 6);
+  const listedCities = Array.from(
+    new Set(
+      vehicles
+        .map((v) => (v.location.includes(',') ? v.location.split(',').pop()!.trim() : v.location))
+        .filter(Boolean)
+    )
+  );
+  const modelImage = (brand: string, model: string) =>
+    vehicles.find((v) => v.brand === brand && v.model === model)?.images[0] ||
+    currentBrandsMap[brand]?.logo ||
+    '';
 
   const filteredBrands = brandNames.filter(b =>
     b.toLowerCase().includes(brandSearchQuery.toLowerCase())
   );
 
   // Models for selected brand
-  const currentBrandInfo: BrandInfo | undefined = currentBrandsMap[selectedBrand];
+  const currentBrandInfo = currentBrandsMap[selectedBrand];
   const availableModels = currentBrandInfo ? currentBrandInfo.models : [];
 
   return (
@@ -129,10 +149,11 @@ export default function VehicleSelectorHeader({
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: '36px',
-            height: '36px',
+            width: '27px',
+            height: '27px',
+            fontSize: '11px',
             borderRadius: '9999px',
-            border: '1px solid #cbd5e1',
+            border: '1px solid #d5dbe3',
             background: '#ffffff',
             color: '#0f172a',
             cursor: 'pointer',
@@ -281,22 +302,16 @@ export default function VehicleSelectorHeader({
 
                 {activeSubMenu === 'electric' && (
                   <div className="nested-flyout-menu animate-fade-in">
-                    {(selectedVehicleType === 'Bike'
-                      ? ['Ola Electric', 'Ather Energy', 'Vida (Hero)', 'Revolt', 'Chetak', 'TVS iQube']
-                      : selectedVehicleType === 'Truck'
-                        ? ['Euler HiLoad EV', 'Switch IeV3', 'Switch IeV4', 'Montra Eviator', 'Tata Ace EV']
-                        : selectedVehicleType === 'Auto'
-                          ? ['Mahindra Treo Zor', 'Piaggio Ape E-City', 'Altigreen neEV', 'Bajaj Chetak Auto']
-                          : selectedVehicleType === 'Bus'
-                            ? ['Olectra K9', 'JBM Eco-Life', 'Tata Ultra Urban EV']
-                            : ['Tata Nexon EV', 'MG ZS EV', 'Mahindra XUV400', 'Hyundai Ioniq 5', 'BYD Atto 3']
-                    ).map(m => (
+                    {electricVehicles.length === 0 && (
+                      <div className="flyout-item"><span>No electric vehicles listed yet</span></div>
+                    )}
+                    {electricVehicles.map(v => v.name).filter((m, i, arr) => arr.indexOf(m) === i).map(m => (
                       <div
                         key={m}
                         className="flyout-item"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onBrandChange(m.split(' ')[0]);
+                          onBrandChange(electricVehicles.find(v => v.name === m)?.brand || '');
                           if (typeof window !== 'undefined') {
                             window.history.pushState({}, '', '/store/AllElectricVehicles');
                             window.dispatchEvent(new PopStateEvent('popstate'));
@@ -330,18 +345,10 @@ export default function VehicleSelectorHeader({
 
                 {activeSubMenu === 'popular' && (
                   <div className="nested-flyout-menu animate-fade-in">
-                    {(selectedVehicleType === 'Truck'
-                      ? ['Tata Ace Gold', 'Ashok Leyland Bada Dost', 'Mahindra Bolero Pik-Up', 'BharatBenz 1217C']
-                      : selectedVehicleType === 'Auto'
-                        ? ['Bajaj Maxima Z', 'Piaggio Ape DX', 'Mahindra Alfa', 'TVS King Deluxe']
-                        : selectedVehicleType === 'Bus'
-                          ? ['Tata Starbus', 'Force Traveller', 'Ashok Leyland Viking', 'Volvo 9600']
-                          : selectedVehicleType === 'Tractor'
-                            ? ['Mahindra Arjun Novo', 'Swaraj 744 FE', 'John Deere 5310', 'JCB 3DX Plus']
-                            : selectedVehicleType === 'Bike'
-                              ? ['Royal Enfield Classic 350', 'TVS Apache RTR', 'Yamaha MT-15', 'Hero Splendor+']
-                              : ['Hyundai Creta', 'Maruti Suzuki Swift', 'Tata Nexon', 'Mahindra Scorpio-N', 'Honda City']
-                    ).map(p => (
+                    {listedVehicles.length === 0 && (
+                      <div className="flyout-item"><span>No vehicles listed yet</span></div>
+                    )}
+                    {listedVehicles.map(v => v.name).filter((p, i, arr) => arr.indexOf(p) === i).map(p => (
                       <div
                         key={p}
                         className="flyout-item"
@@ -593,7 +600,10 @@ export default function VehicleSelectorHeader({
 
                 {activeSubMenu === 'city' && (
                   <div className="nested-flyout-menu animate-fade-in">
-                    {['Chennai', 'Bengaluru', 'Mumbai', 'Delhi NCR', 'Hyderabad', 'Coimbatore', 'Pune'].map(c => (
+                    {listedCities.length === 0 && (
+                      <div className="flyout-item"><span>No cities listed yet</span></div>
+                    )}
+                    {listedCities.map(c => (
                       <div
                         key={c}
                         className="flyout-item"
@@ -728,12 +738,9 @@ export default function VehicleSelectorHeader({
                       >
                         <div className="brand-tile-logo-box">
                           <img
-                            src={buildVehicleImageUrl(bName, b.models[0] || '', selectedVehicleType)}
+                            src={b.logo}
                             alt=""
                             className="tile-logo-img"
-                            onError={(e) => {
-                              e.currentTarget.src = b.logo;
-                            }}
                           />
                         </div>
                         <span className="brand-tile-name">{bName}</span>
@@ -762,9 +769,9 @@ export default function VehicleSelectorHeader({
             >
               {selectedModel ? (
                 <div className="selected-brand-pill">
-                  {selectedBrand && (
+                  {selectedBrand && modelImage(selectedBrand, selectedModel) && (
                     <img
-                      src={buildVehicleImageUrl(selectedBrand, selectedModel, selectedVehicleType)}
+                      src={modelImage(selectedBrand, selectedModel)}
                       alt=""
                       className="brand-pill-logo"
                     />
@@ -798,13 +805,10 @@ export default function VehicleSelectorHeader({
                     >
                       <div className="model-card-thumb-wrap">
                         <img
-                          src={buildVehicleImageUrl(selectedBrand, m, selectedVehicleType)}
+                          src={modelImage(selectedBrand, m)}
                           alt=""
                           className="model-card-thumb"
                           loading="lazy"
-                          onError={(e) => {
-                            if (currentBrandInfo?.logo) e.currentTarget.src = currentBrandInfo.logo;
-                          }}
                         />
                       </div>
                       <span className="model-card-title">{m}</span>

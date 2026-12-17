@@ -538,15 +538,15 @@ function CarrierContent() {
           borderRadius: '16px',
           border: '1px solid #e5e7eb',
           boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
-          padding: '16px 20px',
+          padding: '10px 16px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '12px'
+          gap: '8px'
         }}
       >
         {/* Top Header Row: 🚚 Carrier */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '18px', fontWeight: '800', color: '#0f172a' }}>
-          <i className="fa-solid fa-truck-fast" style={{ color: '#0ea5e9', fontSize: '20px' }}></i>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '15px', fontWeight: '800', color: '#0f172a' }}>
+          <i className="fa-solid fa-truck-fast" style={{ color: '#0ea5e9', fontSize: '17px' }}></i>
           <span>Carrier</span>
         </div>
 
@@ -559,7 +559,7 @@ function CarrierContent() {
             borderRadius: '12px',
             background: '#ffffff',
             position: 'relative',
-            minHeight: '74px'
+            minHeight: '54px'
           }}
         >
           {/* FROM Box */}
@@ -567,7 +567,7 @@ function CarrierContent() {
             style={{
               flex: 1.2,
               minWidth: 0,
-              padding: '10px 18px',
+              padding: '6px 14px',
               borderRight: '1px solid #e2e8f0',
               position: 'relative',
               display: 'flex',
@@ -591,10 +591,10 @@ function CarrierContent() {
               }}
               placeholder="origin"
               style={{
-                fontSize: '16px',
+                fontSize: '14px',
                 fontWeight: 900,
                 color: '#0f172a',
-                lineHeight: 1.2,
+                lineHeight: 1.15,
                 border: 'none',
                 outline: 'none',
                 background: 'transparent',
@@ -682,7 +682,7 @@ function CarrierContent() {
             style={{
               flex: 1.2,
               minWidth: 0,
-              padding: '10px 18px 10px 24px',
+              padding: '6px 14px 6px 20px',
               borderRight: '1px solid #e2e8f0',
               position: 'relative',
               display: 'flex',
@@ -706,10 +706,10 @@ function CarrierContent() {
               }}
               placeholder="destination"
               style={{
-                fontSize: '16px',
+                fontSize: '14px',
                 fontWeight: 900,
                 color: '#0f172a',
-                lineHeight: 1.2,
+                lineHeight: 1.15,
                 border: 'none',
                 outline: 'none',
                 background: 'transparent',
@@ -732,7 +732,7 @@ function CarrierContent() {
             style={{
               flex: 1.4,
               minWidth: 0,
-              padding: '10px 20px',
+              padding: '6px 16px',
               cursor: 'pointer',
               position: 'relative',
               display: 'flex',
@@ -880,9 +880,9 @@ function CarrierContent() {
               color: '#ffffff',
               border: 'none',
               borderRadius: '0 11px 11px 0',
-              padding: '0 32px',
-              height: '74px',
-              fontSize: '16px',
+              padding: '0 26px',
+              height: '54px',
+              fontSize: '14.5px',
               fontWeight: 800,
               cursor: 'pointer',
               display: 'flex',

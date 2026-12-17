@@ -35,8 +35,19 @@ export async function OPTIONS() {
   return new Response(null, { status: 200, headers: corsHeaders });
 }
 
-export async function GET() {
-  const notifs = readNotifications();
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const businessId = searchParams.get('businessId');
+  const userId = searchParams.get('userId');
+  let notifs = readNotifications();
+  if (businessId) {
+    notifs = notifs.filter(
+      (n) => String(n.businessId || n.ownerId || '') === String(businessId)
+    );
+  }
+  if (userId) {
+    notifs = notifs.filter((n) => String(n.userId || '') === String(userId));
+  }
   const unreadCount = notifs.filter(n => !n.read).length;
   return NextResponse.json({
     success: true,
@@ -72,6 +83,8 @@ export async function POST(request: Request) {
 
     const newNotif = {
       id: `NOTIF-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      userId: b.userId || '',
+      businessId: b.businessId || b.ownerId || '',
       type: b.type || (isDriver ? 'driver_booking' : isCarrier ? 'carrier_booking' : isParking ? 'parking_booking' : 'rental_booking'),
       badge: b.badge || defaultBadge,
       title: b.title || defaultTitle,
@@ -104,10 +117,17 @@ export async function POST(request: Request) {
   }
 }
 
-export async function PATCH() {
+export async function PATCH(request: Request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const businessId = searchParams.get('businessId');
     const current = readNotifications();
-    const updated = current.map(n => ({ ...n, read: true }));
+    const updated = current.map((n) => {
+      if (businessId && String(n.businessId || n.ownerId || '') !== String(businessId)) {
+        return n;
+      }
+      return { ...n, read: true };
+    });
     writeNotifications(updated);
     return NextResponse.json({
       success: true,
