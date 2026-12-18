@@ -9,7 +9,7 @@ import CitySelectorModal from './modals/CitySelectorModal';
 import { useSartStore } from '../store/useSartStore';
 
 export default function Navbar() {
-  const { wallet, activeTab, setActiveTab, wishlist, cart, isBitToolOpen, toggleBitTool } = useSartStore();
+  const { wallet, activeTab, setActiveTab, wishlistUnseenCount, markWishlistSeen, cart, isBitToolOpen, toggleBitTool } = useSartStore();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isBittoolOpen, setIsBittoolOpen] = useState(false);
   const bittoolRef = useRef<HTMLDivElement>(null);
@@ -463,12 +463,13 @@ export default function Navbar() {
         <div className={`ctrl-btn ${activeTab === "favorites" ? "active" : ""}`}
           title="Favorites & Wishlist"
           onClick={() => {
+            markWishlistSeen();
             setActiveTab("favorites");
             router.push('/favorites', { scroll: false });
           }}
         >
           <i className="fa-solid fa-heart"></i>
-          {wishlist.length > 0 && <span className="ctrl-badge">{wishlist.length}</span>}
+          {wishlistUnseenCount > 0 && <span className="ctrl-badge">{wishlistUnseenCount}</span>}
         </div>
 
         <div

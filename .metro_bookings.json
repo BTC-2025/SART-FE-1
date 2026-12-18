@@ -1,0 +1,139 @@
+[
+  {
+    "ticketId": "SART-HYD-20261218-94239",
+    "orderId": "ORD-MTR-MXSMXOU0",
+    "userId": "6b1cd8757d48baab20a30d29",
+    "userName": "SAI kumar",
+    "cityId": "HYDERABAD",
+    "cityName": "Hyderabad Metro",
+    "shortName": "HMRL",
+    "dataSource": "GOV_API",
+    "status": "CONFIRMED",
+    "journeyType": "ONE_WAY",
+    "passengers": 2,
+    "unitFare": 43,
+    "totalFare": 86,
+    "mobile": "8976543214",
+    "bookedAt": "18 Dec 2026, 12:26 pm",
+    "createdAtIso": "2026-12-18T06:56:43.512Z",
+    "validUpto": "18 Dec 2026, 11:00 pm",
+    "route": {
+      "origin": {
+        "name": "Durgam Cheruvu",
+        "line": "Blue Line",
+        "platformNo": 1
+      },
+      "destination": {
+        "name": "Miyapur",
+        "line": "Red Line"
+      },
+      "requiresChange": true,
+      "interchange": {
+        "stationName": "Ameerpet",
+        "switchToLine": "Red Line (Towards Miyapur)",
+        "switchToPlatform": 2
+      }
+    },
+    "qrTickets": [
+      {
+        "passengerIndex": 1,
+        "qrPayload": "SART|HYD|94239|P1|ONE_WAY|GOV_API|CONFIRMED"
+      },
+      {
+        "passengerIndex": 2,
+        "qrPayload": "SART|HYD|94239|P2|ONE_WAY|GOV_API|CONFIRMED"
+      }
+    ],
+    "paymentId": "UPI-MXSMXOUA"
+  },
+  {
+    "ticketId": "SART-HYD-20261218-41179",
+    "orderId": "ORD-MTR-MXSL24XT",
+    "userId": "cmxfnjgjl001o1y5g129ls9ol",
+    "userName": "SAI kumar",
+    "cityId": "HYDERABAD",
+    "cityName": "Hyderabad Metro",
+    "shortName": "HMRL",
+    "dataSource": "GOV_API",
+    "status": "CONFIRMED",
+    "journeyType": "ONE_WAY",
+    "passengers": 2,
+    "unitFare": 36,
+    "totalFare": 72,
+    "mobile": "8976543214",
+    "bookedAt": "18 Dec 2026, 11:34 am",
+    "createdAtIso": "2026-12-18T06:04:11.777Z",
+    "validUpto": "18 Dec 2026, 11:00 pm",
+    "route": {
+      "origin": {
+        "name": "Durgam Cheruvu",
+        "line": "Blue Line",
+        "platformNo": 1
+      },
+      "destination": {
+        "name": "Raidurg",
+        "line": "Blue Line"
+      },
+      "requiresChange": false,
+      "interchange": null
+    },
+    "qrTickets": [
+      {
+        "passengerIndex": 1,
+        "qrPayload": "SART|HYD|41179|P1|ONE_WAY|GOV_API|CONFIRMED"
+      },
+      {
+        "passengerIndex": 2,
+        "qrPayload": "SART|HYD|41179|P2|ONE_WAY|GOV_API|CONFIRMED"
+      }
+    ],
+    "paymentId": "UPI-MXSL24Y4"
+  },
+  {
+    "ticketId": "SART-HYD-20261218-81636",
+    "orderId": "ORD-MTR-MXSKTOE8",
+    "userId": "cmxfnjgjl001o1y5g129ls9ol",
+    "userName": "SAI kumar",
+    "cityId": "HYDERABAD",
+    "cityName": "Hyderabad Metro",
+    "shortName": "HMRL",
+    "dataSource": "GOV_API",
+    "status": "CONFIRMED",
+    "journeyType": "RETURN",
+    "passengers": 2,
+    "unitFare": 82,
+    "totalFare": 164,
+    "mobile": "8976543214",
+    "bookedAt": "18 Dec 2026, 11:27 am",
+    "createdAtIso": "2026-12-18T05:57:37.088Z",
+    "validUpto": "18 Dec 2026, 11:00 pm",
+    "route": {
+      "origin": {
+        "name": "Durgam Cheruvu",
+        "line": "Blue Line",
+        "platformNo": 1
+      },
+      "destination": {
+        "name": "Miyapur",
+        "line": "Red Line"
+      },
+      "requiresChange": true,
+      "interchange": {
+        "stationName": "Ameerpet",
+        "switchToLine": "Red Line (Towards Miyapur)",
+        "switchToPlatform": 2
+      }
+    },
+    "qrTickets": [
+      {
+        "passengerIndex": 1,
+        "qrPayload": "SART|HYD|81636|P1|RETURN|GOV_API|CONFIRMED"
+      },
+      {
+        "passengerIndex": 2,
+        "qrPayload": "SART|HYD|81636|P2|RETURN|GOV_API|CONFIRMED"
+      }
+    ],
+    "paymentId": "UPI-MXSKTOEU"
+  }
+]

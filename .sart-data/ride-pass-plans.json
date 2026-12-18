@@ -1,0 +1,16 @@
+[
+  {
+    "id": "rpp_bike_weekly_mxsxwc5k",
+    "vehicleType": "BIKE",
+    "duration": "WEEKLY",
+    "name": "Silver Pass For Bike",
+    "price": 110,
+    "discountPercent": 5,
+    "validityDays": 7,
+    "isActive": true,
+    "description": "",
+    "createdBy": "SUPER_ADMIN",
+    "createdAt": "2026-12-18T12:03:36.200Z",
+    "updatedAt": "2026-12-18T12:08:37.638Z"
+  }
+]

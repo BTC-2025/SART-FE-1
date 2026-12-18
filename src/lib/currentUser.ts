@@ -13,6 +13,14 @@ export function getCurrentUserId(): string {
       if (uid) return String(uid);
     }
 
+    const rawStore = localStorage.getItem('sart-storage-v2');
+    if (rawStore) {
+      const storeParsed = JSON.parse(rawStore);
+      const u = storeParsed?.state?.user;
+      const suid = u?._id || u?.id || u?.userId || u?.email;
+      if (suid) return String(suid);
+    }
+
     const rawToken =
       localStorage.getItem('token') ||
       localStorage.getItem('authToken') ||

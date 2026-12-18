@@ -2,560 +2,402 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Search, Trash2, ArrowRight, Car, ShoppingBag, ChevronDown, Heart } from 'lucide-react';
 import { useSartStore } from '@/store/useSartStore';
 import { ALL_STORE_PRODUCTS, StoreProduct } from '@/components/tabs/StoreTab';
-import { USED_CARS_MOCK_DATA, UsedCarItem } from './store/usedCarsData';
-import { USED_BIKES_MOCK_DATA } from './store/usedBikesData';
-import { USED_COMMERCIAL_MOCK_DATA } from './store/commercialVehiclesData';
-import { FULL_INDIA_VEHICLE_CATALOG } from './store/allBrandVehiclesCatalog';
+
+type FavCategory =
+  | 'ALL'
+  | 'VEHICLES'
+  | 'STORE'
+  | 'RIDES'
+  | 'CARRIERS'
+  | 'RENTALS'
+  | 'DRIVERS'
+  | 'PARKINGS';
+
+interface SavedCardItem {
+  id: string;
+  category: Exclude<FavCategory, 'ALL'>;
+  categoryLabel: string;
+  subBadge: string;
+  title: string;
+  specs: string;
+  price: number;
+  priceText: string;
+  image?: string;
+  bannerBg: string;
+  actionHref?: string;
+  rawStore?: StoreProduct;
+}
+
+const BANNER_COLORS = ['#0B3B78', '#3B0CA3', '#1E293B', '#0F4C5C'];
 
 export default function FavoritesTab() {
   const router = useRouter();
-  const { activeTab, wishlist, toggleWishlist, addToCart, setActiveTab } = useSartStore();
-  const [filter, setFilter] = useState<'ALL' | 'VEHICLES' | 'STORE' | 'RIDES' | 'CARRIERS' | 'RENTALS' | 'DRIVERS' | 'PARKINGS'>('ALL');
+  const { activeTab, wishlist, toggleWishlist, clearWishlist, markWishlistSeen, addToCart, setActiveTab } = useSartStore();
+
+  const [filter, setFilter] = useState<FavCategory>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'RECENT' | 'PRICE_ASC' | 'PRICE_DESC'>('RECENT');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
   const [backendSpares, setBackendSpares] = useState<StoreProduct[]>([]);
-  const [backendVehicles, setBackendVehicles] = useState<UsedCarItem[]>([]);
+  const [backendVehicles, setBackendVehicles] = useState<any[]>([]);
 
   useEffect(() => {
     if (activeTab !== 'favorites') return;
+    markWishlistSeen();
     let active = true;
-    fetch('/api/spares', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data?.success || !Array.isArray(data.items)) return;
-        const mapped: StoreProduct[] = data.items.map((item: any) => ({
-          id: item.id,
-          name: item.name,
-          brand: item.brand,
-          category: item.systemCategory || 'Genuine Spares',
-          vehicle: item.vehicleType === 'bike' ? 'Bike' : 'Car',
-          price: Number(item.price),
-          originalPrice: Number(item.originalPrice || item.price),
-          rating: Number(item.rating || 4.8),
-          reviews: Number(item.reviews || 1),
-          desc: item.desc || '',
-          compatibleWith: Array.isArray(item.compatible) ? item.compatible.join(', ') : '',
-          image: item.image,
-          inStock: item.inStock !== false,
-          isService: false,
-          deliveryType: 'Self-Ship'
-        }));
-        setBackendSpares(mapped);
-      })
-      .catch(() => {
-        if (active) setBackendSpares([]);
-      });
 
-    fetch('/api/vehicles', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data) return;
-        const list = Array.isArray(data.vehicles) ? data.vehicles : Array.isArray(data.items) ? data.items : Array.isArray(data) ? data : [];
-        setBackendVehicles(list);
-      })
-      .catch(() => {
-        if (active) setBackendVehicles([]);
-      });
+    Promise.allSettled([
+      fetch('/api/spares', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+      fetch('/AdminSart/api/product/all', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+      fetch('http://localhost:5000/api/business/vehicles-catalog/products', { cache: 'no-store' }).then((r) =>
+        r.ok ? r.json() : null
+      ),
+    ]).then(([sparesRes, adminVehRes, bizVehRes]) => {
+      if (!active) return;
+
+      if (sparesRes.status === 'fulfilled' && sparesRes.value?.success && Array.isArray(sparesRes.value.items)) {
+        setBackendSpares(
+          sparesRes.value.items.map((item: any) => ({
+            id: item.id,
+            name: item.name,
+            brand: item.brand,
+            category: item.systemCategory || 'Genuine Spares',
+            vehicle: item.vehicleType === 'bike' ? 'Bike' : 'Car',
+            price: Number(item.price) || 0,
+            originalPrice: Number(item.originalPrice || item.price) || 0,
+            rating: Number(item.rating || 4.8),
+            reviews: Number(item.reviews || 1),
+            desc: item.desc || '',
+            compatibleWith: Array.isArray(item.compatible) ? item.compatible.join(', ') : '',
+            image: item.image,
+            inStock: item.inStock !== false,
+            isService: false,
+            deliveryType: 'Self-Ship',
+          }))
+        );
+      }
+
+      const adminList =
+        adminVehRes.status === 'fulfilled'
+          ? Array.isArray(adminVehRes.value?.products)
+            ? adminVehRes.value.products
+            : Array.isArray(adminVehRes.value?.data)
+              ? adminVehRes.value.data
+              : []
+          : [];
+      const bizList =
+        bizVehRes.status === 'fulfilled'
+          ? Array.isArray(bizVehRes.value?.products)
+            ? bizVehRes.value.products
+            : Array.isArray(bizVehRes.value?.data)
+              ? bizVehRes.value.data
+              : []
+          : [];
+
+      setBackendVehicles([...adminList, ...bizList]);
+    });
 
     return () => {
       active = false;
     };
   }, [activeTab]);
 
-  // All vehicles pooled
-  const allVehicles = useMemo<UsedCarItem[]>(() => {
-    return [
-      ...backendVehicles,
-      ...USED_CARS_MOCK_DATA,
-      ...USED_BIKES_MOCK_DATA,
-      ...USED_COMMERCIAL_MOCK_DATA,
-      ...FULL_INDIA_VEHICLE_CATALOG
-    ];
-  }, [backendVehicles]);
-
-  // Map wishlist IDs to actual Store accessories & parts
-  const storeWishlistItems = useMemo(() => {
-    const allProducts = [...backendSpares, ...ALL_STORE_PRODUCTS];
-    return (wishlist || [])
-      .map((id) => allProducts.find((p) => p.id === id))
-      .filter((p): p is StoreProduct => Boolean(p));
-  }, [wishlist, backendSpares]);
-
-  // Map wishlist IDs to actual Vehicles saved by user
-  const vehicleWishlistItems = useMemo(() => {
-    return (wishlist || [])
-      .map((id) => allVehicles.find((v) => v.id === id))
-      .filter((v): v is UsedCarItem => Boolean(v));
-  }, [wishlist, allVehicles]);
-
-  const totalWishlistCount = storeWishlistItems.length + vehicleWishlistItems.length;
-
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleAddStoreItemToCart = (item: StoreProduct) => {
-    addToCart({
-      id: `${item.id}-${Date.now()}`,
-      name: item.name,
-      price: item.price,
-      originalPrice: item.originalPrice,
-      image: item.image,
-      icon: item.icon || 'fa-box',
-      category: item.category,
-      quantity: 1,
-    });
-    showToast(`Added to cart: ${item.name}`);
-  };
+  // Only resolve items actually saved in user's wishlist (zero default/mock items)
+  const savedItems = useMemo<SavedCardItem[]>(() => {
+    const ids = Array.isArray(wishlist) ? wishlist : [];
+    if (ids.length === 0) return [];
 
-  const handleAddVehicleToCart = (vehicle: UsedCarItem) => {
-    addToCart({
-      id: vehicle.id,
-      name: `${vehicle.name} (${vehicle.year} • ${vehicle.variant})`,
-      price: vehicle.rawPrice,
-      originalPrice: vehicle.rawPrice + 25000,
-      icon: 'fa-car-side',
-      image: vehicle.images[0] || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=700&q=80',
-      quantity: 1,
-      category: `${vehicle.bodyType} - Verified Pre-Owned`,
-      brand: vehicle.brand,
-      description: `Verified seller: ${vehicle.sellerDetails.name} • ${vehicle.location}`,
-      rating: vehicle.sellerDetails.rating || 4.8,
-      inStock: true
+    const allSpares = [...backendSpares, ...ALL_STORE_PRODUCTS];
+    const items: SavedCardItem[] = [];
+
+    ids.forEach((id, idx) => {
+      const veh = backendVehicles.find((v) => String(v._id || v.id) === String(id));
+      if (veh) {
+        const priceNum = Number(veh.price || 0);
+        const specsParts = [
+          veh.fuelType || veh.specs?.fuelType,
+          veh.transmission || veh.specs?.transmission,
+          veh.brand || veh.specs?.brandName,
+        ].filter(Boolean);
+        items.push({
+          id: String(veh._id || veh.id),
+          category: 'VEHICLES',
+          categoryLabel: 'VEHICLES',
+          subBadge: String(veh.vehicleType || 'VEHICLE').toUpperCase(),
+          title: String(veh.name || veh.productName || 'Vehicle'),
+          specs: specsParts.join(' • ') || String(veh.description || 'Verified Vehicle'),
+          price: priceNum,
+          priceText: `₹${priceNum.toLocaleString('en-IN')}`,
+          image: veh.image,
+          bannerBg: BANNER_COLORS[idx % BANNER_COLORS.length],
+          actionHref: `/store/newvehicle/${encodeURIComponent(veh.slug || veh._id || veh.id)}`,
+        });
+        return;
+      }
+
+      const part = allSpares.find((p) => String(p.id) === String(id));
+      if (part) {
+        const priceNum = Number(part.price || 0);
+        items.push({
+          id: String(part.id),
+          category: 'STORE',
+          categoryLabel: 'STORE & PARTS',
+          subBadge: String(part.category || 'SPARE PART').toUpperCase(),
+          title: part.name,
+          specs: [(part as any).brand, part.vehicle, part.compatibleWith].filter(Boolean).join(' • ') || part.desc,
+          price: priceNum,
+          priceText: `₹${priceNum.toLocaleString('en-IN')}`,
+          image: part.image,
+          bannerBg: BANNER_COLORS[idx % BANNER_COLORS.length],
+          rawStore: part,
+        });
+      }
     });
-    showToast(`Added ${vehicle.name} to Cart! Opening Cart...`);
-    router.push('/home/cart');
-  };
+
+    return items;
+  }, [wishlist, backendVehicles, backendSpares]);
+
+  const counts = useMemo(() => {
+    const map: Record<FavCategory, number> = {
+      ALL: savedItems.length,
+      VEHICLES: 0,
+      STORE: 0,
+      RIDES: 0,
+      CARRIERS: 0,
+      RENTALS: 0,
+      DRIVERS: 0,
+      PARKINGS: 0,
+    };
+    savedItems.forEach((item) => {
+      map[item.category] += 1;
+    });
+    return map;
+  }, [savedItems]);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    let list = savedItems.filter((item) => {
+      if (filter !== 'ALL' && item.category !== filter) return false;
+      if (q) {
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.specs.toLowerCase().includes(q) ||
+          item.subBadge.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+
+    if (sortBy === 'PRICE_ASC') {
+      list = [...list].sort((a, b) => a.price - b.price);
+    } else if (sortBy === 'PRICE_DESC') {
+      list = [...list].sort((a, b) => b.price - a.price);
+    }
+    return list;
+  }, [savedItems, filter, searchQuery, sortBy]);
 
   if (activeTab !== 'favorites') return null;
 
+  const tabs: Array<{ id: FavCategory; label: string }> = [
+    { id: 'ALL', label: 'All Saved' },
+    { id: 'VEHICLES', label: 'Vehicles' },
+    { id: 'STORE', label: 'Store & Parts' },
+    { id: 'RIDES', label: 'Rides & Transit' },
+    { id: 'CARRIERS', label: 'Carriers & Logistics' },
+    { id: 'RENTALS', label: 'Rentals' },
+    { id: 'DRIVERS', label: 'Drivers' },
+    { id: 'PARKINGS', label: 'Parkings' },
+  ];
+
+  const activeTabLabel = tabs.find((t) => t.id === filter)?.label || 'All Saved';
+
+  const handleBookOrCart = (item: SavedCardItem) => {
+    if (item.actionHref) {
+      router.push(item.actionHref);
+      return;
+    }
+    if (item.rawStore) {
+      addToCart({
+        id: `${item.rawStore.id}-${Date.now()}`,
+        name: item.rawStore.name,
+        price: item.rawStore.price,
+        originalPrice: item.rawStore.originalPrice,
+        image: item.rawStore.image,
+        icon: item.rawStore.icon || 'fa-box',
+        category: item.rawStore.category,
+        quantity: 1,
+      });
+      showToast(`Added to cart: ${item.title}`);
+      router.push('/home/cart');
+    }
+  };
+
   return (
-    <div className="fade-in" style={{ padding: '32px 24px', maxWidth: '1280px', margin: '0 auto', minHeight: '85vh' }}>
-
-      {/* Toast Alert */}
-      {toastMessage && (
-        <div style={{
-          position: 'fixed',
-          bottom: '24px',
-          right: '24px',
-          background: '#0f172a',
-          color: '#fff',
-          padding: '12px 20px',
-          borderRadius: '12px',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-          zIndex: 9999,
-          fontWeight: 600,
-          fontSize: '14px'
-        }}>
-          <i className="fa-solid fa-circle-check" style={{ color: '#10b981' }}></i>
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* Header Banner */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px', marginBottom: '32px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
-          <div style={{
-            width: '60px',
-            height: '60px',
-            borderRadius: '18px',
-            background: '#fee2e2',
-            color: '#ef4444',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '26px'
-          }}>
-            <i className="fa-solid fa-heart"></i>
+    <div className="min-h-[85vh] bg-[#f8fafc] py-6 px-4 sm:px-6">
+      <div className="max-w-[1240px] mx-auto space-y-6">
+        {toastMessage && (
+          <div className="fixed bottom-6 right-6 z-50 bg-[#0f172a] text-white px-5 py-3 rounded-xl shadow-lg text-sm font-semibold">
+            {toastMessage}
           </div>
+        )}
+
+        {/* Search, Sort & Clear All Bar */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search saved items, specs..."
+              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FF5201]"
+            />
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <div className="relative">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                className="appearance-none bg-white border border-slate-200 rounded-xl pl-3.5 pr-9 py-2.5 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FF5201] cursor-pointer"
+              >
+                <option value="RECENT">Recently Saved</option>
+                <option value="PRICE_ASC">Price: Low to High</option>
+                <option value="PRICE_DESC">Price: High to Low</option>
+              </select>
+              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                clearWishlist();
+                showToast('Cleared all saved items');
+              }}
+              disabled={savedItems.length === 0}
+              className="inline-flex items-center gap-1.5 bg-white hover:bg-red-50 border border-slate-200 text-slate-700 hover:text-red-600 px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40 cursor-pointer transition"
+            >
+              <Trash2 className="w-4 h-4" />
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        {/* Section Heading */}
+        <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 style={{ margin: '0 0 4px 0', fontSize: '30px', fontWeight: '900', color: '#0f172a' }}>
-              Your Wishlist &amp; Favorites
-            </h1>
-            <p style={{ margin: 0, color: '#64748b', fontSize: '15px' }}>
-              Saved vehicle accessories, parts, mechanic bookings, rides, and services.
+            <h2 className="text-2xl font-black text-[#0f172a] tracking-tight">{activeTabLabel}</h2>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Showing all saved vehicles, parts, rides, rentals, drivers, and parkings.
             </p>
           </div>
+          <span className="bg-white border border-slate-200 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">
+            {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
+          </span>
         </div>
 
-        <button
-          onClick={() => setActiveTab('store')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: '#0f172a',
-            color: '#fff',
-            padding: '12px 22px',
-            borderRadius: '12px',
-            border: 'none',
-            fontWeight: '700',
-            fontSize: '14px',
-            cursor: 'pointer',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          <i className="fa-solid fa-shop"></i>
-          <span>Continue Shopping in Store</span>
-        </button>
-      </div>
-
-      {/* Filter Tabs */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '32px', overflowX: 'auto', paddingBottom: '6px' }}>
-        {[
-          { id: 'ALL', label: `All Wishlist (${totalWishlistCount})`, icon: 'fa-globe' },
-          { id: 'VEHICLES', label: `Vehicles (${vehicleWishlistItems.length})`, icon: 'fa-car-side' },
-          { id: 'STORE', label: `Store Items (${storeWishlistItems.length})`, icon: 'fa-bag-shopping' },
-          { id: 'RIDES', label: 'Rides', icon: 'fa-car' },
-          { id: 'CARRIERS', label: 'Carriers', icon: 'fa-truck-fast' },
-          { id: 'RENTALS', label: 'Rentals', icon: 'fa-key' },
-          { id: 'DRIVERS', label: 'Drivers', icon: 'fa-user-tie' },
-          { id: 'PARKINGS', label: 'Parkings', icon: 'fa-square-parking' },
-        ].map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => setFilter(cat.id as any)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '10px 20px',
-              borderRadius: '24px',
-              border: filter === cat.id ? '1.5px solid #ef4444' : '1.5px solid #e2e8f0',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '700',
-              background: filter === cat.id ? '#ef4444' : '#ffffff',
-              color: filter === cat.id ? '#ffffff' : '#475569',
-              boxShadow: filter === cat.id ? '0 4px 14px rgba(239, 68, 68, 0.25)' : 'none',
-              transition: 'all 0.2s ease',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <i className={`fa-solid ${cat.icon}`}></i> {cat.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Section 1: Store Products Wishlist */}
-      {(filter === 'ALL' || filter === 'STORE') && (
-        <div style={{ marginBottom: '40px' }}>
-
-
-          {storeWishlistItems.length === 0 ? (
-            <div >
-
-
+        {/* Cards Grid or Empty State */}
+        {filteredItems.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#FF5201] flex items-center justify-center mx-auto">
+              <Heart className="w-6 h-6" />
             </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
-              {storeWishlistItems.map((product) => (
-                <div
-                  key={product.id}
-                  style={{
-                    background: '#ffffff',
-                    borderRadius: '18px',
-                    border: '1.5px solid #e2e8f0',
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
-                    position: 'relative',
-                    transition: 'transform 0.2s ease, box-shadow 0.2s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-4px)';
-                    e.currentTarget.style.boxShadow = '0 12px 24px rgba(0,0,0,0.08)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.04)';
-                  }}
-                >
-                  {/* Thumbnail & Remove Heart Button */}
-                  <div style={{ position: 'relative', width: '100%', height: '170px', background: '#f8fafc' }}>
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      onError={(e) => {
-                        e.currentTarget.src = 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=600&q=80';
-                      }}
-                    />
-                    <button
-                      onClick={() => {
-                        toggleWishlist(product.id);
-                        showToast(`Removed from Wishlist: ${product.name}`);
-                      }}
-                      title="Remove from wishlist"
-                      style={{
-                        position: 'absolute',
-                        top: '12px',
-                        right: '12px',
-                        width: '34px',
-                        height: '34px',
-                        borderRadius: '50%',
-                        background: '#ffffff',
-                        border: 'none',
-                        color: '#ef4444',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '15px'
-                      }}
-                    >
-                      <i className="fa-solid fa-heart"></i>
-                    </button>
-                    <span style={{
-                      position: 'absolute',
-                      bottom: '10px',
-                      left: '10px',
-                      background: 'rgba(15, 23, 42, 0.85)',
-                      backdropFilter: 'blur(4px)',
-                      color: '#fff',
-                      fontSize: '11px',
-                      fontWeight: '700',
-                      padding: '3px 8px',
-                      borderRadius: '6px'
-                    }}>
-                      {product.vehicle} • {product.category}
-                    </span>
-                  </div>
-
-                  {/* Body Content */}
-                  <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                    <h3 style={{
-                      fontSize: '15px',
-                      fontWeight: '800',
-                      color: '#0f172a',
-                      margin: '0 0 6px 0',
-                      lineHeight: '1.3',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden'
-                    }}>
-                      {product.name}
-                    </h3>
-                    <p style={{
-                      fontSize: '12.5px',
-                      color: '#64748b',
-                      margin: '0 0 14px 0',
-                      lineHeight: '1.4',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden'
-                    }}>
-                      {product.desc}
-                    </p>
-
-                    {/* Price and Add to Cart Action */}
-                    <div style={{ marginTop: 'auto', paddingTop: '12px', borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div>
-                        <div style={{ fontSize: '18px', fontWeight: '900', color: '#0f172a' }}>
-                          ₹{product.price.toLocaleString('en-IN')}
-                        </div>
-                        {product.originalPrice && (
-                          <div style={{ fontSize: '11.5px', color: '#94a3b8', textDecoration: 'line-through' }}>
-                            ₹{product.originalPrice.toLocaleString('en-IN')}
-                          </div>
-                        )}
-                      </div>
-
-                      <button
-                        onClick={() => handleAddStoreItemToCart(product)}
-                        style={{
-                          background: '#0f172a',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '8px 16px',
-                          borderRadius: '8px',
-                          fontSize: '13px',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          transition: 'background 0.2s ease'
-                        }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = '#ef4444'; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = '#0f172a'; }}
-                      >
-                        <i className="fa-solid fa-cart-plus"></i>
-                        <span>Add</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Section 2: Saved Vehicles */}
-      {(filter === 'ALL' || filter === 'VEHICLES') && (
-        <div style={{ marginTop: '24px' }}>
-          <div style={{ marginBottom: '18px' }}>
-            <h2 style={{ fontSize: '20px', fontWeight: '800', color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <i className="fa-solid fa-car-side" style={{ color: '#ef4444' }}></i>
-              Saved Vehicles ({vehicleWishlistItems.length})
-            </h2>
+            <h3 className="text-base font-extrabold text-slate-800">No saved items yet</h3>
+            <p className="text-sm text-slate-500 max-w-md mx-auto">
+              Save vehicles or store parts by tapping the heart icon, and they will appear here.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('store')}
+              className="mt-2 inline-flex items-center gap-2 bg-[#FF5201] hover:bg-orange-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl cursor-pointer transition"
+            >
+              Explore Store
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
-
-          {vehicleWishlistItems.length === 0 ? (
-            <div style={{
-              background: '#ffffff',
-              borderRadius: '20px',
-              padding: '40px 24px',
-              textAlign: 'center',
-              border: '1.5px dashed #cbd5e1',
-              marginBottom: '32px'
-            }}>
-              <div style={{ display: 'none' }} />
-            </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px', marginBottom: '32px' }}>
-              {vehicleWishlistItems.map((vehicle) => (
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredItems.map((item) => (
+              <div
+                key={item.id}
+                className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col hover:shadow-md transition"
+              >
+                {/* Colored Banner Header */}
                 <div
-                  key={vehicle.id}
+                  className="relative h-44 flex items-center justify-center overflow-hidden"
                   style={{
-                    background: '#ffffff',
-                    borderRadius: '18px',
-                    border: '1.5px solid #e2e8f0',
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
-                    position: 'relative',
-                    transition: 'transform 0.2s ease, box-shadow 0.2s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-4px)';
-                    e.currentTarget.style.boxShadow = '0 12px 24px rgba(0,0,0,0.08)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.04)';
+                    backgroundColor: item.bannerBg,
+                    backgroundImage: 'radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px)',
+                    backgroundSize: '14px 14px',
                   }}
                 >
-                  {/* Thumbnail & Remove Heart Button */}
-                  <div style={{ position: 'relative', width: '100%', height: '180px', background: '#f8fafc' }}>
+                  <span className="absolute top-3.5 left-3.5 bg-white text-[#0f172a] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md shadow-sm">
+                    {item.categoryLabel}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleWishlist(item.id);
+                      showToast(`Removed ${item.title}`);
+                    }}
+                    aria-label={`Remove ${item.title}`}
+                    className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white text-slate-600 hover:text-red-600 flex items-center justify-center shadow-sm cursor-pointer transition"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+
+                  {item.image ? (
                     <img
-                      src={vehicle.images[0] || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=700&q=80'}
-                      alt={vehicle.name}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      onError={(e) => {
-                        e.currentTarget.src = 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=700&q=80';
-                      }}
+                      src={item.image}
+                      alt={item.title}
+                      className="h-32 w-auto object-contain drop-shadow-md"
                     />
-                    <button
-                      onClick={() => {
-                        toggleWishlist(vehicle.id);
-                        showToast(`Removed from Wishlist: ${vehicle.name}`);
-                      }}
-                      title="Remove from wishlist"
-                      style={{
-                        position: 'absolute',
-                        top: '12px',
-                        right: '12px',
-                        width: '34px',
-                        height: '34px',
-                        borderRadius: '50%',
-                        background: '#ffffff',
-                        border: 'none',
-                        color: '#ef4444',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '15px'
-                      }}
-                    >
-                      <i className="fa-solid fa-heart"></i>
-                    </button>
-                    <span style={{
-                      position: 'absolute',
-                      bottom: '10px',
-                      left: '10px',
-                      background: 'rgba(15, 23, 42, 0.85)',
-                      backdropFilter: 'blur(4px)',
-                      color: '#fff',
-                      fontSize: '11px',
-                      fontWeight: '700',
-                      padding: '3px 8px',
-                      borderRadius: '6px'
-                    }}>
-                      {vehicle.year} • {vehicle.fuel} • {vehicle.transmission}
+                  ) : item.category === 'VEHICLES' ? (
+                    <Car className="w-12 h-12 text-white/90" />
+                  ) : (
+                    <ShoppingBag className="w-12 h-12 text-white/90" />
+                  )}
+                </div>
+
+                {/* Card Body */}
+                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <div className="space-y-2">
+                    <span className="inline-block bg-orange-50 text-[#FF5201] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md">
+                      {item.subBadge}
                     </span>
+                    <h3 className="text-lg font-extrabold text-[#0f172a] leading-snug">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 line-clamp-2">{item.specs}</p>
                   </div>
 
-                  {/* Body Content */}
-                  <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                    <h3 style={{
-                      fontSize: '16px',
-                      fontWeight: '800',
-                      color: '#0f172a',
-                      margin: '0 0 6px 0',
-                      lineHeight: '1.3'
-                    }}>
-                      {vehicle.name}
-                    </h3>
-                    <p style={{
-                      fontSize: '12.5px',
-                      color: '#64748b',
-                      margin: '0 0 14px 0',
-                      lineHeight: '1.4'
-                    }}>
-                      {vehicle.variant} • {vehicle.kmsDisplay} • RTO {vehicle.rto} • {vehicle.location}
-                    </p>
-
-                    {/* Price and Actions Row */}
-                    <div style={{ marginTop: 'auto', paddingTop: '12px', borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                      <div style={{ fontSize: '18px', fontWeight: '900', color: '#0f172a' }}>
-                        {vehicle.price}
-                      </div>
-
-                      <button
-                        onClick={() => handleAddVehicleToCart(vehicle)}
-                        style={{
-                          background: '#ff5722',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '8px 16px',
-                          borderRadius: '8px',
-                          fontSize: '12.5px',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          transition: 'background 0.2s ease',
-                          whiteSpace: 'nowrap'
-                        }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = '#e64a19'; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = '#ff5722'; }}
-                      >
-                        <i className="fa-solid fa-cart-shopping"></i>
-                        <span>Buy from Wishlist</span>
-                      </button>
-                    </div>
+                  <div className="pt-2 flex items-center justify-between gap-3">
+                    <div className="text-xl font-black text-[#0f172a]">{item.priceText}</div>
+                    <button
+                      type="button"
+                      onClick={() => handleBookOrCart(item)}
+                      className="inline-flex items-center gap-1.5 bg-[#FF5201] hover:bg-orange-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm cursor-pointer transition"
+                    >
+                      Book Now
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -962,6 +962,44 @@ export default function TrainSearchBar({
                   <span style={{ fontSize: '11px', color: '#64748b' }}>Helipad transfers &amp; Charters</span>
                 </div>
               </div>
+
+              {/* Option 3: Metro */}
+              <div
+                onClick={() => {
+                  setShowOtherRidesDropdown(false);
+                  handleModeChange('metro' as any);
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  cursor: 'pointer',
+                  background: (activeMode as string) === 'metro' ? '#eef2ff' : 'transparent',
+                  border: (activeMode as string) === 'metro' ? '1.5px solid #2A1373' : '1px solid #e2e8f0',
+                  transition: 'all 0.15s ease'
+                }}
+                onMouseEnter={(e) => {
+                  if ((activeMode as string) !== 'metro') e.currentTarget.style.backgroundColor = '#eef2ff';
+                }}
+                onMouseLeave={(e) => {
+                  if ((activeMode as string) !== 'metro') e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+              >
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#2A1373', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', flexShrink: 0 }}>
+                  <i className="fa-solid fa-train-subway"></i>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>Metro</span>
+                    {(activeMode as string) === 'metro' && (
+                      <span style={{ fontSize: '10px', background: '#ecfdf5', color: '#059669', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>Selected</span>
+                    )}
+                  </div>
+                  <span style={{ fontSize: '11px', color: '#64748b' }}>City Metro QR Tickets</span>
+                </div>
+              </div>
             </div>
           )}
         </div>

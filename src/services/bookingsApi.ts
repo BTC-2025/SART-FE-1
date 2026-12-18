@@ -21,18 +21,27 @@ export interface BackendBooking {
   createdAt?: string;
 }
 
+import { getAuthHeaders, getCurrentUserId } from '@/lib/currentUser';
+
 export const bookingsApiClient = {
   // 1. Fetch user bookings from backend database
   getBookings: async (type?: string, status?: string): Promise<BackendBooking[]> => {
     try {
+      const uid = getCurrentUserId();
+      if (!uid || uid === 'guest-user') return [];
       const params = new URLSearchParams();
+      params.append('userId', uid);
       if (type) params.append('type', type);
       if (status) params.append('status', status);
 
-      const res = await fetch(`${API_BASE}/bookings?${params.toString()}`);
+      const res = await fetch(`${API_BASE}/bookings?${params.toString()}`, {
+        headers: getAuthHeaders(),
+        cache: 'no-store',
+      });
       if (!res.ok) return [];
       const json = await res.json();
-      return json.data || [];
+      const rows = Array.isArray(json.data) ? json.data : [];
+      return rows.filter((r: any) => !r.userId || String(r.userId) === String(uid));
     } catch (e) {
       console.warn('[bookingsApiClient] Could not reach backend, returning empty list:', e);
       return [];

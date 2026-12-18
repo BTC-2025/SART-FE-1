@@ -17,6 +17,7 @@ import {
 import CaptainBusinessPortalModal from './CaptainBusinessPortalModal';
 import UserAuthModal from './UserAuthModal';
 import { ridesApiClient, CaptainItem, FuelFareResponse } from '../services/ridesApi';
+import { getAuthHeaders, getCurrentUserId } from '@/lib/currentUser';
 import dynamic from 'next/dynamic';
 import { io, Socket } from 'socket.io-client';
 
@@ -1417,9 +1418,14 @@ export default function RideBookingView({
                   // Trigger backend booking API
                   let createdBookingId = null;
                   try {
+                    const uid = getCurrentUserId();
                     const createRes = await fetch('http://localhost:5000/api/bookings', {
                       method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
+                      headers: {
+                        'Content-Type': 'application/json',
+                        ...getAuthHeaders(),
+                        ...(uid && uid !== 'guest-user' ? { 'x-user-id': uid } : {}),
+                      },
                       body: JSON.stringify({
                         title: `${mode.toUpperCase()} Ride Booking`,
                         type: 'ride',

@@ -744,8 +744,8 @@ export default function ParkingSearchPage() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(460px, 1fr))',
-                gap: '24px'
+                gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
+                gap: '16px'
               }}
             >
               {filteredAndSortedSpots.map((spot) => {
@@ -789,8 +789,8 @@ export default function ParkingSearchPage() {
                       e.currentTarget.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.05)';
                     }}
                   >
-                    {/* Spot Image Header with Space Type, Instant Booking Pill & Carousel Dots (Matching Image 2) */}
-                    <div style={{ height: '190px', position: 'relative', overflow: 'hidden', backgroundColor: '#0f172a' }}>
+                    {/* Spot Image Header */}
+                    <div style={{ height: '120px', position: 'relative', overflow: 'hidden', backgroundColor: '#0f172a' }}>
                       <img
                         src={spot.image || 'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=800&q=80'}
                         alt={spot.name}
@@ -864,15 +864,15 @@ export default function ParkingSearchPage() {
                       </div>
                     </div>
 
-                    {/* Spot Details Body (Exact Match to User Image 2) */}
-                    <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1, gap: '14px' }}>
+                    {/* Spot Details Body (Compact Image 1 UI) */}
+                    <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', flex: 1, gap: '7px' }}>
                       {/* Spot Title & Address */}
                       <div>
-                        <h3 style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', margin: '0 0 6px 0', letterSpacing: '-0.3px' }}>
+                        <h3 style={{ fontSize: '15px', fontWeight: 900, color: '#0f172a', margin: '0 0 3px 0', letterSpacing: '-0.2px', lineHeight: '1.25' }}>
                           {spot.name}
                         </h3>
-                        <p style={{ fontSize: '13px', color: '#475569', margin: 0, display: 'flex', alignItems: 'flex-start', gap: '6px', lineHeight: '1.4' }}>
-                          <MapPin size={15} color="#2563eb" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <p style={{ fontSize: '11.5px', color: '#475569', margin: 0, display: 'flex', alignItems: 'flex-start', gap: '5px', lineHeight: '1.35' }}>
+                          <MapPin size={13} color="#2563eb" style={{ flexShrink: 0, marginTop: '2px' }} />
                           <span>{spot.address}</span>
                         </p>
                       </div>
@@ -882,75 +882,69 @@ export default function ParkingSearchPage() {
                         <div
                           style={{
                             backgroundColor: '#ffffff',
-                            border: '1.5px solid #e2e8f0',
-                            borderRadius: '10px',
-                            padding: '8px 12px',
+                            border: '1px solid #e2e8f0',
+                            borderRadius: '8px',
+                            padding: '5px 8px',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '8px',
-                            fontSize: '12.5px',
+                            gap: '6px',
+                            fontSize: '11px',
                             color: '#334155'
                           }}
                         >
-                          <Info size={14} color="#6366f1" style={{ flexShrink: 0 }} />
+                          <Info size={12} color="#6366f1" style={{ flexShrink: 0 }} />
                           <span><strong>Landmark:</strong> {landmarkText}</span>
                         </div>
                       )}
 
-                      {/* Starting Tariff & Hours Box (Lavender / Soft Purple Box in Image 2) */}
+                      {/* Compact Single-Line Tariff & Hours Bar */}
                       <div
                         style={{
                           backgroundColor: '#f5f3ff',
                           border: '1px solid #ddd6fe',
-                          borderRadius: '12px',
-                          padding: '12px 16px',
+                          borderRadius: '8px',
+                          padding: '6px 10px',
                           display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'space-between'
+                          justifyContent: 'space-between',
+                          gap: '6px',
+                          fontSize: '11.5px'
                         }}
                       >
-                        <div>
-                          <span style={{ display: 'block', fontSize: '10.5px', fontWeight: 800, color: '#6d28d9', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '2px' }}>
-                            STARTING TARIFF
-                          </span>
-                          <div style={{ fontSize: '22px', fontWeight: 900, color: '#1e1b4b' }}>
-                            ₹{hourlyPrice} <span style={{ fontSize: '13px', fontWeight: 700, color: '#6d28d9' }}>/ hr</span>
-                          </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '10px', fontWeight: 800, color: '#6d28d9' }}>TARIFF:</span>
+                          <span style={{ fontWeight: 900, color: '#1e1b4b' }}>₹{hourlyPrice} / hr</span>
                         </div>
-
-                        <div style={{ textAlign: 'right' }}>
-                          <span style={{ display: 'block', fontSize: '10.5px', fontWeight: 800, color: '#6d28d9', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '2px' }}>
-                            HOURS
-                          </span>
-                          <div style={{ fontSize: '15px', fontWeight: 800, color: '#1e1b4b', display: 'flex', alignItems: 'center', gap: '5px', justifyContent: 'flex-end' }}>
-                            <Clock3 size={15} color="#6d28d9" />
-                            <span>{hoursText}</span>
-                          </div>
+                        <span style={{ color: '#cbd5e1' }}>|</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '10px', fontWeight: 800, color: '#6d28d9' }}>HOURS:</span>
+                          <Clock3 size={12} color="#6d28d9" />
+                          <span style={{ fontWeight: 800, color: '#1e1b4b' }}>{hoursText}</span>
                         </div>
                       </div>
 
                       {/* Vehicle Slots Available Badges */}
                       <div>
-                        <span style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
-                          VEHICLE SLOTS AVAILABLE ({totalCalculatedSlots} TOTAL)
+                        <span style={{ display: 'block', fontSize: '10px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: '4px' }}>
+                          VEHICLE SLOTS ({totalCalculatedSlots} TOTAL)
                         </span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                           {bikeSlots > 0 && (
                             <span
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '6px',
+                                gap: '4px',
                                 backgroundColor: '#ecfdf5',
                                 color: '#059669',
                                 border: '1px solid #a7f3d0',
-                                padding: '5px 12px',
-                                borderRadius: '8px',
-                                fontSize: '12.5px',
+                                padding: '3px 8px',
+                                borderRadius: '6px',
+                                fontSize: '11px',
                                 fontWeight: 700
                               }}
                             >
-                              <i className="fa-solid fa-motorcycle" style={{ fontSize: '12px' }}></i>
+                              <i className="fa-solid fa-motorcycle" style={{ fontSize: '10px' }}></i>
                               <span>{bikeSlots} Bike Slots</span>
                             </span>
                           )}
@@ -960,17 +954,17 @@ export default function ParkingSearchPage() {
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '6px',
+                                gap: '4px',
                                 backgroundColor: '#eff6ff',
                                 color: '#2563eb',
                                 border: '1px solid #bfdbfe',
-                                padding: '5px 12px',
-                                borderRadius: '8px',
-                                fontSize: '12.5px',
+                                padding: '3px 8px',
+                                borderRadius: '6px',
+                                fontSize: '11px',
                                 fontWeight: 700
                               }}
                             >
-                              <i className="fa-solid fa-car" style={{ fontSize: '12px' }}></i>
+                              <i className="fa-solid fa-car" style={{ fontSize: '10px' }}></i>
                               <span>{carSlots} Car Slots</span>
                             </span>
                           )}
@@ -980,17 +974,17 @@ export default function ParkingSearchPage() {
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '6px',
+                                gap: '4px',
                                 backgroundColor: '#fef3c7',
                                 color: '#b45309',
                                 border: '1px solid #fde68a',
-                                padding: '5px 12px',
-                                borderRadius: '8px',
-                                fontSize: '12.5px',
+                                padding: '3px 8px',
+                                borderRadius: '6px',
+                                fontSize: '11px',
                                 fontWeight: 700
                               }}
                             >
-                              <i className="fa-solid fa-truck" style={{ fontSize: '12px' }}></i>
+                              <i className="fa-solid fa-truck" style={{ fontSize: '10px' }}></i>
                               <span>{truckSlots} Truck Slots</span>
                             </span>
                           )}
@@ -998,62 +992,52 @@ export default function ParkingSearchPage() {
                       </div>
 
                       {/* Security & Features Badges */}
-                      <div>
-                        <span style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
-                          SECURITY & FEATURES
-                        </span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                          {securityList.slice(0, 3).map((feat, idx) => (
-                            <span
-                              key={idx}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                backgroundColor: '#f5f3ff',
-                                color: '#4338ca',
-                                padding: '4px 10px',
-                                borderRadius: '8px',
-                                fontSize: '11.5px',
-                                fontWeight: 700
-                              }}
-                            >
-                              <span>✓</span> {feat}
-                            </span>
-                          ))}
-                          {securityList.length > 3 && (
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                backgroundColor: '#f1f5f9',
-                                color: '#64748b',
-                                padding: '4px 8px',
-                                borderRadius: '8px',
-                                fontSize: '11.5px',
-                                fontWeight: 700
-                              }}
-                            >
-                              +{securityList.length - 3} more
-                            </span>
-                          )}
-                        </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                        {securityList.slice(0, 3).map((feat, idx) => (
+                          <span
+                            key={idx}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '3px',
+                              backgroundColor: '#f5f3ff',
+                              color: '#4338ca',
+                              padding: '3px 7px',
+                              borderRadius: '6px',
+                              fontSize: '10.5px',
+                              fontWeight: 700
+                            }}
+                          >
+                            <span>✓</span> {feat}
+                          </span>
+                        ))}
+                        {securityList.length > 3 && (
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              backgroundColor: '#f1f5f9',
+                              color: '#64748b',
+                              padding: '3px 7px',
+                              borderRadius: '6px',
+                              fontSize: '10.5px',
+                              fontWeight: 700
+                            }}
+                          >
+                            +{securityList.length - 3} more
+                          </span>
+                        )}
                       </div>
 
-                      {/* Gate Instructions Box */}
+                      {/* Gate Instructions */}
                       {gateInstructions && (
-                        <div style={{ paddingTop: '8px', borderTop: '1px solid #f1f5f9' }}>
-                          <span style={{ display: 'block', fontSize: '12px', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>
-                            Gate Instructions:
-                          </span>
-                          <p style={{ margin: 0, fontSize: '12px', fontStyle: 'italic', color: '#64748b', lineHeight: '1.4' }}>
-                            "{gateInstructions}"
-                          </p>
-                        </div>
+                        <p style={{ margin: 0, fontSize: '11px', color: '#475569', lineHeight: '1.35' }}>
+                          <strong style={{ color: '#0f172a' }}>Gate:</strong> <span style={{ fontStyle: 'italic' }}>"{gateInstructions}"</span>
+                        </p>
                       )}
 
                       {/* Reserve Spot Action */}
-                      <div style={{ paddingTop: '10px', marginTop: 'auto' }}>
+                      <div style={{ paddingTop: '4px', marginTop: 'auto' }}>
                         <button
                           type="button"
                           onClick={() => {
@@ -1078,26 +1062,25 @@ export default function ParkingSearchPage() {
                             backgroundColor: '#2a1373',
                             color: '#ffffff',
                             border: 'none',
-                            borderRadius: '12px',
-                            padding: '12px',
-                            fontSize: '14px',
+                            borderRadius: '10px',
+                            padding: '9px',
+                            fontSize: '13px',
                             fontWeight: 800,
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            gap: '8px',
-                            boxShadow: '0 4px 14px rgba(42, 19, 115, 0.25)',
+                            gap: '6px',
+                            boxShadow: '0 4px 12px rgba(42, 19, 115, 0.22)',
                             transition: 'all 0.15s ease'
                           }}
                           onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1f0d57')}
                           onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#2a1373')}
                         >
-                          <Zap size={16} fill="#fde047" color="#fde047" />
+                          <Zap size={14} fill="#fde047" color="#fde047" />
                           <span>Reserve Spot Now</span>
                         </button>
                       </div>
-
                     </div>
                   </div>
                 );

@@ -1,0 +1,25 @@
+[
+  {
+    "_id": "bp_mxsg9c3z_9ary",
+    "name": "Gold Monthly Pass",
+    "state": "Tamil Nadu",
+    "durationType": "Monthly",
+    "validityDays": 30,
+    "busType": "AC",
+    "allowedBusTypes": [
+      "Ordinary",
+      "Non-AC",
+      "AC"
+    ],
+    "scope": "STATE_LOCAL_ONLY",
+    "price": 2000,
+    "exclusionNote": "",
+    "approvalStatus": "Approved",
+    "rejectionReason": "",
+    "isActive": true,
+    "createdBy": "admin",
+    "approvedBy": "superadmin",
+    "createdAt": "2026-12-18T03:49:49.583Z",
+    "updatedAt": "2026-12-18T03:50:24.338Z"
+  }
+]

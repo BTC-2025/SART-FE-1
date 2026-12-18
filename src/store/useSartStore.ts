@@ -48,6 +48,8 @@ const DEFAULT_STATE: AppState = {
 
 interface SartStore extends AppState {
   isBitToolOpen: boolean;
+  wishlistUnseenCount: number;
+  markWishlistSeen: () => void;
   toggleBitTool: () => void;
   setBitToolOpen: (open: boolean) => void;
   // Actions
@@ -64,7 +66,7 @@ interface SartStore extends AppState {
   setLocation: (loc: string) => void;
   setActiveBookingId: (id: string | null) => void;
   setActiveTab: (tab: string) => void;
-  setActiveRideMode: (mode: 'bike' | 'auto' | 'car' | 'bus' | 'train' | 'flight' | 'helicopter' | 'ship') => void;
+  setActiveRideMode: (mode: 'bike' | 'auto' | 'car' | 'bus' | 'train' | 'flight' | 'helicopter' | 'ship' | 'metro') => void;
 }
 
 export const useSartStore = create<SartStore>()(
@@ -72,6 +74,8 @@ export const useSartStore = create<SartStore>()(
     (set, get) => ({
       ...DEFAULT_STATE,
       isBitToolOpen: false,
+      wishlistUnseenCount: 0,
+      markWishlistSeen: () => set({ wishlistUnseenCount: 0 }),
       toggleBitTool: () => set((state) => ({ isBitToolOpen: !state.isBitToolOpen })),
       setBitToolOpen: (open) => set({ isBitToolOpen: open }),
 
@@ -138,7 +142,7 @@ export const useSartStore = create<SartStore>()(
 
       clearCart: () => set({ cart: [] }),
 
-      clearWishlist: () => set({ wishlist: [] }),
+      clearWishlist: () => set({ wishlist: [], wishlistUnseenCount: 0 }),
 
       cleanExpiredCart: () => {
         // Only expire items after 24h if user is not logged in
@@ -163,6 +167,9 @@ export const useSartStore = create<SartStore>()(
             wishlist: exists
               ? state.wishlist.filter((id) => id !== itemId)
               : [...state.wishlist, itemId],
+            wishlistUnseenCount: exists
+              ? Math.max(0, state.wishlistUnseenCount - 1)
+              : state.wishlistUnseenCount + 1,
           };
         }),
 

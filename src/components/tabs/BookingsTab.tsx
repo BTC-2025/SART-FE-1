@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import './BookingsTab.css';
 import { useSartStore } from '@/store/useSartStore';
+import { getAuthHeaders, getCurrentUserId } from '@/lib/currentUser';
+import { DeterministicQR } from '@/components/metro/MetroBookingApp';
 import RoadBooking from '../booking-pages/road';
 import SeaBooking from '../booking-pages/sea';
 import AirBooking from '../booking-pages/air';
@@ -264,82 +266,226 @@ export default function BookingsTab() {
   const [backendBookingsList, setBackendBookingsList] = useState<Booking[]>([]);
   const [isLoadingBookings, setIsLoadingBookings] = useState(false);
 
-  // Fetch live bookings from backend on component mount
+  const [userSyncTick, setUserSyncTick] = useState(0);
+  const [selectedMetroTicket, setSelectedMetroTicket] = useState<any | null>(null);
+  const [metroQrIndex, setMetroQrIndex] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setUserSyncTick((n) => n + 1);
+    window.addEventListener('storage', bump);
+    window.addEventListener('focus', bump);
+    return () => {
+      window.removeEventListener('storage', bump);
+      window.removeEventListener('focus', bump);
+    };
+  }, []);
+
+  // Fetch live bookings for the logged-in user only (by userId)
   useEffect(() => {
     async function loadBackendBookings() {
+      const uid = getCurrentUserId();
+      if (!uid || uid === 'guest-user') {
+        setBackendBookingsList([]);
+        return;
+      }
       setIsLoadingBookings(true);
       try {
-        const raw = await bookingsApiClient.getBookings();
-        if (raw && raw.length > 0) {
-          const mapped: Booking[] = raw.map(b => {
-            let extra: any = {};
-            try {
-              if (b.extraData) extra = JSON.parse(b.extraData);
-            } catch (e) { }
+        const authHeaders = getAuthHeaders();
+        const [raw, metroRes, passRes, carrierRes] = await Promise.all([
+          bookingsApiClient.getBookings(),
+          fetch(`/api/metro/bookings/my-tickets?userId=${encodeURIComponent(uid)}`, {
+            cache: 'no-store',
+            headers: authHeaders,
+          }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          fetch(`/api/bus-passes/book?userId=${encodeURIComponent(uid)}`, {
+            cache: 'no-store',
+            headers: authHeaders,
+          }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          fetch(`/api/carriers/bookings?userId=${encodeURIComponent(uid)}`, {
+            cache: 'no-store',
+            headers: authHeaders,
+          }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        ]);
 
-            return {
-              id: b.id,
-              title: b.title,
-              number: extra.number || b.subType?.toUpperCase() || 'SART-RES',
-              type: b.type,
-              image: b.type === 'train' ? '/images/train_icon_logo.png' :
-                (b.type === 'flight' || b.type === 'aeroplane') ? '/flight-icon.png' :
-                  b.type === 'bus' ? '/images/bus_icon_logo.png' :
-                    'https://img.icons8.com/fluency/96/car.png',
-              source: b.pickupLoc || extra.source || 'Bengaluru',
-              sourceCode: extra.sourceCode || (b.pickupLoc ? b.pickupLoc.slice(0, 3).toUpperCase() : 'BLR'),
-              sourceTime: extra.sourceTime || '10:00',
-              sourceDate: new Date(b.dateTime).toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' }),
-              destination: b.dropLoc || extra.destination || 'Hyderabad',
-              destinationCode: extra.destinationCode || (b.dropLoc ? b.dropLoc.slice(0, 3).toUpperCase() : 'HYD'),
-              destinationTime: extra.destinationTime || '18:00',
-              destinationDate: new Date(b.dateTime).toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' }),
-              duration: extra.duration || '4h 30m',
-              bookingId: extra.bookingId || b.id,
-              pnr: extra.pnr || extra.bookingId || b.id,
-              passengerName: extra.passengerName || (extra.passengers?.[0]?.name) || 'sai',
-              seatStatus: extra.seatStatus || (b.status === 'Active' ? 'Confirmed' : b.status),
-              statusBadge: extra.statusBadge || (b.status === 'Active' ? 'CNF' : b.status === 'Completed' ? 'CMP' : 'CAN'),
-              statusText: extra.statusText || (b.status === 'Active' ? 'Booking Confirmed • Running On Time' : b.details || 'Completed'),
-              isActive: b.status === 'Active',
-              isCancelled: b.status === 'Cancelled',
-              stops: extra.stops || [],
-              extraData: b.extraData,
-              passengers: extra.passengers || (extra.passengerName ? [{ name: extra.passengerName, age: 28, gender: 'Male' }] : []),
-              coach: extra.coach || 'C1',
-              berthNo: extra.berthNo || 36,
-              classCode: extra.classCode || b.subType || 'CC',
-              boardingStation: extra.boardingStation || b.pickupLoc,
-              txnId: extra.paymentDetails?.txnId || extra.txnId || `TXN${Date.now()}`,
-              transactionAmount: b.cost || extra.paymentDetails?.amount || 1067.25,
-              email: extra.email,
-              mobile: extra.phone
-            };
-          });
-          setBackendBookingsList(mapped);
-        } else {
-          setBackendBookingsList(MOCK_BOOKINGS);
-        }
+        const mappedBackend: Booking[] = (raw || []).map(b => {
+          let extra: any = {};
+          try {
+            if (b.extraData) extra = JSON.parse(b.extraData);
+          } catch (e) { }
+
+          return {
+            id: b.id,
+            title: b.title,
+            number: extra.number || b.subType?.toUpperCase() || 'SART-RES',
+            type: b.type,
+            image: b.type === 'train' ? '/images/train_icon_logo.png' :
+              (b.type === 'flight' || b.type === 'aeroplane') ? '/flight-icon.png' :
+                b.type === 'bus' ? '/images/bus_icon_logo.png' :
+                  'https://img.icons8.com/fluency/96/car.png',
+            source: b.pickupLoc || extra.source || 'Bengaluru',
+            sourceCode: extra.sourceCode || (b.pickupLoc ? b.pickupLoc.slice(0, 3).toUpperCase() : 'BLR'),
+            sourceTime: extra.sourceTime || '10:00',
+            sourceDate: new Date(b.dateTime).toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' }),
+            destination: b.dropLoc || extra.destination || 'Hyderabad',
+            destinationCode: extra.destinationCode || (b.dropLoc ? b.dropLoc.slice(0, 3).toUpperCase() : 'HYD'),
+            destinationTime: extra.destinationTime || '18:00',
+            destinationDate: new Date(b.dateTime).toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' }),
+            duration: extra.duration || '4h 30m',
+            bookingId: extra.bookingId || b.id,
+            pnr: extra.pnr || extra.bookingId || b.id,
+            passengerName: extra.passengerName || (extra.passengers?.[0]?.name) || 'Passenger',
+            seatStatus: extra.seatStatus || (b.status === 'Active' ? 'Confirmed' : b.status),
+            statusBadge: extra.statusBadge || (b.status === 'Active' ? 'CNF' : b.status === 'Completed' ? 'CMP' : 'CAN'),
+            statusText: extra.statusText || (b.status === 'Active' ? 'Booking Confirmed • Running On Time' : b.details || 'Completed'),
+            isActive: b.status === 'Active',
+            isCancelled: b.status === 'Cancelled',
+            stops: extra.stops || [],
+            extraData: b.extraData,
+            passengers: extra.passengers || (extra.passengerName ? [{ name: extra.passengerName, age: 28, gender: 'Male' }] : []),
+            coach: extra.coach || 'C1',
+            berthNo: extra.berthNo || 36,
+            classCode: extra.classCode || b.subType || 'CC',
+            boardingStation: extra.boardingStation || b.pickupLoc,
+            txnId: extra.paymentDetails?.txnId || extra.txnId || `TXN${Date.now()}`,
+            transactionAmount: b.cost || extra.paymentDetails?.amount || 0,
+            email: extra.email,
+            mobile: extra.phone
+          };
+        });
+
+        const metroTickets: Booking[] = (Array.isArray(metroRes?.tickets) ? metroRes.tickets : []).map((t: any) => ({
+          id: t.ticketId,
+          title: `${t.cityName || 'Metro'} QR Ticket`,
+          number: t.ticketId,
+          type: 'train',
+          image: '/images/train_icon_logo.png',
+          source: t.route?.origin?.name || 'Origin',
+          sourceCode: t.route?.origin?.name || t.shortName || 'MTR',
+          sourceTime: 'Metro',
+          sourceDate: t.bookedAt || 'Today',
+          destination: t.route?.destination?.name || 'Destination',
+          destinationCode: t.route?.destination?.name || 'QR',
+          destinationTime: t.validUpto || '11:00 PM',
+          destinationDate: t.bookedAt || 'Today',
+          duration: t.journeyType === 'RETURN' ? 'With Return' : 'One Way',
+          bookingId: t.ticketId,
+          pnr: t.ticketId,
+          passengerName: t.userName || 'Passenger',
+          seatStatus: `Platform ${t.route?.origin?.platformNo || 1}`,
+          statusBadge: t.status === 'CONFIRMED' ? 'CNF' : 'PND',
+          statusText: `${t.passengers || 1} Pax • ${t.status}`,
+          isActive: t.status === 'CONFIRMED' || t.status === 'PAYMENT_PENDING',
+          isCancelled: t.status === 'CANCELLED',
+          stops: [],
+          passengers: [],
+          coach: 'METRO',
+          berthNo: t.route?.origin?.platformNo || 1,
+          classCode: t.journeyType === 'RETURN' ? 'RET' : '1WAY',
+          boardingStation: t.route?.origin?.name,
+          extraData: JSON.stringify(t),
+          txnId: t.paymentId || t.orderId || t.ticketId,
+          transactionAmount: Number(t.totalFare) || 0,
+          mobile: t.mobile,
+        }));
+
+        const busPasses: Booking[] = (Array.isArray(passRes?.bookings) ? passRes.bookings : []).map((p: any) => ({
+          id: p.id || p._id || p.bookingId,
+          title: `${p.passName || 'Bus Pass'} (${p.state || ''})`,
+          number: p.bookingId || p.id || 'PASS',
+          type: 'bus',
+          image: '/images/bus_icon_logo.png',
+          source: p.state || 'Local Buses',
+          sourceCode: 'PASS',
+          sourceTime: p.durationType || 'Pass',
+          sourceDate: p.validFrom ? new Date(p.validFrom).toLocaleDateString('en-IN') : 'Active',
+          destination: `${p.busType || 'Ordinary'} Local`,
+          destinationCode: 'QR',
+          destinationTime: p.validUntil ? new Date(p.validUntil).toLocaleDateString('en-IN') : '',
+          destinationDate: p.validUntil ? new Date(p.validUntil).toLocaleDateString('en-IN') : '',
+          duration: p.durationType || 'Pass',
+          bookingId: p.bookingId || p.id || p._id,
+          pnr: p.bookingId || p.id || p._id,
+          passengerName: p.passengerName || 'Passenger',
+          seatStatus: p.status || 'ACTIVE',
+          statusBadge: 'CNF',
+          statusText: `Digital Bus Pass • ${p.busType || 'Local'}`,
+          isActive: p.status === 'ACTIVE',
+          isCancelled: p.status === 'CANCELLED',
+          stops: [],
+          passengers: [],
+          coach: 'PASS',
+          berthNo: 1,
+          classCode: p.busType || 'PASS',
+          boardingStation: p.state,
+          txnId: p.bookingId || p.id || '',
+          transactionAmount: Number(p.price) || 0,
+          mobile: p.phone,
+        }));
+
+        const carrierBookings: Booking[] = (Array.isArray(carrierRes?.bookings) ? carrierRes.bookings : [])
+          .filter((c: any) => String(c.userId || '') === String(uid))
+          .map((c: any) => ({
+            id: c.bookingId || c.id || c._id,
+            title: c.vehicleName || 'Carrier Booking',
+            number: c.bookingId || c.id || 'CAR',
+            type: 'car',
+            image: 'https://img.icons8.com/fluency/96/car.png',
+            source: c.pickupLocation || c.source || 'Pickup',
+            sourceCode: 'SRC',
+            sourceTime: c.pickupDate || '',
+            sourceDate: c.pickupDate || 'Scheduled',
+            destination: c.dropLocation || c.destination || 'Drop',
+            destinationCode: 'DST',
+            destinationTime: c.returnDate || '',
+            destinationDate: c.returnDate || '',
+            duration: 'Carrier',
+            bookingId: c.bookingId || c.id || c._id,
+            pnr: c.bookingId || c.id || c._id,
+            passengerName: c.userName || 'Customer',
+            seatStatus: c.status || 'Confirmed',
+            statusBadge: 'CNF',
+            statusText: `Carrier • ${c.status || 'Confirmed'}`,
+            isActive: c.status !== 'Cancelled' && c.status !== 'Completed',
+            isCancelled: c.status === 'Cancelled',
+            stops: [],
+            passengers: [],
+            coach: 'CAR',
+            berthNo: 1,
+            classCode: 'CAR',
+            boardingStation: c.pickupLocation,
+            txnId: c.bookingId || '',
+            transactionAmount: Number(c.totalAmount || c.price) || 0,
+            mobile: c.phone,
+          }));
+
+        setBackendBookingsList([...metroTickets, ...busPasses, ...carrierBookings, ...mappedBackend]);
       } catch (err) {
-        setBackendBookingsList(MOCK_BOOKINGS);
+        setBackendBookingsList([]);
       } finally {
         setIsLoadingBookings(false);
       }
     }
     loadBackendBookings();
-  }, []);
+  }, [overviewTab, userSyncTick]);
 
-  // Local storage bookings (e.g. newly booked buses)
+  // Local storage bookings filtered strictly to logged-in userId
   const [localBookings, setLocalBookings] = useState<Booking[]>([]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const globalStr = localStorage.getItem('sart_global_bookings');
+      const uid = getCurrentUserId();
+      if (!uid || uid === 'guest-user') {
+        setLocalBookings([]);
+        return;
+      }
+      const perUserStr = localStorage.getItem(`sart_global_bookings_${uid}`);
+      const globalStr = perUserStr || localStorage.getItem('sart_global_bookings');
       if (globalStr) {
         try {
           const parsed = JSON.parse(globalStr);
           if (Array.isArray(parsed)) {
-            setLocalBookings(parsed.map((b: any) => ({
+            const ownOnly = parsed.filter((b: any) => String(b?.userId || '') === String(uid));
+            setLocalBookings(ownOnly.map((b: any) => ({
               id: b.id || b.pnr || `BK-${Date.now()}`,
               title: b.title || 'Booking',
               number: b.number || b.pnr || 'SART',
@@ -381,9 +527,9 @@ export default function BookingsTab() {
         } catch (e) { }
       }
     }
-  }, [overviewTab]);
+  }, [overviewTab, userSyncTick]);
 
-  const baseBookings = backendBookingsList.length > 0 ? backendBookingsList : MOCK_BOOKINGS;
+  const baseBookings = backendBookingsList;
   const allBookingsSource = [
     ...localBookings,
     ...baseBookings.filter(b => !localBookings.some(lb => lb.bookingId === b.bookingId || lb.pnr === b.pnr))
@@ -922,6 +1068,16 @@ export default function BookingsTab() {
                   booking={booking}
                   overviewTab={overviewTab}
                   onViewDetails={(b) => {
+                    if (b.coach === 'METRO' && b.extraData) {
+                      try {
+                        const parsed = typeof b.extraData === 'string' ? JSON.parse(b.extraData) : b.extraData;
+                        setSelectedMetroTicket(parsed);
+                        setMetroQrIndex(0);
+                        return;
+                      } catch {
+                        // fallback
+                      }
+                    }
                     if (isFlightBooking(b)) {
                       setSelectedFlightTicket(formatFlightBoardingPass(b, false));
                     } else if (isTrainBooking(b)) {
@@ -981,6 +1137,17 @@ export default function BookingsTab() {
                     }
                   }}
                   onDownloadTicket={(b) => {
+                    if (b.coach === 'METRO' && b.extraData) {
+                      try {
+                        const parsed = typeof b.extraData === 'string' ? JSON.parse(b.extraData) : b.extraData;
+                        setSelectedMetroTicket(parsed);
+                        setMetroQrIndex(0);
+                        setTimeout(() => window.print(), 250);
+                        return;
+                      } catch {
+                        // fallback
+                      }
+                    }
                     if (isFlightBooking(b)) {
                       setSelectedFlightTicket(formatFlightBoardingPass(b, true));
                     } else if (isTrainBooking(b)) {
@@ -1393,6 +1560,197 @@ export default function BookingsTab() {
           data={selectedFlightTicket}
           onClose={() => setSelectedFlightTicket(null)}
         />
+      )}
+
+      {/* Metro QR Ticket Popup Modal */}
+      {selectedMetroTicket && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+          onClick={() => setSelectedMetroTicket(null)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden w-full max-w-4xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-slate-50 border-b border-slate-200 px-6 py-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-extrabold text-[#2A1373]">
+                  Ticket: {metroQrIndex + 1} / {Math.max(1, selectedMetroTicket.qrTickets?.length || 1)}
+                </span>
+                <span className="text-xs font-bold text-slate-500">
+                  {selectedMetroTicket.cityName || 'Metro QR Ticket'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {Array.isArray(selectedMetroTicket.qrTickets) && selectedMetroTicket.qrTickets.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={metroQrIndex === 0}
+                      onClick={() => setMetroQrIndex((i) => Math.max(0, i - 1))}
+                      className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-[#2A1373] font-bold disabled:opacity-30 cursor-pointer flex items-center justify-center"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      disabled={metroQrIndex >= selectedMetroTicket.qrTickets.length - 1}
+                      onClick={() =>
+                        setMetroQrIndex((i) => Math.min(selectedMetroTicket.qrTickets.length - 1, i + 1))
+                      }
+                      className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-[#2A1373] font-bold disabled:opacity-30 cursor-pointer flex items-center justify-center"
+                    >
+                      ›
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedMetroTicket(null)}
+                  className="ml-2 text-slate-600 hover:text-slate-900 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12">
+              {/* Left QR Stub */}
+              <div className="md:col-span-4 p-6 text-center space-y-4 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r-2 border-dashed border-slate-200">
+                <DeterministicQR
+                  value={
+                    selectedMetroTicket.qrTickets?.[metroQrIndex]?.qrPayload ||
+                    selectedMetroTicket.ticketId ||
+                    'SART-METRO'
+                  }
+                  size={176}
+                />
+
+                {Array.isArray(selectedMetroTicket.qrTickets) && selectedMetroTicket.qrTickets.length > 1 && (
+                  <div className="flex items-center justify-center gap-2">
+                    {selectedMetroTicket.qrTickets.map((_: unknown, idx: number) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setMetroQrIndex(idx)}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                          idx === metroQrIndex ? 'w-6 bg-[#FF5201]' : 'w-2 bg-slate-300'
+                        }`}
+                        aria-label={`Ticket ${idx + 1}`}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Ticket ID</div>
+                  <div className="font-mono text-sm font-bold text-[#2A1373] mt-0.5">
+                    {selectedMetroTicket.ticketId}
+                  </div>
+                  <div className="text-xs text-slate-500 mt-1">
+                    Valid Upto: <strong className="text-slate-700">{selectedMetroTicket.validUpto}</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Route & Details */}
+              <div className="md:col-span-8 p-6 space-y-5 flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase text-slate-400">From</div>
+                    <div className="text-lg font-extrabold text-slate-900">
+                      {selectedMetroTicket.route?.origin?.name}
+                    </div>
+                    <span className="inline-block mt-1.5 bg-[#2A1373] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-md">
+                      Platform No.: {selectedMetroTicket.route?.origin?.platformNo || 1}
+                    </span>
+                  </div>
+
+                  <div className="w-9 h-9 rounded-full bg-orange-50 text-[#FF5201] flex items-center justify-center shrink-0 font-bold">
+                    →
+                  </div>
+
+                  <div className="text-right">
+                    <div className="text-[11px] font-bold uppercase text-slate-400">To</div>
+                    <div className="text-lg font-extrabold text-slate-900">
+                      {selectedMetroTicket.route?.destination?.name}
+                    </div>
+                    <span className="inline-block mt-1.5 bg-slate-100 text-slate-600 text-[11px] font-semibold px-2.5 py-0.5 rounded-md">
+                      {selectedMetroTicket.route?.destination?.line}
+                    </span>
+                  </div>
+                </div>
+
+                {selectedMetroTicket.route?.requiresChange && selectedMetroTicket.route?.interchange && (
+                  <div className="bg-amber-50 border border-amber-300 rounded-xl p-3.5 text-xs text-amber-900">
+                    <span className="font-bold">Interchange Station:</span> Change at{' '}
+                    <strong>{selectedMetroTicket.route.interchange.stationName}</strong> → Switch to{' '}
+                    <strong>{selectedMetroTicket.route.interchange.switchToLine}</strong> →{' '}
+                    <strong>Platform {selectedMetroTicket.route.interchange.switchToPlatform}</strong>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-100 text-center">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase text-slate-400">Type</div>
+                    <div className="text-xs font-bold text-slate-800 mt-0.5">
+                      {selectedMetroTicket.journeyType === 'ONE_WAY' ? 'One Way' : 'With Return'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold uppercase text-slate-400">Passengers</div>
+                    <div className="text-xs font-bold text-slate-800 mt-0.5">
+                      {selectedMetroTicket.passengers}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold uppercase text-slate-400">Booked On</div>
+                    <div className="text-[11px] font-bold text-slate-800 mt-0.5">
+                      {String(selectedMetroTicket.bookedAt || '').split(',')[0]}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold uppercase text-slate-400">Total Fare</div>
+                    <div className="text-sm font-black text-[#2A1373] mt-0.5">
+                      ₹{selectedMetroTicket.totalFare}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="py-3 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#2A1373] font-bold text-sm cursor-pointer transition"
+                  >
+                    Download
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(
+                        `SART Metro Ticket ${selectedMetroTicket.ticketId}: ${selectedMetroTicket.route?.origin?.name} -> ${selectedMetroTicket.route?.destination?.name}`
+                      );
+                    }}
+                    className="py-3 px-4 rounded-xl bg-orange-50 hover:bg-orange-100 text-[#FF5201] font-bold text-sm cursor-pointer transition"
+                  >
+                    Share Ticket
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );

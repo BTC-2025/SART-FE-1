@@ -16,6 +16,7 @@ import {
   Crown,
   CloudSun,
   Bus,
+  Ticket,
 } from 'lucide-react';
 import Subscription from './account/Subscription';
 import Personalinfo from './account/Personalinfo';
@@ -24,6 +25,7 @@ import Password from './account/Password';
 import Weathercondition from './account/Weathercondition';
 import PaymentPage from './account/PaymentPage';
 import UserBusPasses from './buspass/UserBusPasses';
+import UserRidePasses from './ridepass/UserRidePasses';
 
 const ROUTE_BY_KEY = {
   home: '/Manageyouraccount',
@@ -34,6 +36,7 @@ const ROUTE_BY_KEY = {
   password: '/Manageyouraccount/Password',
   weather: '/Manageyouraccount/Weathercondition',
   buspass: '/Manageyouraccount/BusPass',
+  ridepass: '/Manageyouraccount/RidePass',
 };
 
 function keyFromPath(pathname) {
@@ -45,6 +48,7 @@ function keyFromPath(pathname) {
   if (p.includes('/manageyouraccount/password')) return 'password';
   if (p.includes('/manageyouraccount/weathercondition')) return 'weather';
   if (p.includes('/manageyouraccount/buspass')) return 'buspass';
+  if (p.includes('/manageyouraccount/ridepass')) return 'ridepass';
   return 'home';
 }
 
@@ -57,6 +61,7 @@ const SIDEBAR_ITEMS = [
   { key: 'people', label: 'People & sharing', icon: Users, color: '#ec4899' },
   { key: 'weather', label: 'Weather condition', icon: CloudSun, color: '#0ea5e9' },
   { key: 'buspass', label: 'Bus Pass', icon: Bus, color: '#059669' },
+  { key: 'ridepass', label: 'Ride Pass', icon: Ticket, color: '#52378A' },
 ];
 
 const QUICK_CHIPS = ['My password', 'Linked Devices', 'Password Manager', 'My Activity', 'Email'];
@@ -135,7 +140,7 @@ export default function ManageAccountView({ partnerDetails }) {
             <SlidersHorizontal className="w-4 h-4" />
           </button>
         </div>
-        <nav className="space-y-1">
+        <nav className="space-y-1 pb-16">
           {SIDEBAR_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = active === item.key;
@@ -265,8 +270,9 @@ export default function ManageAccountView({ partnerDetails }) {
         {active === 'weather' && <Weathercondition />}
 
         {active === 'buspass' && <UserBusPasses />}
+        {active === 'ridepass' && <UserRidePasses />}
 
-        {!['home', 'personal', 'payments', 'security', 'password', 'weather', 'buspass'].includes(active) && (
+        {!['home', 'personal', 'payments', 'security', 'password', 'weather', 'buspass', 'ridepass'].includes(active) && (
           <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
             <h2 className="text-lg font-bold text-slate-900 capitalize">
               {SIDEBAR_ITEMS.find((i) => i.key === active)?.label}

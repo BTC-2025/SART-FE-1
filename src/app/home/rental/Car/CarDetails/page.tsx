@@ -112,24 +112,24 @@ function CarDetailsContent() {
         );
       }
 
-      // 4. Default fallback matching User Image (TATA NEXON XZ+)
+      // 4. Default fallback matching User Image ()
       if (!found) {
         found = {
           id: vehicleId,
-          name: 'TATA NEXON XZ+',
-          category: 'Compact SUV',
-          price: 1800,
-          dailyRate: 1800,
-          badge: 'Verified Owner',
-          fuel: 'Petrol',
-          transmission: 'Manual',
-          seats: '5-Seater',
-          plate: 'MH 12 AB 1234',
-          city: 'Katpadi',
-          location: 'Ranipet - Chittoor Trunk Road, Thiruvalam, Katpadi, Vellore, Tamil Nadu, 632106, India',
-          image: '/images/cab_sedan.png',
+          name: '',
+          category: '',
+          price: '',
+          dailyRate: '',
+          badge: '',
+          fuel: '',
+          transmission: '',
+          seats: '',
+          plate: '',
+          city: '',
+          location: '',
+          image: '',
           images: [
-            '/images/cab_sedan.png'
+            ''
           ],
           isAvailable: true
         };

@@ -265,19 +265,34 @@ export default function UserBusPasses() {
       }
 
       if (!resolvedUid) {
-        const rawToken =
-          localStorage.getItem('token') ||
-          localStorage.getItem('authToken') ||
-          localStorage.getItem('sart_token') ||
-          localStorage.getItem('userToken');
-        if (rawToken && rawToken.includes('.')) {
+        const rawStore = localStorage.getItem('sart-storage-v2');
+        if (rawStore) {
           try {
-            const payload = JSON.parse(atob(rawToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-            const tid = payload?.id || payload?._id || payload?.userId || payload?.email;
-            if (tid) resolvedUid = String(tid);
+            const storeParsed = JSON.parse(rawStore);
+            const storeUser = storeParsed?.state?.user;
+            const suid = storeUser?._id || storeUser?.id || storeUser?.userId || storeUser?.email;
+            if (suid) resolvedUid = String(suid);
+            if (storeUser?.name) setPassengerName((p) => p || String(storeUser.name));
+            if (storeUser?.phone) setPhone((p) => p || String(storeUser.phone));
           } catch {
-            // ignore malformed token
+            // ignore malformed store
           }
+        }
+      }
+
+      // Prefer JWT user id when a token exists so GET /api/bus-passes/book and POST match
+      const rawToken =
+        localStorage.getItem('token') ||
+        localStorage.getItem('authToken') ||
+        localStorage.getItem('sart_token') ||
+        localStorage.getItem('userToken');
+      if (rawToken && rawToken.includes('.')) {
+        try {
+          const payload = JSON.parse(atob(rawToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          const tid = payload?.id || payload?._id || payload?.userId || payload?.email;
+          if (tid) resolvedUid = String(tid);
+        } catch {
+          // ignore malformed token
         }
       }
 
@@ -388,9 +403,7 @@ export default function UserBusPasses() {
       const data = await res.json();
       if (res.ok && data?.success) {
         const list = Array.isArray(data.bookings) ? data.bookings : [];
-        const normalized = list
-          .map((b: BookedBusPass) => ({ ...b, id: b.id || b._id || '' }))
-          .filter((b: BookedBusPass) => String(b.userId) === String(uid));
+        const normalized = list.map((b: BookedBusPass) => ({ ...b, id: b.id || b._id || '' }));
         setBookings(normalized);
         try {
           localStorage.setItem(`busPasses_${uid}`, JSON.stringify(normalized));
@@ -1259,11 +1272,11 @@ export default function UserBusPasses() {
 
       {/* Digital QR Pass Modal */}
       {activeQrPass && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">
-                <CheckCircle2 className="h-3.5 w-3.5" />
+        <div className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/60 px-3 pt-24 pb-6">
+          <div className="my-auto w-full max-w-xs rounded-2xl bg-white p-4 text-center shadow-2xl">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                <CheckCircle2 className="h-3 w-3" />
                 Active Digital Pass
               </span>
               <button
@@ -1271,7 +1284,7 @@ export default function UserBusPasses() {
                 onClick={() => setActiveQrPass(null)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
@@ -1279,23 +1292,23 @@ export default function UserBusPasses() {
               <img
                 src={activeQrPass.facePhoto}
                 alt={activeQrPass.passengerName}
-                className="mx-auto mb-2 h-16 w-16 rounded-full border-2 border-emerald-500 object-cover"
+                className="mx-auto mb-1.5 h-12 w-12 rounded-full border-2 border-emerald-500 object-cover"
               />
             )}
 
-            <h3 className="text-lg font-extrabold text-slate-900">{activeQrPass.passName}</h3>
-            <p className="text-xs font-medium text-slate-500">
+            <h3 className="text-sm font-bold text-slate-900">{activeQrPass.passName}</h3>
+            <p className="text-[11px] font-medium text-slate-500">
               {activeQrPass.passengerName} • {activeQrPass.phone}
             </p>
-            <p className="text-xs font-semibold text-slate-600">
+            <p className="text-[11px] font-semibold text-slate-600">
               Aadhaar: {maskAadhaar(activeQrPass.aadhaarNumber || activeQrPass.idNumber)}
             </p>
 
-            <div className="my-4 flex justify-center">
+            <div className="my-2.5 flex justify-center [&>svg]:h-36 [&>svg]:w-36">
               <DeterministicQrSvg payload={activeQrPass.qrPayload} />
             </div>
 
-            <div className="space-y-1.5 rounded-xl bg-slate-50 p-3 text-left text-xs text-slate-700">
+            <div className="space-y-1 rounded-xl bg-slate-50 p-2.5 text-left text-[11px] text-slate-700">
               <div className="flex justify-between">
                 <span className="text-slate-500">State:</span>
                 <span className="font-bold">{activeQrPass.state} (Local Only)</span>
@@ -1319,7 +1332,7 @@ export default function UserBusPasses() {
             <button
               type="button"
               onClick={() => setActiveQrPass(null)}
-              className="mt-5 w-full rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
+              className="mt-3 w-full rounded-xl bg-slate-900 py-2 text-xs font-bold text-white hover:bg-slate-800"
             >
               Close
             </button>
@@ -1329,8 +1342,8 @@ export default function UserBusPasses() {
 
       {/* Camera Scan Bus QR & Verification Modal */}
       {scanTargetPass && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/60 px-4 pt-24 pb-6">
+          <div className="my-auto w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ScanLine className="h-5 w-5 text-emerald-600" />

@@ -1,0 +1,267 @@
+[
+  {
+    "id": "HYDERABAD",
+    "name": "Hyderabad Metro",
+    "shortName": "HMRL",
+    "dataSource": "MANUAL",
+    "accentColor": "#005691",
+    "operatingHours": "06:00 AM - 11:00 PM",
+    "isActive": true,
+    "stations": [
+      {
+        "id": "HYD-AMR",
+        "name": "Ameerpet",
+        "line": "Red / Blue Line",
+        "platform": 2,
+        "isInterchange": true,
+        "isActive": true
+      },
+      {
+        "id": "HYD-DRG",
+        "name": "Durgam Cheruvu",
+        "line": "Blue Line",
+        "platform": 1,
+        "isActive": true
+      },
+      {
+        "id": "HYD-SEC",
+        "name": "Secunderabad East",
+        "line": "Blue Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "HYD-NGR",
+        "name": "NGRI",
+        "line": "Blue Line",
+        "platform": 1,
+        "isActive": true
+      },
+      {
+        "id": "HYD-RDG",
+        "name": "Raidurg",
+        "line": "Blue Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "HYD-MYP",
+        "name": "Miyapur",
+        "line": "Red Line",
+        "platform": 1,
+        "isActive": true
+      },
+      {
+        "id": "HYD-LBN",
+        "name": "LB Nagar",
+        "line": "Red Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "HYD-MGB",
+        "name": "MG Bus Station",
+        "line": "Red / Green Line",
+        "platform": 3,
+        "isInterchange": true,
+        "isActive": true
+      },
+      {
+        "id": "HYD-JBS",
+        "name": "JBS Parade Ground",
+        "line": "Green / Blue Line",
+        "platform": 1,
+        "isInterchange": true,
+        "isActive": true
+      }
+    ],
+    "fares": []
+  },
+  {
+    "id": "CHENNAI",
+    "name": "Chennai Metro Rail",
+    "shortName": "CMRL",
+    "dataSource": "GOV_API",
+    "accentColor": "#0072CE",
+    "operatingHours": "05:00 AM - 11:00 PM",
+    "isActive": true,
+    "stations": [
+      {
+        "id": "CHN-THM",
+        "name": "Thirumangalam",
+        "line": "Green Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "CHN-CNT",
+        "name": "Puratchi Thalaivar Dr. M.G. Ramachandran Central",
+        "line": "Blue / Green Line",
+        "platform": 1,
+        "isInterchange": true,
+        "isActive": true
+      },
+      {
+        "id": "CHN-VDP",
+        "name": "Vadapalani",
+        "line": "Green Line",
+        "platform": 1,
+        "isActive": true
+      },
+      {
+        "id": "CHN-GND",
+        "name": "Guindy",
+        "line": "Blue Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "CHN-AIR",
+        "name": "Chennai Airport",
+        "line": "Blue Line",
+        "platform": 1,
+        "isActive": true
+      },
+      {
+        "id": "CHN-ALD",
+        "name": "Alandur",
+        "line": "Blue / Green Line",
+        "platform": 3,
+        "isInterchange": true,
+        "isActive": true
+      },
+      {
+        "id": "CHN-TNG",
+        "name": "Teynampet",
+        "line": "Blue Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "CHN-EG",
+        "name": "Egmore",
+        "line": "Green Line",
+        "platform": 1,
+        "isActive": true
+      }
+    ],
+    "fares": []
+  },
+  {
+    "id": "BENGALURU",
+    "name": "Namma Metro",
+    "shortName": "BMRCL",
+    "dataSource": "GOV_API",
+    "accentColor": "#6A1B9A",
+    "operatingHours": "05:00 AM - 11:00 PM",
+    "isActive": true,
+    "stations": [
+      {
+        "id": "BLR-MJP",
+        "name": "Nadaprabhu Kempegowda (Majestic)",
+        "line": "Purple / Green Line",
+        "platform": 1,
+        "isInterchange": true,
+        "isActive": true
+      },
+      {
+        "id": "BLR-IND",
+        "name": "Indiranagar",
+        "line": "Purple Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "BLR-MGR",
+        "name": "MG Road",
+        "line": "Purple Line",
+        "platform": 1,
+        "isActive": true
+      },
+      {
+        "id": "BLR-WFD",
+        "name": "Whitefield (Kadugodi)",
+        "line": "Purple Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "BLR-YPR",
+        "name": "Yeshwanthpur",
+        "line": "Green Line",
+        "platform": 1,
+        "isActive": true
+      },
+      {
+        "id": "BLR-JYN",
+        "name": "Jayanagar",
+        "line": "Green Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "BLR-SLK",
+        "name": "Silk Institute",
+        "line": "Green Line",
+        "platform": 1,
+        "isActive": true
+      }
+    ],
+    "fares": []
+  },
+  {
+    "id": "PUNE",
+    "name": "Pune Metro (Maha Metro)",
+    "shortName": "PMRCL",
+    "dataSource": "GOV_API",
+    "accentColor": "#4E342E",
+    "operatingHours": "06:00 AM - 10:30 PM",
+    "isActive": true,
+    "stations": [
+      {
+        "id": "PUN-PRS",
+        "name": "Pune Railway Station",
+        "line": "Aqua Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "PUN-PMC",
+        "name": "PMC",
+        "line": "Aqua Line",
+        "platform": 1,
+        "isActive": true
+      },
+      {
+        "id": "PUN-CVL",
+        "name": "Civil Court",
+        "line": "Purple / Aqua Line",
+        "platform": 3,
+        "isInterchange": true,
+        "isActive": true
+      },
+      {
+        "id": "PUN-VAN",
+        "name": "Vanaz",
+        "line": "Aqua Line",
+        "platform": 1,
+        "isActive": true
+      },
+      {
+        "id": "PUN-PCM",
+        "name": "PCMC",
+        "line": "Purple Line",
+        "platform": 2,
+        "isActive": true
+      },
+      {
+        "id": "PUN-SWG",
+        "name": "Swargate",
+        "line": "Purple Line",
+        "platform": 1,
+        "isActive": true
+      }
+    ],
+    "fares": []
+  }
+]
