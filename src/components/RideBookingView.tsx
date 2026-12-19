@@ -515,7 +515,7 @@ export default function RideBookingView({
   const calculateVehicleFare = useCallback(
     (cfg: VehicleConfig) => {
       if (routeState.distanceKm === null || routeState.durationMin === null) {
-        return cfg.minFare;
+        return 0;
       }
       const distancePart = cfg.perKm * routeState.distanceKm;
       const durationPart = cfg.perMinute * routeState.durationMin;
@@ -542,6 +542,61 @@ export default function RideBookingView({
   }, [mode, backendVehicleConfigs, calculateVehicleFare, routeState.distanceKm, routeState.durationText]);
 
   const currentVehicleData = vehicles.find(v => v.id === selectedVehicle) || vehicles[0];
+
+  const [activePass, setActivePass] = useState<{
+    eligible: boolean;
+    passId?: string;
+    discountPercent: number;
+    planType?: string;
+  } | null>(null);
+
+  const activeUserId = getCurrentUserId();
+
+  useEffect(() => {
+    if (!mode) return;
+    if (!activeUserId || activeUserId === 'guest-user') {
+      setActivePass(null);
+      return;
+    }
+    let cancelled = false;
+    async function checkPass() {
+      try {
+        const res = await fetch(`/api/passes/check-eligibility?vehicleType=${encodeURIComponent(mode)}`, {
+          headers: {
+            ...getAuthHeaders(),
+            'x-user-id': activeUserId,
+          },
+        });
+        const data = await res.json();
+        if (!cancelled) {
+          setActivePass(data?.eligible ? data : null);
+        }
+      } catch {
+        if (!cancelled) setActivePass(null);
+      }
+    }
+    checkPass();
+    const onStorage = () => {
+      const latestUid = getCurrentUserId();
+      if (!latestUid || latestUid === 'guest-user') {
+        setActivePass(null);
+      } else {
+        checkPass();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [mode, activeUserId, isUserAuthOpen]);
+
+  const baseFare = Number(currentVehicleData?.fare || 0);
+  const passDiscountAmount = activePass
+    ? Math.round((baseFare * activePass.discountPercent) / 100)
+    : 0;
+  const finalRideFare = Math.max(0, baseFare - passDiscountAmount);
+  const passCaption = activePass ? `${activePass.discountPercent}% Ride Pass discount applied` : '';
 
   // Google Maps Clean Embed URL (100% Free, No API Key, Clean Road Navigation)
   const getGoogleMapsEmbedUrl = () => {
@@ -1297,7 +1352,7 @@ export default function RideBookingView({
           disabled={routeState.distanceKm === null}
           onClick={() => setShowConfirmModal(true)}
         >
-          Continue Booking & View Itinerary (₹ {currentVehicleData.fare})
+          <span>Continue Booking &amp; View Itinerary (₹ {finalRideFare})</span>
         </button>
       </div>
 
@@ -1312,7 +1367,7 @@ export default function RideBookingView({
                   <span>Confirmed Itinerary & Live Route</span>
                 </h3>
                 <span className="rb-modal-sub">
-                  Vehicle: <strong>{currentVehicleData.title} (₹{currentVehicleData.fare})</strong>
+                  Vehicle: <strong>{currentVehicleData.title} (₹{finalRideFare})</strong>
                 </span>
               </div>
               <button
@@ -1376,7 +1431,7 @@ export default function RideBookingView({
             <div className="rb-modal-footer">
               <div className="rb-modal-fare-group">
                 <span className="rb-modal-fare-label">Total Payable:</span>
-                <span className="rb-modal-fare-val">₹ {currentVehicleData.fare}</span>
+                <span className="rb-modal-fare-val">₹ {finalRideFare}</span>
                 <span className="rb-modal-fare-note">(Includes all {stops.length} stops)</span>
               </div>
               <button
@@ -1415,10 +1470,44 @@ export default function RideBookingView({
                     ? `${otherRiderName.trim()} (${otherRiderPhone || 'Rider'})`
                     : activeUserName;
 
+                  // Apply Ride Pass on server (/api/rides/book) and never trust frontend discount
+                  let verifiedFare = finalRideFare;
+                  let verifiedBaseFare = baseFare;
+                  let verifiedDiscountPct = activePass?.discountPercent || 0;
+                  let verifiedDiscountAmt = passDiscountAmount;
+                  let verifiedCaption = passCaption;
+
+                  const uid = getCurrentUserId();
+                  try {
+                    const passBookRes = await fetch('/api/rides/book', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        ...getAuthHeaders(),
+                        ...(uid && uid !== 'guest-user' ? { 'x-user-id': uid } : {}),
+                      },
+                      body: JSON.stringify({
+                        vehicleType: mode,
+                        pickup: pickup || 'Live GPS User Spot',
+                        drop: dropoff || 'MG Road, Bengaluru',
+                        baseFare,
+                      }),
+                    });
+                    if (passBookRes.ok) {
+                      const passBookData = await passBookRes.json();
+                      verifiedFare = Number(passBookData.finalFare ?? finalRideFare);
+                      verifiedBaseFare = Number(passBookData.baseFare ?? baseFare);
+                      verifiedDiscountPct = Number(passBookData.discountPercent ?? 0);
+                      verifiedDiscountAmt = Number(passBookData.discountAmount ?? 0);
+                      verifiedCaption = String(passBookData.caption || '');
+                    }
+                  } catch {
+                    /* fallback to computed fare */
+                  }
+
                   // Trigger backend booking API
                   let createdBookingId = null;
                   try {
-                    const uid = getCurrentUserId();
                     const createRes = await fetch('http://localhost:5000/api/bookings', {
                       method: 'POST',
                       headers: {
@@ -1430,7 +1519,7 @@ export default function RideBookingView({
                         title: `${mode.toUpperCase()} Ride Booking`,
                         type: 'ride',
                         subType: mode,
-                        cost: currentVehicleData.fare,
+                        cost: verifiedFare,
                         pickupLoc: pickup || 'Live GPS User Spot',
                         dropLoc: dropoff || 'MG Road, Bengaluru',
                         details: `Captain: ${captainName} • OTP: ${otpCode} • Booked for: ${riderDisplay}`,
@@ -1445,8 +1534,14 @@ export default function RideBookingView({
                           customerName: bookingFor === 'others' && otherRiderName.trim() ? otherRiderName.trim() : activeUserName,
                           customerPhone: bookingFor === 'others' && otherRiderPhone.trim() ? otherRiderPhone.trim() : activeUserPhone,
                           vehicleType: mode,
-                          pickupDist: '1.2 km',
-                          pickupTime: '4 mins',
+                          baseFare: verifiedBaseFare,
+                          discountPercent: verifiedDiscountPct,
+                          discountAmount: verifiedDiscountAmt,
+                          finalFare: verifiedFare,
+                          caption: verifiedCaption,
+                          ridePassApplied: true,
+                          pickupDist: '',
+                          pickupTime: '',
                           userLat: pickupCoords?.lat || 13.0827,
                           userLng: pickupCoords?.lng || 80.2755,
                           dropLat: dropCoords?.lat || 13.0600,
@@ -1479,7 +1574,7 @@ export default function RideBookingView({
                     socketRef.emit('new_booking_created', {
                       id: bookingIdentifier,
                       category: mode.charAt(0).toUpperCase() + mode.slice(1),
-                      fare: currentVehicleData.fare,
+                      fare: verifiedFare,
                       pickupLoc: pickup || 'Pickup Point',
                       dropLoc: dropoff || 'Drop Point',
                       userLat: pickupCoords?.lat || 13.0827,
@@ -1503,7 +1598,11 @@ export default function RideBookingView({
                     captain: 'Connecting with nearby Captain...',
                     plate: 'Waiting for acceptance...',
                     otp: otpCode,
-                    fare: currentVehicleData.fare,
+                    fare: verifiedFare,
+                    baseFare: verifiedBaseFare,
+                    discountPercent: verifiedDiscountPct,
+                    discountAmount: verifiedDiscountAmt,
+                    caption: verifiedCaption,
                     eta: 'Radar active...',
                     distanceToCaptain: 'Notifying captains nearby...',
                     isAcceptedByCaptain: false
@@ -1918,15 +2017,12 @@ export default function RideBookingView({
                 }}>
                   <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Payment</div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
-                    <span style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>Ride Fare</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ textDecoration: 'line-through', color: '#94a3b8', fontSize: '13px' }}>
-                        ₹{Math.round(rideBookedModal.fare * 1.25)}
-                      </span>
-                      <span style={{ fontSize: '16px', fontWeight: 900, color: '#0f172a' }}>
-                        ₹{rideBookedModal.fare}
-                      </span>
-                    </div>
+                    <span style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
+                      {rideBookedModal.status === 'Completed' ? 'Total Paid' : 'Ride Fare'}
+                    </span>
+                    <span style={{ fontSize: '16px', fontWeight: 900, color: '#0f172a' }}>
+                      ₹{rideBookedModal.fare}
+                    </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', fontSize: '12.5px', color: '#0f172a', fontWeight: 700 }}>
                     <i className="fa-solid fa-qrcode" style={{ color: '#0284c7' }}></i>

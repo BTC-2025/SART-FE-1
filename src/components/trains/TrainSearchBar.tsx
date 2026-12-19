@@ -220,7 +220,7 @@ export default function TrainSearchBar({
             <span className="tb-field-label">Source</span>
             <input
               type="text"
-              value={formatStationName(source)}
+              value={source}
               onChange={(e) => {
                 setSource(e.target.value);
                 setShowSourceDropdown(true);
@@ -275,7 +275,7 @@ export default function TrainSearchBar({
               {sourceOnlineResults.length > 0 && (
                 <>
                   <div className="tb-suggestions-header tb-suggestions-header-online">
-                    <span>Online Map Places</span>
+                    <span>Google Map Places</span>
                     <i className="fa-solid fa-map-location-dot"></i>
                   </div>
                   {sourceOnlineResults.map((place, pIdx) => (
@@ -336,7 +336,7 @@ export default function TrainSearchBar({
             <span className="tb-field-label">Destination</span>
             <input
               type="text"
-              value={formatStationName(destination)}
+              value={destination}
               onChange={(e) => {
                 setDestination(e.target.value);
                 setShowDestDropdown(true);
@@ -391,7 +391,7 @@ export default function TrainSearchBar({
               {destOnlineResults.length > 0 && (
                 <>
                   <div className="tb-suggestions-header tb-suggestions-header-online">
-                    <span>Online Map Places</span>
+                    <span>Google Map Places</span>
                     <i className="fa-solid fa-map-location-dot"></i>
                   </div>
                   {destOnlineResults.map((place, pIdx) => (

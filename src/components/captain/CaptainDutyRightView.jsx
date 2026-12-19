@@ -143,6 +143,12 @@ export default function CaptainDutyRightView({
 
       s.on('connect', () => {
         console.log('[Business Socket] Connected to SART backend:', s.id);
+        if (isOnDuty) {
+          s.emit('captain_online', {
+            captainId: partnerDetails?.id || partnerDetails?.name || 'captain_1',
+            vehicleType: (vehicleCategoryFilter || 'bike').toLowerCase(),
+          });
+        }
       });
 
       // When a user books a ride in SART-FE-1, instantly receive the order if ON DUTY!
@@ -154,6 +160,7 @@ export default function CaptainDutyRightView({
       };
       s.on('RIDE_CLAIMED', handleRideClaimed);
       s.on('RIDE_TAKEN', handleRideClaimed);
+      s.on('ride_taken', handleRideClaimed);
 
       // When user cancels ride, immediately clear active order, remove Enter OTP / Ride Completed buttons
       s.on('cancel_ride_order', (data) => {
@@ -173,14 +180,19 @@ export default function CaptainDutyRightView({
         }
       });
 
-      s.on('new_incoming_ride', (newOrder) => {
+      const handleIncomingRide = (newOrder) => {
         console.log('[Business Socket] Instant ride order received:', newOrder);
         if (!isOnDuty) return;
+        const orderCat = String(newOrder?.vehicleType || newOrder?.category || '').toLowerCase();
+        const activeCat = String(vehicleCategoryFilter || '').toLowerCase();
+        if (activeCat && activeCat !== 'all' && orderCat && orderCat !== activeCat) return;
         setIncomingOrders((prev) => {
           if (prev.some((o) => o.id === newOrder.id)) return prev;
           return [newOrder, ...prev];
         });
-      });
+      };
+      s.on('new_incoming_ride', handleIncomingRide);
+      s.on('new_ride_request', handleIncomingRide);
 
       // When a user adds extra tip / boosts fare (+₹10, +₹20, +₹50), update instantly on captain screen!
       s.on('order_fare_boosted', (boostData) => {
@@ -233,6 +245,16 @@ export default function CaptainDutyRightView({
       socketRef.emit('join_booking', displayOrder.id);
     }
   }, [socketRef, displayOrder?.id]);
+
+  // Join matching vehicle room whenever captain is online or switches category
+  useEffect(() => {
+    if (socketRef && isOnDuty) {
+      socketRef.emit('captain_online', {
+        captainId: partnerDetails?.id || partnerDetails?.name || 'captain_1',
+        vehicleType: (vehicleCategoryFilter || 'bike').toLowerCase(),
+      });
+    }
+  }, [socketRef, isOnDuty, vehicleCategoryFilter, partnerDetails?.id, partnerDetails?.name]);
 
   // Clean empty state when no incoming orders are in radar
 
@@ -871,11 +893,11 @@ export default function CaptainDutyRightView({
                 }}></div>
                 {(activeAcceptedOrder.rideStage || rideStage) === 'in_trip' ? (
                   <span>
-                    Navigating to Destination: <strong style={{ color: '#facc15' }}>{activeAcceptedOrder.dropDist || '3.8 km'}</strong>
+                    Navigating to Destination: <strong style={{ color: '#facc15' }}>{activeAcceptedOrder.dropDist || ''}</strong>
                   </span>
                 ) : (
                   <span>
-                    Direction to Customer: <strong style={{ color: '#facc15' }}>{activeAcceptedOrder.pickupDist || '1.2 km'}</strong> ({activeAcceptedOrder.pickupTime || '4 mins'})
+                    Direction to Customer: <strong style={{ color: '#facc15' }}>{activeAcceptedOrder.pickupDist || ''}</strong> ({activeAcceptedOrder.pickupTime || ''})
                   </span>
                 )}
               </div>

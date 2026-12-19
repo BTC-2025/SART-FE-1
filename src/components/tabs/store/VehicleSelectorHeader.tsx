@@ -32,8 +32,6 @@ const CATEGORY_TABS: { id: VehicleCategoryType; label: string; icon: string; des
   { id: 'Van', label: 'Commercial Vans', icon: 'fa-solid fa-van-shuttle', desc: '' },
   { id: 'Bus', label: 'Buses', icon: 'fa-solid fa-bus', desc: '' },
   { id: 'Truck', label: 'Trucks / Lorries', icon: 'fa-solid fa-truck-moving', desc: '' },
-  { id: 'Tractor', label: 'Agri Tractors', icon: 'fa-solid fa-tractor', desc: '' },
-  { id: 'Auto', label: '3-Wheelers', icon: 'fa-solid fa-trailer', desc: '' },
   { id: 'Electric', label: 'Electric (EV)', icon: 'fa-solid fa-bolt', desc: '' }
 ];
 
@@ -793,14 +791,23 @@ export default function VehicleSelectorHeader({
                 </div>
                 <div className="model-chips-grid with-images">
                   {availableModels.map((m) => (
-                    <button
+                    <div
                       key={m}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       className={`model-select-card ${selectedModel === m ? 'active' : ''}`}
                       onClick={() => {
                         onModelChange(m);
                         setModelDropdownOpen(false);
                         showToast(`Selected ${selectedBrand} ${m}`);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onModelChange(m);
+                          setModelDropdownOpen(false);
+                          showToast(`Selected ${selectedBrand} ${m}`);
+                        }
                       }}
                     >
                       <div className="model-card-thumb-wrap">
@@ -812,8 +819,7 @@ export default function VehicleSelectorHeader({
                         />
                       </div>
                       <span className="model-card-title">{m}</span>
-                      {selectedModel === m && <i className="fa-solid fa-circle-check model-check-badge"></i>}
-                    </button>
+                    </div>
                   ))}
                 </div>
               </div>

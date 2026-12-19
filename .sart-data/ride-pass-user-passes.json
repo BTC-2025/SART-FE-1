@@ -13,6 +13,7 @@
     "startDate": "2026-12-18T12:10:51.005Z",
     "expiryDate": "2026-12-25T12:10:51.005Z",
     "status": "ACTIVE",
-    "createdAt": "2026-12-18T12:10:51.005Z"
+    "createdAt": "2026-12-18T12:10:51.005Z",
+    "usageCount": 5
   }
 ]

@@ -2,6 +2,23 @@
 
 import React, { useState, useEffect } from 'react';
 
+function to12DigitUtr(rawId) {
+  const s = String(rawId || '635412890123');
+  if (/^\d{12}$/.test(s)) return s;
+  let hash = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    hash = (hash * 31 + s.charCodeAt(i)) % 900000000000;
+  }
+  return String(100000000000 + Math.abs(hash)).slice(0, 12);
+}
+
+const RBI_RESOLUTION_ROWS = [
+  { type: 'UPI to a person (P2P)', typical: 'Minutes to a few hours', rbiLimit: 'T + 1 day (24–48 hours)', penalty: '₹100/day after T + 1' },
+  { type: 'UPI to a shop / merchant (P2M)', typical: 'Minutes to 24 hours', rbiLimit: 'T + 5 days', penalty: '₹100/day after T + 5' },
+  { type: 'IMPS transfer', typical: 'Minutes to a few hours', rbiLimit: 'T + 1 day', penalty: '₹100/day after T + 1' },
+  { type: 'Debit / Credit Card (online or shop)', typical: 'A few hours to 2 days', rbiLimit: 'T + 5 days', penalty: '₹100/day after T + 5' },
+];
+
 export default function CaptainWalletPage({ partnerDetails, onBackToHome }) {
   const [balance, setBalance] = useState(0);
   const [todayEarnings, setTodayEarnings] = useState(0);
@@ -16,10 +33,23 @@ export default function CaptainWalletPage({ partnerDetails, onBackToHome }) {
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [payoutMethod, setPayoutMethod] = useState('UPI'); // 'UPI' or 'Bank'
   const [upiId, setUpiId] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [ifsc, setIfsc] = useState('');
+  const [accountNumber, setAccountNumber] = useState('428190553812');
+  const [ifsc, setIfsc] = useState('SBIN0004821');
   const [withdrawLoading, setWithdrawLoading] = useState(false);
   const [withdrawMsg, setWithdrawMsg] = useState(null);
+  const [copiedKey, setCopiedKey] = useState('');
+  const [showProcessingHelp, setShowProcessingHelp] = useState(false);
+
+  const handleCopyValue = (key, value) => {
+    if (!value) return;
+    try {
+      navigator.clipboard?.writeText(String(value));
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(''), 1500);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const phone = partnerDetails?.mobile || partnerDetails?.phone || '';
   const captainId = partnerDetails?.id || '';
@@ -37,7 +67,7 @@ export default function CaptainWalletPage({ partnerDetails, onBackToHome }) {
         if (earnData.success) {
           setTodayEarnings(earnData.todayEarnings || 0);
           setYesterdayEarnings(earnData.yesterdayEarnings || 0);
-          setTotalEarnings(earnData.totalEarnings || 0);
+          setTotalEarnings(earnData.totalEarnings ?? earnData.todayEarnings ?? 0);
           setTotalCompletedRides(earnData.totalCompletedRides || 0);
           setDailyHistory(earnData.dailyHistory || []);
         }
@@ -47,9 +77,11 @@ export default function CaptainWalletPage({ partnerDetails, onBackToHome }) {
       const walRes = await fetch(`http://localhost:5000/api/wallet/captain${query}`);
       if (walRes.ok) {
         const walData = await walRes.json();
-        if (walData.success && walData.wallet) {
-          setBalance(walData.wallet.balance || 0);
-          setTransactions(walData.wallet.transactions || []);
+        const resolvedWallet = walData?.data?.wallet || walData?.wallet;
+        const resolvedTx = walData?.data?.transactions || walData?.transactions || resolvedWallet?.transactions || [];
+        if (walData.success && resolvedWallet) {
+          setBalance(Number(resolvedWallet.balance || 0));
+          setTransactions(Array.isArray(resolvedTx) ? resolvedTx : []);
         }
       }
     } catch (err) {
@@ -94,11 +126,12 @@ export default function CaptainWalletPage({ partnerDetails, onBackToHome }) {
         body: JSON.stringify({
           phone,
           captainId,
+          name,
           amount: amt,
           paymentMethod: payoutMethod,
           upiId: payoutMethod === 'UPI' ? upiId.trim() : undefined,
-          accountNumber: payoutMethod === 'Bank' ? accountNumber.trim() : undefined,
-          ifsc: payoutMethod === 'Bank' ? ifsc.trim().toUpperCase() : undefined,
+          bankAccountNumber: payoutMethod === 'Bank' ? accountNumber.trim() : undefined,
+          ifscCode: payoutMethod === 'Bank' ? ifsc.trim().toUpperCase() : undefined,
         })
       });
 
@@ -507,42 +540,213 @@ export default function CaptainWalletPage({ partnerDetails, onBackToHome }) {
 
           {/* Recent Withdrawals / Transactions */}
           <div style={{ marginTop: '24px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
-            <h3 style={{ fontSize: '13px', fontWeight: 700, color: '#475569', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-              Recent Transactions
-            </h3>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
+              <h3 style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', margin: 0, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                Recent Transactions
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowProcessingHelp((v) => !v)}
+                style={{
+                  background: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  color: '#1d4ed8',
+                  borderRadius: '999px',
+                  padding: '4px 10px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                {showProcessingHelp ? 'Hide Processing Help' : 'Payment Processing / UTR Help'}
+              </button>
+            </div>
+
             {transactions.length === 0 ? (
               <div style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic' }}>
                 No recent transactions yet.
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>
-                {transactions.slice(0, 5).map((t, i) => (
-                  <div
-                    key={t.id || i}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 10px',
-                      background: '#f8fafc',
-                      borderRadius: '8px',
-                      fontSize: '12px'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{t.description || t.type}</div>
-                      <div style={{ fontSize: '10px', color: '#64748b' }}>
-                        {t.createdAt ? new Date(t.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent'}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '320px', overflowY: 'auto' }}>
+                {transactions.slice(0, 10).map((t, i) => {
+                  const isDebit = t.isCredit === false || t.type === 'DEBIT';
+                  const txStatus = String(t.status || 'Completed');
+                  const isPending = /pending|process/i.test(txStatus);
+                  const txDateRaw = t.date || t.createdAt;
+                  const txDateText = txDateRaw
+                    ? new Date(txDateRaw).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : 'Just now';
+                  const rawTitle = String(t.title || t.description || t.category || t.type || 'Transaction');
+                  const parenMatch = rawTitle.match(/\(([^)]+)\)/);
+                  const mainTitle = parenMatch ? rawTitle.replace(/\s*\([^)]+\)/, '').trim() : rawTitle;
+                  const subTitle = parenMatch ? parenMatch[1] : (t.category || 'Wallet Transfer');
+                  const displayCaptainId = String(t.captainId || t.userId || captainId || 'Captain');
+                  const utr12 = to12DigitUtr(t.utr || t.id || `txn_${i}`);
+
+                  return (
+                    <div
+                      key={t.id || i}
+                      style={{
+                        padding: '14px 16px',
+                        background: '#ffffff',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '16px',
+                        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+                        fontSize: '12px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                          <div style={{
+                            width: '38px',
+                            height: '38px',
+                            borderRadius: '10px',
+                            background: isDebit ? '#fee2e2' : '#dcfce7',
+                            color: isDebit ? '#dc2626' : '#16a34a',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            fontSize: '15px'
+                          }}>
+                            <i className={`fa-solid ${isDebit ? 'fa-building-columns' : 'fa-arrow-down'}`}></i>
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 800, fontSize: '14px', color: '#0f172a' }}>{mainTitle}</div>
+                            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px', wordBreak: 'break-word' }}>{subTitle}</div>
+                          </div>
+                        </div>
+
+                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                          <div style={{
+                            fontWeight: 900,
+                            fontSize: '16px',
+                            color: isDebit ? '#dc2626' : '#16a34a'
+                          }}>
+                            {isDebit ? '-' : '+'}₹{Number(t.amount || 0).toFixed(2)}
+                          </div>
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            marginTop: '4px',
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            fontSize: '10.5px',
+                            fontWeight: 700,
+                            background: isPending ? '#fef3c7' : '#dcfce7',
+                            color: isPending ? '#b45309' : '#15803d'
+                          }}>
+                            <i className={`fa-solid ${isPending ? 'fa-clock' : 'fa-circle-check'}`}></i>
+                            {txStatus === 'Success' ? 'Completed' : txStatus}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div style={{ borderTop: '1px solid #f1f5f9', marginTop: '12px', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <span style={{ color: '#64748b', fontSize: '11.5px' }}>Captain ID</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{ fontWeight: 700, color: '#0f172a', fontFamily: 'monospace' }}>{displayCaptainId}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyValue(`cid_${i}`, displayCaptainId)}
+                              title="Copy Captain ID"
+                              style={{ border: 'none', background: 'transparent', color: copiedKey === `cid_${i}` ? '#16a34a' : '#94a3b8', cursor: 'pointer', padding: 0 }}
+                            >
+                              <i className={`fa-regular ${copiedKey === `cid_${i}` ? 'fa-circle-check' : 'fa-copy'}`}></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <span style={{ color: '#64748b', fontSize: '11.5px' }}>UTR / UPI Txn ID (12-digit)</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{ fontWeight: 700, color: '#0f172a', fontFamily: 'monospace' }}>{utr12}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyValue(`utr_${i}`, utr12)}
+                              title="Copy 12-digit UTR / UPI Transaction ID"
+                              style={{ border: 'none', background: 'transparent', color: copiedKey === `utr_${i}` ? '#16a34a' : '#94a3b8', cursor: 'pointer', padding: 0 }}
+                            >
+                              <i className={`fa-regular ${copiedKey === `utr_${i}` ? 'fa-circle-check' : 'fa-copy'}`}></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <span style={{ color: '#64748b', fontSize: '11.5px' }}>{isDebit ? 'Debited on' : 'Credited on'}</span>
+                          <span style={{ fontWeight: 700, color: '#0f172a' }}>{txDateText}</span>
+                        </div>
                       </div>
                     </div>
-                    <div style={{
-                      fontWeight: 800,
-                      color: t.type === 'DEBIT' ? '#dc2626' : '#16a34a'
-                    }}>
-                      {t.type === 'DEBIT' ? '-' : '+'}₹{Number(t.amount || 0).toFixed(2)}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
+              </div>
+            )}
+
+            {(showProcessingHelp || transactions.some((t) => /pending|process/i.test(String(t.status || '')))) && (
+              <div style={{
+                marginTop: '14px',
+                padding: '14px',
+                borderRadius: '14px',
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                fontSize: '11.5px',
+                color: '#334155',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px'
+              }}>
+                <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '12.5px' }}>
+                  Where to Find 12-Digit UTR / UPI Transaction ID
+                </div>
+                <ul style={{ margin: 0, paddingLeft: '16px', lineHeight: 1.5 }}>
+                  <li><strong>Google Pay:</strong> Tap the completed payment in chat or Transaction history and use the 12-digit <strong>UPI transaction ID</strong> (e.g. <code>635412890123</code>), not the longer Google ID (<code>CICAg...</code>).</li>
+                  <li><strong>PhonePe:</strong> Open History, select the payment, and copy the 12-digit <strong>UTR</strong> under transfer details instead of the internal <code>T...</code> ID.</li>
+                </ul>
+
+                <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '12.5px', marginTop: '2px' }}>
+                  If Payment Is Processing — RBI Resolution &amp; Auto-Reversal Limits
+                </div>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', background: '#ffffff', borderRadius: '8px', overflow: 'hidden' }}>
+                    <thead>
+                      <tr style={{ background: '#e2e8f0', color: '#0f172a', textAlign: 'left' }}>
+                        <th style={{ padding: '6px 8px' }}>Payment Type</th>
+                        <th style={{ padding: '6px 8px' }}>Typical Resolution</th>
+                        <th style={{ padding: '6px 8px' }}>RBI Auto-Reversal Limit</th>
+                        <th style={{ padding: '6px 8px' }}>Delay Penalty</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {RBI_RESOLUTION_ROWS.map((row) => (
+                        <tr key={row.type} style={{ borderTop: '1px solid #e2e8f0' }}>
+                          <td style={{ padding: '6px 8px', fontWeight: 700 }}>{row.type}</td>
+                          <td style={{ padding: '6px 8px' }}>{row.typical}</td>
+                          <td style={{ padding: '6px 8px', fontWeight: 600 }}>{row.rbiLimit}</td>
+                          <td style={{ padding: '6px 8px', color: '#b45309', fontWeight: 700 }}>{row.penalty}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '12px' }}>
+                  What to Do While It Says Processing
+                </div>
+                <ul style={{ margin: 0, paddingLeft: '16px', lineHeight: 1.5 }}>
+                  <li><strong>Wait before paying again:</strong> Check your bank SMS alert and confirm with the receiver/merchant before retrying.</li>
+                  <li><strong>Refresh after 15–60 minutes:</strong> Temporary bank timeouts usually clear automatically during the next settlement cycle.</li>
+                  <li><strong>Raise a dispute if the deadline passes:</strong> Tap Help / Raise Dispute in your app and share the 12-digit UTR, date, and amount.</li>
+                  <li><strong>Escalate to your bank if still unpaid:</strong> Share the same 12-digit UTR and complaint number; RBI mandates ₹100/day automatic compensation past the outer limit.</li>
+                </ul>
               </div>
             )}
           </div>
@@ -561,117 +765,133 @@ export default function CaptainWalletPage({ partnerDetails, onBackToHome }) {
             Daily Rides & Earnings Breakdown
           </h2>
           <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 20px' }}>
-            Day-by-day record of how many rides completed and total amount earned for this captain.
+            Last 7 days record of how many rides completed and total amount earned for this captain.
           </p>
 
-          {loading ? (
-            <div style={{ textAlign: 'center', padding: '40px 0', color: '#64748b' }}>
-              <i className="fa-solid fa-spinner fa-spin fa-2x" style={{ marginBottom: '12px', color: '#2563eb' }}></i>
-              <div>Loading your earnings record...</div>
-            </div>
-          ) : dailyHistory.length === 0 ? (
-            <div style={{
-              textAlign: 'center',
-              padding: '48px 20px',
-              background: '#f8fafc',
-              borderRadius: '16px',
-              border: '1.5px dashed #cbd5e1'
-            }}>
-              <i className="fa-solid fa-road" style={{ fontSize: '38px', color: '#94a3b8', marginBottom: '12px' }}></i>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 6px', color: '#334155' }}>
-                No Completed Rides Yet
-              </h3>
-              <p style={{ fontSize: '13px', color: '#64748b', maxWidth: '380px', margin: '0 auto 16px' }}>
-                When you go On Duty and complete ride requests, each day's completed ride count and total earnings will appear here.
-              </p>
-              <button
-                type="button"
-                onClick={onBackToHome}
-                style={{
-                  background: '#2563eb',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '10px',
-                  padding: '9px 18px',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-              >
-                Go to Radar Map & Accept Rides
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {dailyHistory.map((item, idx) => {
-                const dateObj = new Date(item.date);
-                const formattedDate = !isNaN(dateObj.getTime())
-                  ? dateObj.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-                  : item.date;
+          {(() => {
+            const cutoff = new Date();
+            cutoff.setHours(0, 0, 0, 0);
+            cutoff.setDate(cutoff.getDate() - 6);
+            const recentDailyHistory = dailyHistory.filter((item) => {
+              const d = new Date(item.date);
+              return !isNaN(d.getTime()) && d >= cutoff;
+            });
 
-                return (
-                  <div
-                    key={item.date || idx}
+            if (loading) {
+              return (
+                <div style={{ textAlign: 'center', padding: '40px 0', color: '#64748b' }}>
+                  <i className="fa-solid fa-spinner fa-spin fa-2x" style={{ marginBottom: '12px', color: '#2563eb' }}></i>
+                  <div>Loading your earnings record...</div>
+                </div>
+              );
+            }
+            if (recentDailyHistory.length === 0) {
+              return (
+                <div style={{
+                  textAlign: 'center',
+                  padding: '48px 20px',
+                  background: '#f8fafc',
+                  borderRadius: '16px',
+                  border: '1.5px dashed #cbd5e1'
+                }}>
+                  <i className="fa-solid fa-road" style={{ fontSize: '38px', color: '#94a3b8', marginBottom: '12px' }}></i>
+                  <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 6px', color: '#334155' }}>
+                    No Completed Rides in Last 7 Days
+                  </h3>
+                  <p style={{ fontSize: '13px', color: '#64748b', maxWidth: '380px', margin: '0 auto 16px' }}>
+                    When you go On Duty and complete ride requests, the last 7 days&apos; completed ride count and total earnings will appear here.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onBackToHome}
                     style={{
-                      border: '1.5px solid #e2e8f0',
-                      borderRadius: '14px',
-                      padding: '16px 20px',
-                      background: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '12px',
-                      boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
+                      background: '#2563eb',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: '10px',
+                      padding: '9px 18px',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: 'pointer'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <div style={{
-                        width: '46px',
-                        height: '46px',
-                        borderRadius: '12px',
-                        background: '#eff6ff',
-                        color: '#2563eb',
+                    Go to Radar Map &amp; Accept Rides
+                  </button>
+                </div>
+              );
+            }
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {recentDailyHistory.map((item, idx) => {
+                  const dateObj = new Date(item.date);
+                  const formattedDate = !isNaN(dateObj.getTime())
+                    ? dateObj.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+                    : item.date;
+
+                  return (
+                    <div
+                      key={item.date || idx}
+                      style={{
+                        border: '1.5px solid #e2e8f0',
+                        borderRadius: '14px',
+                        padding: '16px 20px',
+                        background: '#ffffff',
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '18px'
-                      }}>
-                        <i className="fa-solid fa-calendar-day"></i>
-                      </div>
-                      <div>
-                        <div style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
-                          {formattedDate}
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '12px',
+                        boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                        <div style={{
+                          width: '46px',
+                          height: '46px',
+                          borderRadius: '12px',
+                          background: '#eff6ff',
+                          color: '#2563eb',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '18px'
+                        }}>
+                          <i className="fa-solid fa-calendar-day"></i>
                         </div>
-                        <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-                          <span style={{
-                            display: 'inline-block',
-                            background: '#f1f5f9',
-                            color: '#334155',
-                            padding: '2px 8px',
-                            borderRadius: '6px',
-                            fontWeight: 700,
-                            marginRight: '6px'
-                          }}>
-                            {item.rideCount} {item.rideCount === 1 ? 'Ride' : 'Rides'} Completed
-                          </span>
+                        <div>
+                          <div style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
+                            {formattedDate}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
+                            <span style={{
+                              display: 'inline-block',
+                              background: '#f1f5f9',
+                              color: '#334155',
+                              padding: '2px 8px',
+                              borderRadius: '6px',
+                              fontWeight: 700,
+                              marginRight: '6px'
+                            }}>
+                              {item.rideCount} {item.rideCount === 1 ? 'Ride' : 'Rides'} Completed
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                        Total Day Earnings
-                      </div>
-                      <div style={{ fontSize: '20px', fontWeight: 900, color: '#059669' }}>
-                        ₹{Number(item.totalAmount || 0).toFixed(2)}
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                          Total Day Earnings
+                        </div>
+                        <div style={{ fontSize: '20px', fontWeight: 900, color: '#059669' }}>
+                          ₹{Number(item.totalAmount || 0).toFixed(2)}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>

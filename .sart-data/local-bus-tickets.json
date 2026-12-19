@@ -1,0 +1,28 @@
+[
+  {
+    "id": "LBT-MXU2GIJU",
+    "userId": "cmxfsgyb4004s1y5gvnxr8x1n",
+    "busId": "lb_mtc_21g",
+    "busNumber": "21G",
+    "operatorName": "MTC",
+    "busClass": "Non-AC",
+    "routeFrom": "Tambaram",
+    "routeTo": "Broadway",
+    "fare": 25,
+    "qrPayload": "SART_LOCAL|LBT-MXU2GIJU|21G|Non-AC|cmxfsgyb4004s1y5gvnxr8x1n",
+    "createdAt": "2026-12-19T06:59:02.250Z"
+  },
+  {
+    "id": "LBT-MXU2GCDD",
+    "userId": "cmxfsgyb4004s1y5gvnxr8x1n",
+    "busId": "lb_mtc_21g",
+    "busNumber": "21G",
+    "operatorName": "MTC",
+    "busClass": "Non-AC",
+    "routeFrom": "Tambaram",
+    "routeTo": "Broadway",
+    "fare": 25,
+    "qrPayload": "SART_LOCAL|LBT-MXU2GCDD|21G|Non-AC|cmxfsgyb4004s1y5gvnxr8x1n",
+    "createdAt": "2026-12-19T06:58:54.241Z"
+  }
+]

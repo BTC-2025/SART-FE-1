@@ -6,6 +6,7 @@ import { useSartStore } from '@/store/useSartStore';
 import './BusBookingView.css';
 import { BusFilterSidebar } from './bus/BusFilterSidebar';
 import { BusBookingModal } from './bus/BusBookingModal';
+import LocalBusView from './bus/LocalBusView';
 import { BusApi } from '@/apis/busApi';
 
 // Extracted Data & Child Components
@@ -49,6 +50,7 @@ export default function BusBookingView({
 }) {
   const router = useRouter();
   const { setActiveTab } = useSartStore();
+  const [busScopeTab, setBusScopeTab] = useState<'outstate' | 'local'>('outstate');
   const effectiveDateOfJourney = useMemo(() => {
     if (dateOfJourney) return dateOfJourney;
     const now = new Date();
@@ -606,9 +608,45 @@ export default function BusBookingView({
 
   return (
     <div className="bb-container">
+      {/* Two-Tab Toggle: Out-State Buses vs Local Buses */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 bg-white border border-slate-200 rounded-2xl p-2 shadow-sm">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setBusScopeTab('outstate')}
+            className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              busScopeTab === 'outstate'
+                ? 'bg-[#52378A] text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            Out-State Buses
+          </button>
+          <button
+            type="button"
+            onClick={() => setBusScopeTab('local')}
+            className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              busScopeTab === 'local'
+                ? 'bg-[#52378A] text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            Local Buses
+          </button>
+        </div>
+        <span className="text-[11px] font-semibold text-slate-500 px-2">
+          {busScopeTab === 'local'
+            ? 'Government Local Buses • Local Bus Pass Eligible'
+            : 'Intercity & Out-State Buses • Seat Layout Booking'}
+        </span>
+      </div>
 
-      {/* ---------------- Main Two-Column Layout ---------------- */}
-      <div className="bb-main-grid">
+      {busScopeTab === 'local' ? (
+        <LocalBusView source={source} destination={destination} />
+      ) : (
+        <>
+          {/* ---------------- Main Two-Column Layout ---------------- */}
+          <div className="bb-main-grid">
         {/* Left Filter Sidebar */}
         <BusFilterSidebar
           clearAllFilters={clearAllFilters}
@@ -990,6 +1028,8 @@ export default function BusBookingView({
           }
         }}
       />
+        </>
+      )}
     </div>
   );
 }

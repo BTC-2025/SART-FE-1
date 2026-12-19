@@ -248,7 +248,7 @@ export default function TrainBookingView() {
 
   useEffect(() => {
     const q = formatStationName(source).trim();
-    if (!q || q.length < 2) {
+    if (!q) {
       setSourceOnlineResults([]);
       setIsSearchingSource(false);
       return;
@@ -256,29 +256,28 @@ export default function TrainBookingView() {
     const timer = setTimeout(async () => {
       try {
         setIsSearchingSource(true);
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&countrycodes=in&limit=6&addressdetails=1`);
+        const res = await fetch(`/api/places/search?q=${encodeURIComponent(q)}`);
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data)) {
-            const mapped: CityLocation[] = data.map((item: any) => ({
-              name: item.name || item.display_name?.split(',')[0]?.trim() || q,
-              state: item.address?.state || item.address?.county || 'India',
-              isOnlineResult: true
-            }));
-            setSourceOnlineResults(mapped.filter((m) => !POPULAR_CITIES.some((p) => p.name.toLowerCase() === m.name.toLowerCase())));
+          if (Array.isArray(data?.places)) {
+            const mapped: CityLocation[] = data.places;
+            setSourceOnlineResults(
+              mapped.filter((m) => !POPULAR_CITIES.some((p) => p.name.toLowerCase() === m.name.toLowerCase()))
+            );
           }
         }
-      } catch (err) {
+      } catch {
+        /* ignore */
       } finally {
         setIsSearchingSource(false);
       }
-    }, 350);
+    }, 180);
     return () => clearTimeout(timer);
   }, [source]);
 
   useEffect(() => {
     const q = formatStationName(destination).trim();
-    if (!q || q.length < 2) {
+    if (!q) {
       setDestOnlineResults([]);
       setIsSearchingDest(false);
       return;
@@ -286,23 +285,22 @@ export default function TrainBookingView() {
     const timer = setTimeout(async () => {
       try {
         setIsSearchingDest(true);
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&countrycodes=in&limit=6&addressdetails=1`);
+        const res = await fetch(`/api/places/search?q=${encodeURIComponent(q)}`);
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data)) {
-            const mapped: CityLocation[] = data.map((item: any) => ({
-              name: item.name || item.display_name?.split(',')[0]?.trim() || q,
-              state: item.address?.state || item.address?.county || 'India',
-              isOnlineResult: true
-            }));
-            setDestOnlineResults(mapped.filter((m) => !POPULAR_CITIES.some((p) => p.name.toLowerCase() === m.name.toLowerCase())));
+          if (Array.isArray(data?.places)) {
+            const mapped: CityLocation[] = data.places;
+            setDestOnlineResults(
+              mapped.filter((m) => !POPULAR_CITIES.some((p) => p.name.toLowerCase() === m.name.toLowerCase()))
+            );
           }
         }
-      } catch (err) {
+      } catch {
+        /* ignore */
       } finally {
         setIsSearchingDest(false);
       }
-    }, 350);
+    }, 180);
     return () => clearTimeout(timer);
   }, [destination]);
 

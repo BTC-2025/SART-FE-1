@@ -17,6 +17,19 @@ interface PlaceSuggestion {
 
 const POPULAR_METROS = ['Chennai', 'Bengaluru', 'Hyderabad', 'Mumbai', 'Delhi NCR', 'Kolkata', 'Pune', 'Goa'];
 
+const METRO_STATE_MAP: Record<string, string> = {
+  chennai: 'Tamil Nadu',
+  bengaluru: 'Karnataka',
+  bangalore: 'Karnataka',
+  hyderabad: 'Telangana',
+  mumbai: 'Maharashtra',
+  pune: 'Maharashtra',
+  'delhi ncr': 'Delhi',
+  delhi: 'Delhi',
+  kolkata: 'West Bengal',
+  goa: 'Goa',
+};
+
 export default function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<PlaceSuggestion[]>([]);
@@ -73,10 +86,20 @@ export default function CitySelectorModal({ isOpen, onClose }: CitySelectorModal
 
   if (!isOpen) return null;
 
-  const handleCitySelect = (cityName: string) => {
+  const handleCitySelect = (cityName: string, stateName?: string) => {
+    const resolvedState =
+      (stateName || '').trim() ||
+      METRO_STATE_MAP[cityName.trim().toLowerCase()] ||
+      '';
     if (typeof window !== 'undefined') {
       localStorage.setItem('sart_user_location', cityName);
+      if (resolvedState) {
+        localStorage.setItem('sart_user_state', resolvedState);
+      } else {
+        localStorage.removeItem('sart_user_state');
+      }
       window.dispatchEvent(new CustomEvent('updateLocation', { detail: cityName }));
+      window.dispatchEvent(new CustomEvent('updateLocationState', { detail: resolvedState }));
     }
     setShowLocationPrompt(false);
     onClose();
@@ -143,7 +166,7 @@ export default function CitySelectorModal({ isOpen, onClose }: CitySelectorModal
             exactLocationName = exactLocationName.split(',')[0].trim();
 
             setDetectedLocationName(exactLocationName);
-            handleCitySelect(exactLocationName);
+            handleCitySelect(exactLocationName, addr.state || addr.county || '');
           } else {
             handleCitySelect('Current Location');
           }
@@ -221,7 +244,7 @@ export default function CitySelectorModal({ isOpen, onClose }: CitySelectorModal
                 {searchResults.map((place, idx) => (
                   <div
                     key={`${place.name}-${idx}`}
-                    onClick={() => handleCitySelect(place.name)}
+                    onClick={() => handleCitySelect(place.name, place.state)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',

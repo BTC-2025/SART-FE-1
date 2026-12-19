@@ -1,0 +1,46 @@
+[
+  {
+    "id": "govt_api_mtc",
+    "state": "Tamil Nadu",
+    "operatorName": "MTC Chennai",
+    "apiBaseUrl": "https://mtcbus.tn.gov.in/api/v1/local-routes",
+    "apiKey": "MTC-LIVE-DEMO-KEY",
+    "syncInterval": "15 mins",
+    "isActive": true,
+    "lastSyncedAt": "2026-12-19T09:14:18.375Z",
+    "updatedAt": "2026-12-19T09:14:18.375Z"
+  },
+  {
+    "id": "govt_api_bmtc",
+    "state": "Karnataka",
+    "operatorName": "BMTC",
+    "apiBaseUrl": "https://mybmtc.karnataka.gov.in/api/v1/schedules",
+    "apiKey": "BMTC-LIVE-DEMO-KEY",
+    "syncInterval": "15 mins",
+    "isActive": true,
+    "lastSyncedAt": "2026-12-19T09:14:18.375Z",
+    "updatedAt": "2026-12-19T09:14:18.375Z"
+  },
+  {
+    "id": "govt_api_tgsrtc",
+    "state": "Telangana",
+    "operatorName": "TGSRTC",
+    "apiBaseUrl": "https://tgsrtc.telangana.gov.in/api/v1/city-buses",
+    "apiKey": "TGSRTC-LIVE-DEMO-KEY",
+    "syncInterval": "30 mins",
+    "isActive": true,
+    "lastSyncedAt": "2026-12-19T09:14:18.375Z",
+    "updatedAt": "2026-12-19T09:14:18.375Z"
+  },
+  {
+    "id": "govt_api_apsrtc",
+    "state": "Andhra Pradesh",
+    "operatorName": "APSRTC",
+    "apiBaseUrl": "https://apsrtc.ap.gov.in/api/v1/city-services",
+    "apiKey": "APSRTC-LIVE-DEMO-KEY",
+    "syncInterval": "30 mins",
+    "isActive": true,
+    "lastSyncedAt": "2026-12-19T09:14:18.375Z",
+    "updatedAt": "2026-12-19T09:14:18.375Z"
+  }
+]

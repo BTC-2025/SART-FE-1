@@ -1,0 +1,272 @@
+[
+  {
+    "_id": "lb_mxu6w3vd_cfbk",
+    "busNumber": "3298",
+    "state": "Tamil Nadu",
+    "city": "Chennai",
+    "operatorName": "MTC",
+    "isGovernmentBus": true,
+    "busClass": "Non-AC",
+    "routeFrom": "Katpadi Junction- Chittor Bus Stand",
+    "routeTo": "Thiruvalam, Tamil Nadu 632515",
+    "stops": [
+      "Vellore Institute of Technology"
+    ],
+    "timings": [
+      "06:00 AM",
+      "07:00 AM",
+      "08:00 AM"
+    ],
+    "durationMinutes": 60,
+    "fare": 25,
+    "source": "admin",
+    "approvalStatus": "approved",
+    "updatedAt": "2026-12-19T09:03:08.185Z"
+  },
+  {
+    "busNumber": "114",
+    "state": "Andhra Pradesh",
+    "city": "Vijayawada",
+    "operatorName": "APSRTC",
+    "isGovernmentBus": true,
+    "busClass": "Non-AC",
+    "routeFrom": "Vijayawada Bus Stand",
+    "routeTo": "Gannavaram",
+    "stops": [
+      "Vijayawada Bus Stand",
+      "Benz Circle",
+      "Ramavarappadu",
+      "Enikepadu",
+      "Gannavaram"
+    ],
+    "timings": [
+      "06:00 AM",
+      "06:45 AM",
+      "07:30 AM",
+      "08:15 AM",
+      "01:00 PM",
+      "05:45 PM"
+    ],
+    "durationMinutes": 50,
+    "fare": 25,
+    "source": "govt_api",
+    "approvalStatus": "disabled",
+    "_id": "lb_sync_mxu5553p_pgjk",
+    "updatedAt": "2026-12-19T09:15:03.523Z"
+  },
+  {
+    "busNumber": "49M",
+    "state": "Telangana",
+    "city": "Hyderabad",
+    "operatorName": "TGSRTC",
+    "isGovernmentBus": true,
+    "busClass": "AC",
+    "routeFrom": "Secunderabad",
+    "routeTo": "Mehdipatnam",
+    "stops": [
+      "Secunderabad",
+      "Tank Bund",
+      "Lakdikapul",
+      "Masab Tank",
+      "Mehdipatnam"
+    ],
+    "timings": [
+      "06:30 AM",
+      "07:00 AM",
+      "07:30 AM",
+      "08:00 AM",
+      "01:30 PM",
+      "06:15 PM"
+    ],
+    "durationMinutes": 55,
+    "fare": 40,
+    "source": "govt_api",
+    "approvalStatus": "approved",
+    "_id": "lb_sync_mxu5553p_5nj7",
+    "updatedAt": "2026-12-19T08:14:10.452Z"
+  },
+  {
+    "busNumber": "500D",
+    "state": "Karnataka",
+    "city": "Bengaluru",
+    "operatorName": "BMTC",
+    "isGovernmentBus": true,
+    "busClass": "AC",
+    "routeFrom": "Hebbal",
+    "routeTo": "Silk Board",
+    "stops": [
+      "Hebbal",
+      "KR Puram",
+      "Marathahalli",
+      "Bellandur",
+      "HSR Layout",
+      "Silk Board"
+    ],
+    "timings": [
+      "06:10 AM",
+      "06:35 AM",
+      "07:00 AM",
+      "07:30 AM",
+      "01:15 PM",
+      "06:00 PM"
+    ],
+    "durationMinutes": 70,
+    "fare": 50,
+    "source": "govt_api",
+    "approvalStatus": "approved",
+    "_id": "lb_sync_mxu5553o_1dtb",
+    "updatedAt": "2026-12-19T08:14:10.452Z"
+  },
+  {
+    "busNumber": "29C",
+    "state": "Tamil Nadu",
+    "city": "Chennai",
+    "operatorName": "MTC",
+    "isGovernmentBus": true,
+    "busClass": "Non-AC",
+    "routeFrom": "Perambur",
+    "routeTo": "Besant Nagar",
+    "stops": [
+      "Perambur",
+      "Vepery",
+      "Egmore",
+      "Mylapore",
+      "Adyar",
+      "Besant Nagar"
+    ],
+    "timings": [
+      "06:20 AM",
+      "07:05 AM",
+      "07:50 AM",
+      "08:40 AM",
+      "01:00 PM",
+      "05:30 PM"
+    ],
+    "durationMinutes": 65,
+    "fare": 25,
+    "source": "govt_api",
+    "approvalStatus": "approved",
+    "_id": "lb_sync_mxu5553o_hxf1",
+    "updatedAt": "2026-12-19T08:14:10.452Z"
+  },
+  {
+    "_id": "lb_mtc_21g",
+    "busNumber": "21G",
+    "state": "Tamil Nadu",
+    "city": "Chennai",
+    "operatorName": "MTC",
+    "isGovernmentBus": true,
+    "busClass": "Non-AC",
+    "routeFrom": "Tambaram",
+    "routeTo": "Broadway",
+    "stops": [
+      "Tambaram",
+      "Chromepet",
+      "Guindy",
+      "Saidapet",
+      "T. Nagar",
+      "Mylapore",
+      "Broadway"
+    ],
+    "timings": [
+      "06:00 AM",
+      "06:30 AM",
+      "07:00 AM",
+      "07:30 AM",
+      "08:15 AM",
+      "09:00 AM"
+    ],
+    "fare": 25,
+    "source": "govt_api",
+    "approvalStatus": "approved",
+    "updatedAt": "2026-12-19T06:58:20.503Z"
+  },
+  {
+    "_id": "lb_mtc_47a_ac",
+    "busNumber": "47A",
+    "state": "Tamil Nadu",
+    "city": "Chennai",
+    "operatorName": "MTC",
+    "isGovernmentBus": true,
+    "busClass": "AC",
+    "routeFrom": "Guindy",
+    "routeTo": "T. Nagar",
+    "stops": [
+      "Guindy",
+      "Little Mount",
+      "Saidapet",
+      "Nandanam",
+      "T. Nagar"
+    ],
+    "timings": [
+      "06:15 AM",
+      "06:45 AM",
+      "07:15 AM",
+      "08:00 AM",
+      "08:45 AM"
+    ],
+    "fare": 45,
+    "source": "admin",
+    "approvalStatus": "approved",
+    "updatedAt": "2026-12-19T06:58:20.503Z"
+  },
+  {
+    "_id": "lb_bmtc_335e",
+    "busNumber": "335E",
+    "state": "Karnataka",
+    "city": "Bengaluru",
+    "operatorName": "BMTC",
+    "isGovernmentBus": true,
+    "busClass": "AC",
+    "routeFrom": "Majestic",
+    "routeTo": "ITPL Whitefield",
+    "stops": [
+      "Majestic",
+      "MG Road",
+      "Indiranagar",
+      "Marathahalli",
+      "ITPL Whitefield"
+    ],
+    "timings": [
+      "06:00 AM",
+      "06:20 AM",
+      "06:40 AM",
+      "07:10 AM",
+      "07:45 AM"
+    ],
+    "fare": 55,
+    "source": "govt_api",
+    "approvalStatus": "approved",
+    "updatedAt": "2026-12-19T06:58:20.503Z"
+  },
+  {
+    "_id": "lb_tgsrtc_10h",
+    "busNumber": "10H",
+    "state": "Telangana",
+    "city": "Hyderabad",
+    "operatorName": "TGSRTC",
+    "isGovernmentBus": true,
+    "busClass": "Non-AC",
+    "routeFrom": "Secunderabad",
+    "routeTo": "Kondapur",
+    "stops": [
+      "Secunderabad",
+      "Begumpet",
+      "Ameerpet",
+      "Madhapur",
+      "HITEC City",
+      "Kondapur"
+    ],
+    "timings": [
+      "06:10 AM",
+      "06:40 AM",
+      "07:10 AM",
+      "07:50 AM",
+      "08:30 AM"
+    ],
+    "fare": 30,
+    "source": "govt_api",
+    "approvalStatus": "approved",
+    "updatedAt": "2026-12-19T06:58:20.503Z"
+  }
+]

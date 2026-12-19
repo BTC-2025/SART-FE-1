@@ -30,6 +30,7 @@ export interface UserRidePassItem {
   duration: RidePassDuration;
   pricePaid: number;
   discountPercentSnapshot: number;
+  usageCount?: number;
   startDate: string;
   expiryDate: string;
   status: 'ACTIVE' | 'EXPIRED';
@@ -218,6 +219,7 @@ export function buyRidePass(input: {
     duration: plan.duration,
     pricePaid: plan.price,
     discountPercentSnapshot: plan.discountPercent,
+    usageCount: 0,
     startDate: now.toISOString(),
     expiryDate: expiry.toISOString(),
     status: 'ACTIVE',
@@ -239,4 +241,110 @@ export function getSuperAdminRidePassOverview() {
   const userPasses = expirePasses(readJson<UserRidePassItem>(USER_PASSES_FILE, []));
   const auditLogs = readJson<RidePassAuditItem>(AUDIT_FILE, []);
   return { plans, userPasses, auditLogs };
+}
+
+export function checkRidePassEligibility(userId: string, vehicleTypeRaw: string) {
+  const vt = normalizeVehicleType(vehicleTypeRaw);
+  if (!userId || userId === 'guest-user' || !vt) {
+    return { eligible: false, discountPercent: 0 };
+  }
+  const nowMs = Date.now();
+  const passes = expirePasses(readJson<UserRidePassItem>(USER_PASSES_FILE, []));
+  const match = passes.find(
+    (p) =>
+      p.userId === userId &&
+      p.vehicleType === vt &&
+      p.status === 'ACTIVE' &&
+      new Date(p.startDate).getTime() <= nowMs &&
+      new Date(p.expiryDate).getTime() >= nowMs
+  );
+  if (!match) {
+    return { eligible: false, discountPercent: 0 };
+  }
+  return {
+    eligible: true,
+    passId: match.id,
+    discountPercent: Number(match.discountPercentSnapshot || 0),
+    planType: match.duration.toLowerCase(),
+  };
+}
+
+export function applyRidePassAndIncrementUsage(params: {
+  userId: string;
+  vehicleType: string;
+  baseFare: number;
+  rideId?: string;
+}) {
+  const numericBase = Math.max(0, Math.round(Number(params.baseFare) || 0));
+  const rideId = params.rideId || `rid_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const vt = normalizeVehicleType(params.vehicleType);
+
+  if (!params.userId || params.userId === 'guest-user' || !vt || numericBase <= 0) {
+    return {
+      rideId,
+      baseFare: numericBase,
+      discountPercent: 0,
+      discountAmount: 0,
+      finalFare: numericBase,
+      caption: '',
+    };
+  }
+
+  const nowMs = Date.now();
+  const passes = expirePasses(readJson<UserRidePassItem>(USER_PASSES_FILE, []));
+  const idx = passes.findIndex(
+    (p) =>
+      p.userId === params.userId &&
+      p.vehicleType === vt &&
+      p.status === 'ACTIVE' &&
+      new Date(p.startDate).getTime() <= nowMs &&
+      new Date(p.expiryDate).getTime() >= nowMs
+  );
+
+  if (idx === -1) {
+    return {
+      rideId,
+      baseFare: numericBase,
+      discountPercent: 0,
+      discountAmount: 0,
+      finalFare: numericBase,
+      caption: '',
+    };
+  }
+
+  const activePass = passes[idx];
+  const discountPercent = Math.max(0, Math.min(100, Number(activePass.discountPercentSnapshot || 0)));
+  const discountAmount = Math.round((numericBase * discountPercent) / 100);
+  const finalFare = Math.max(0, numericBase - discountAmount);
+  const caption = discountPercent > 0 ? `${discountPercent}% Ride Pass discount applied` : '';
+
+  passes[idx] = {
+    ...activePass,
+    usageCount: Number(activePass.usageCount || 0) + 1,
+  };
+  writeJson(USER_PASSES_FILE, passes);
+
+  const auditLogs = readJson<RidePassAuditItem>(AUDIT_FILE, []);
+  auditLogs.unshift({
+    id: `rpa_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    rideBookingId: rideId,
+    userId: params.userId,
+    vehicleType: vt,
+    passUsedId: activePass.id,
+    discountPercentSnapshot: discountPercent,
+    originalFare: numericBase,
+    discountApplied: discountAmount,
+    finalFare,
+    createdAt: new Date().toISOString(),
+  });
+  writeJson(AUDIT_FILE, auditLogs);
+
+  return {
+    rideId,
+    baseFare: numericBase,
+    discountPercent,
+    discountAmount,
+    finalFare,
+    caption,
+  };
 }

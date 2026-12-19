@@ -1,1 +1,62 @@
-[]
+[
+  {
+    "id": "rpa_1797659741745_vn8lo",
+    "rideBookingId": "rid_1797659741743_sm07k",
+    "userId": "6b1cd8757d48baab20a30d29",
+    "vehicleType": "BIKE",
+    "passUsedId": "urp_1797595851005_cdoh4",
+    "discountPercentSnapshot": 5,
+    "originalFare": 23,
+    "discountApplied": 1,
+    "finalFare": 22,
+    "createdAt": "2026-12-19T05:55:41.745Z"
+  },
+  {
+    "id": "rpa_1797658286245_33aky",
+    "rideBookingId": "rid_1797658286239_171cv",
+    "userId": "6b1cd8757d48baab20a30d29",
+    "vehicleType": "BIKE",
+    "passUsedId": "urp_1797595851005_cdoh4",
+    "discountPercentSnapshot": 5,
+    "originalFare": 23,
+    "discountApplied": 1,
+    "finalFare": 22,
+    "createdAt": "2026-12-19T05:31:26.245Z"
+  },
+  {
+    "id": "rpa_1797657924222_hhn31",
+    "rideBookingId": "rid_1797657924217_qa3kb",
+    "userId": "6b1cd8757d48baab20a30d29",
+    "vehicleType": "BIKE",
+    "passUsedId": "urp_1797595851005_cdoh4",
+    "discountPercentSnapshot": 5,
+    "originalFare": 23,
+    "discountApplied": 1,
+    "finalFare": 22,
+    "createdAt": "2026-12-19T05:25:24.222Z"
+  },
+  {
+    "id": "rpa_1797657585089_knyme",
+    "rideBookingId": "rid_1797657585085_rkdu1",
+    "userId": "6b1cd8757d48baab20a30d29",
+    "vehicleType": "BIKE",
+    "passUsedId": "urp_1797595851005_cdoh4",
+    "discountPercentSnapshot": 5,
+    "originalFare": 23,
+    "discountApplied": 1,
+    "finalFare": 22,
+    "createdAt": "2026-12-19T05:19:45.089Z"
+  },
+  {
+    "id": "rpa_1797657384187_dp8tk",
+    "rideBookingId": "rid_1797657384178_ynau5",
+    "userId": "6b1cd8757d48baab20a30d29",
+    "vehicleType": "BIKE",
+    "passUsedId": "urp_1797595851005_cdoh4",
+    "discountPercentSnapshot": 5,
+    "originalFare": 22,
+    "discountApplied": 1,
+    "finalFare": 21,
+    "createdAt": "2026-12-19T05:16:24.190Z"
+  }
+]

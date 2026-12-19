@@ -37,7 +37,7 @@ export default function SellVehicleView({
   }, []);
 
   // Vehicle type toggle (defaults to Car as in user's image)
-  const [selectedType, setSelectedType] = useState<'Car' | 'Bike' | 'Truck' | 'Auto'>('Car');
+  const [selectedType] = useState<'Car' | 'Bike' | 'Truck' | 'Auto'>('Car');
   const [regNumber, setRegNumber] = useState<string>('TN-10-EF-7821');
   const [isValuationOpen, setIsValuationOpen] = useState<boolean>(false);
   const [ownerPhone, setOwnerPhone] = useState<string>('');
@@ -72,8 +72,6 @@ export default function SellVehicleView({
     showToast(`Doorstep inspection booked for ${regNumber}! Technician will arrive at ${inspectionDate}`);
   };
 
-  const singularLabel = selectedType === 'Bike' ? 'Bike' : selectedType === 'Truck' ? 'Truck' : selectedType === 'Auto' ? 'Auto' : 'Car';
-
   // 1. If user clicked "Check Price", render the Used Car Valuation Price Calculator (Matching User's Image)
   if (showPriceCalculator) {
     return (
@@ -98,66 +96,30 @@ export default function SellVehicleView({
           <i className="fa-solid fa-arrow-left"></i>
           <span>Back to Certified Cars &amp; Vehicles</span>
         </button>
-
-        {/* Vehicle Category Pills */}
-        <div className="sell-vehicle-category-pills">
-          <button
-            type="button"
-            className={`sell-cat-pill ${selectedType === 'Car' ? 'active' : ''}`}
-            onClick={() => { setSelectedType('Car'); setRegNumber('TN-10-EF-7821'); }}
-          >
-            <i className="fa-solid fa-car-side"></i>
-            <span>Car</span>
-          </button>
-          <button
-            type="button"
-            className={`sell-cat-pill ${selectedType === 'Bike' ? 'active' : ''}`}
-            onClick={() => { setSelectedType('Bike'); setRegNumber('TN-09-AB-4521'); }}
-          >
-            <i className="fa-solid fa-motorcycle"></i>
-            <span>Bike</span>
-          </button>
-          <button
-            type="button"
-            className={`sell-cat-pill ${selectedType === 'Truck' ? 'active' : ''}`}
-            onClick={() => { setSelectedType('Truck'); setRegNumber('TN-04-TU-5087'); }}
-          >
-            <i className="fa-solid fa-truck"></i>
-            <span>Commercial Truck</span>
-          </button>
-          <button
-            type="button"
-            className={`sell-cat-pill ${selectedType === 'Auto' ? 'active' : ''}`}
-            onClick={() => { setSelectedType('Auto'); setRegNumber('TN-02-CD-1120'); }}
-          >
-            <i className="fa-solid fa-trailer"></i>
-            <span>3-Wheeler Auto</span>
-          </button>
-        </div>
       </div>
 
       {/* 2. MAIN HERO SECTION (EXACT REPLICA OF USER'S IMAGE) */}
       <section className="sell-hero-section">
         <div className="sell-hero-inner-container">
-          {/* HERO LEFT COLUMN: TEXT & 3 BENEFIT BADGES */}
+          {/* HERO LEFT COLUMN: TEXT, 3 BENEFIT BADGES & 3-STEP PILL */}
           <div className="sell-hero-left-col">
             <h1 className="sell-hero-main-title">
-              Sell Your {singularLabel} for the Best Price
+              Sell Your Vehicle for the Best Price
             </h1>
             <p className="sell-hero-subtitle">
-              Choose CarDekho &amp; Get Up to <strong>₹25,000 More!</strong>
+              Get Up to <strong>₹25,000 More</strong> with SART!
             </p>
 
             {/* THREE CIRCULAR VALUE PROPOSITIONS */}
             <div className="sell-value-props-row">
-              {/* Badge 1: Verified Car Buyers */}
+              {/* Badge 1: Verified Vehicle Buyers */}
               <div className="value-prop-item">
                 <div className="value-prop-circle-icon">
                   <i className="fa-regular fa-user"></i>
                 </div>
                 <div className="value-prop-text">
                   <span className="prop-line-1">Verified</span>
-                  <span className="prop-line-2">{singularLabel} Buyers</span>
+                  <span className="prop-line-2">Vehicle Buyers</span>
                 </div>
               </div>
 
@@ -183,34 +145,36 @@ export default function SellVehicleView({
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* HERO RIGHT COLUMN: SMILING MAN PHOTO & 3-STEP FLOATING PILL */}
-          <div className="sell-hero-right-col">
-            <div className="man-photo-backdrop-wrapper">
-              <div className="man-circle-glow-halo"></div>
-              <img
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80"
-                alt="Smiling Professional Advisor"
-                className="man-thumbs-up-img"
-              />
-            </div>
-
-            {/* FLOATING 3-STEP FLOW CARD */}
+            {/* 3-STEP FLOW PILL (ALIGNED UNDER BADGES) */}
             <div className="floating-steps-card">
               <div className="flow-step-item">
                 <i className="fa-solid fa-car-side step-icon"></i>
-                <span>Share your {singularLabel} Details</span>
+                <span>Share your Vehicle Details</span>
               </div>
               <span className="flow-step-divider">&gt;&gt;&gt;</span>
               <div className="flow-step-item">
-                <i className="fa-solid fa-scale-balanced step-icon"></i>
+                <i className="fa-solid fa-users step-icon"></i>
                 <span>Get details of interested buyers</span>
               </div>
               <span className="flow-step-divider">&gt;&gt;&gt;</span>
               <div className="flow-step-item">
                 <i className="fa-regular fa-circle-user step-icon"></i>
-                <span>Connect with Buyers to Sell {singularLabel}</span>
+                <span>Connect with Buyers to Sell Vehicle</span>
+              </div>
+            </div>
+          </div>
+
+          {/* HERO RIGHT COLUMN: CIRCULAR VEHICLE SHOWCASE */}
+          <div className="sell-hero-right-col">
+            <div className="man-photo-backdrop-wrapper">
+              <div className="man-circle-glow-halo"></div>
+              <div className="man-circle-inner-ring">
+                <img
+                  src="https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=600&q=85"
+                  alt="Sell Your Vehicle on SART"
+                  className="man-thumbs-up-img"
+                />
               </div>
             </div>
           </div>
@@ -221,13 +185,13 @@ export default function SellVehicleView({
       <section className="sell-reg-card-section">
         <div className="sell-reg-card-box">
           <h2 className="reg-card-heading">
-            Enter Your {singularLabel} Registration Number
+            Enter Your Vehicle Registration Number
           </h2>
 
           <form onSubmit={handleSellSubmit} className="reg-input-action-form">
             <div className="reg-input-field-group">
               <label className="reg-input-floating-label">
-                Enter Your {singularLabel} No. (DL03-CW-3121)
+                Enter Your Vehicle No. (DL03-CW-3121)
               </label>
               <input
                 type="text"
@@ -241,7 +205,7 @@ export default function SellVehicleView({
             </div>
 
             <button type="submit" className="btn-sell-my-car-submit">
-              Sell My {singularLabel}
+              Sell My Vehicle
             </button>
           </form>
 
