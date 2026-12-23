@@ -16,7 +16,7 @@ import VerifiedSellerDetailsModal from './VerifiedSellerDetailsModal';
 import './UsedCarsLayout.css';
 
 interface UsedCarCatalogViewProps {
-  catalogMode?: 'used' | 'new_explore';
+  catalogMode?: 'all' | 'used' | 'new_explore';
   showToast: (msg: string) => void;
   userLocationCity?: string;
   setUserLocationCity?: (city: string) => void;
@@ -26,7 +26,7 @@ interface UsedCarCatalogViewProps {
 }
 
 export default function UsedCarCatalogView({
-  catalogMode = 'used',
+  catalogMode = 'all',
   showToast,
   userLocationCity = 'Chennai',
   setUserLocationCity,
@@ -89,10 +89,52 @@ export default function UsedCarCatalogView({
   useEffect(() => {
     const controller = new AbortController();
     setCatalogLoading(true);
-    loadCatalogVehicles(controller.signal)
-      .then((res) => {
+    Promise.all([
+      loadCatalogVehicles(controller.signal),
+      fetch('/api/used-vehicles', { signal: controller.signal, cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ])
+      .then(([res, approvedUsedRes]) => {
         if (controller.signal.aborted) return;
-        setCatalogVehicles(res.vehicles);
+        try {
+          localStorage.removeItem('sart_user_used_vehicles');
+        } catch { }
+        const approvedApiUsed: UsedCarItem[] = Array.isArray(approvedUsedRes?.data)
+          ? approvedUsedRes.data.map((u: any) => ({
+              id: u.vehicleId,
+              isUserUploaded: true,
+              name: u.vehicleName || `${u.brand} ${u.model}`,
+              brand: u.brand || 'User Listed',
+              model: u.model || '',
+              variant: u.modelVariant || 'Verified Used',
+              year: 2021,
+              kms: Number(u.kilometersTraveled || 0),
+              hasKms: true,
+              ownership: '1st Owner',
+              fuel: 'Petrol',
+              transmission: 'Manual',
+              bodyType: u.vehicleType === 'Bike' ? 'Hatchback' : 'Hatchback',
+              vehicleCategory: u.vehicleType === 'Bike' ? 'Bike' : u.vehicleType === 'Truck' ? 'Truck' : 'Car',
+              price: `₹${Number(u.expectedPrice || 0).toLocaleString('en-IN')}`,
+              rawPrice: Number(u.expectedPrice || 0),
+              location: u.city || 'Chennai',
+              rtoState: String(u.plateNumber || 'TN').slice(0, 2),
+              sellerType: 'Direct Owner Cars',
+              isCertified: true,
+              images:
+                Array.isArray(u.photoUrls) && u.photoUrls.length > 0
+                  ? u.photoUrls
+                  : ['https://images.unsplash.com/photo-1549317661-bd82c8377279?auto=format&fit=crop&w=800&q=80'],
+              sellerDetails: {
+                name: u.ownerName || 'Direct Owner',
+                phone: '',
+                type: 'User Listing',
+                city: u.city || 'Chennai',
+              },
+            }))
+          : [];
+        setCatalogVehicles([...approvedApiUsed, ...res.vehicles]);
         setAdminLoaded(res.adminLoaded);
         setBusinessLoaded(res.businessLoaded);
       })
@@ -110,12 +152,23 @@ export default function UsedCarCatalogView({
 
   const [sellerModalCar, setSellerModalCar] = useState<UsedCarItem | null>(null);
 
-  // Only vehicles added by Admin / Business, narrowed to the chosen vehicle type
+  // Filter by catalogMode ('all' = New + Used, 'used' = User-uploaded Used only, 'new_explore' = New only)
   const baseVehicles = useMemo(() => {
-    if (vehicleType === 'All') return catalogVehicles;
-    if (vehicleType === 'Electric') return catalogVehicles.filter((v) => v.fuel === 'Electric');
-    return catalogVehicles.filter((v) => v.vehicleCategory === vehicleType);
-  }, [catalogVehicles, vehicleType]);
+    const modeFiltered = catalogVehicles.filter((v) => {
+      const isUsedListing = Boolean(
+        (v.hasKms && v.kms > 0) ||
+        (v.ownership && v.ownership.trim() !== '') ||
+        v.sellerType === 'Direct Owner Cars' ||
+        (v as any).isUserUploaded
+      );
+      if (catalogMode === 'used') return isUsedListing;
+      if (catalogMode === 'new_explore') return !isUsedListing;
+      return true;
+    });
+    if (vehicleType === 'All') return modeFiltered;
+    if (vehicleType === 'Electric') return modeFiltered.filter((v) => v.fuel === 'Electric');
+    return modeFiltered.filter((v) => v.vehicleCategory === vehicleType);
+  }, [catalogVehicles, catalogMode, vehicleType]);
 
   // Brand -> models map built from the real listings (drives header dropdowns)
   const brandsModels = useMemo(() => {
@@ -418,12 +471,12 @@ export default function UsedCarCatalogView({
               : vehicleType === 'Van'
               ? `Certified Commercial Delivery Vans in ${userLocationCity}`
               : vehicleType === 'Bike'
-              ? `Certified Used Bikes & Scooters for Sale in ${userLocationCity}`
+              ? `All New & Used Bikes & Scooters for Sale in ${userLocationCity}`
               : vehicleType === 'Electric'
               ? `100% Certified Electric Vehicles (EV) in ${userLocationCity}`
               : vehicleType === 'All'
-              ? `All Certified Commercial & Passenger Vehicles in ${userLocationCity}`
-              : `Certified Used Cars for Sale in ${userLocationCity}`}
+              ? `All New & Used Vehicles in ${userLocationCity}`
+              : `All New & Used Cars for Sale in ${userLocationCity}`}
             {selectedBrand && <span> • {selectedBrand} {selectedModel}</span>}
           </h2>
           <span className="catalog-cars-count-badge">
@@ -549,7 +602,7 @@ export default function UsedCarCatalogView({
                   <UsedCarGridCard
                     key={car.id}
                     car={car}
-                    catalogMode={catalogMode}
+                    catalogMode={catalogMode === 'new_explore' ? 'new_explore' : 'used'}
                     onMakeOffer={handleOpenOfferModal}
                     onViewSellerDetails={handleOpenSellerModal}
                     showToast={showToast}

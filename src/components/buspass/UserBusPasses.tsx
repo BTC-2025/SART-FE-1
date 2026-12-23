@@ -1147,19 +1147,46 @@ export default function UserBusPasses() {
           <AlertCircle className="h-5 w-5 shrink-0" />
           <span>{error}</span>
         </div>
-      ) : passes.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
-          <Bus className="mx-auto mb-3 h-10 w-10 text-slate-400" />
-          <h3 className="text-base font-bold text-slate-800">
-            No active {durationFilter !== 'All' ? `${durationFilter} ` : ''}passes for {selectedState}
-          </h3>
-          <p className="mt-1 text-sm text-slate-500">
-            State Admins create passes and Super Admin approves them before they appear here.
-          </p>
-        </div>
-      ) : (
+      ) : (() => {
+        const now = new Date();
+        const availablePasses = passes.filter((pass) => {
+          const alreadyActive = bookings.some((b) => {
+            const st = String((b as any).status || 'ACTIVE').toUpperCase();
+            const isActive =
+              st !== 'EXPIRED' &&
+              st !== 'CANCELLED' &&
+              (!b.validUntil || new Date(b.validUntil) >= now);
+            if (!isActive) return false;
+            return (
+              b.passId === pass.id ||
+              (String(b.passName || '').trim().toLowerCase() === String(pass.name || '').trim().toLowerCase() &&
+                String(b.durationType || '').trim().toLowerCase() === String(pass.durationType || '').trim().toLowerCase())
+            );
+          });
+          return !alreadyActive;
+        });
+
+        if (availablePasses.length === 0) {
+          return (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
+              <Bus className="mx-auto mb-3 h-10 w-10 text-slate-400" />
+              <h3 className="text-base font-bold text-slate-800">
+                {passes.length > 0
+                  ? `You already have an active ${durationFilter !== 'All' ? `${durationFilter} ` : ''}pass for ${selectedState}`
+                  : `No active ${durationFilter !== 'All' ? `${durationFilter} ` : ''}passes for ${selectedState}`}
+              </h3>
+              <p className="mt-1 text-sm text-slate-500">
+                {passes.length > 0
+                  ? 'Your active pass is shown above under My Active Digital Bus Passes.'
+                  : 'State Admins create passes and Super Admin approves them before they appear here.'}
+              </p>
+            </div>
+          );
+        }
+
+        return (
         <div className="grid gap-4 sm:grid-cols-2">
-          {passes.map((pass) => (
+          {availablePasses.map((pass) => (
             <div
               key={pass.id}
               className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-emerald-300 hover:shadow-md"
@@ -1220,7 +1247,8 @@ export default function UserBusPasses() {
             </div>
           ))}
         </div>
-      )}
+        );
+      })()}
 
       {/* Info Modal */}
       {infoPass && (

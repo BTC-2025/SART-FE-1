@@ -191,7 +191,13 @@ export default function StoreBuySellHub({
       ) : carbike360PageMode === 'portal_home' || carbike360PageMode === 'explore_new' ? (
         /* 2. OVERVIEW ON /store/Buy&Sell AND /store/ExploreNewVehicles (Identical Clean Store Catalog UI) */
         <UsedCarCatalogView
-          catalogMode={carbike360PageMode === 'explore_new' ? 'new_explore' : 'used'}
+          catalogMode={
+            carbike360PageMode === 'explore_new'
+              ? 'new_explore'
+              : (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('buyusedcars')
+                ? 'used'
+                : 'all')
+          }
           showToast={showToast}
           userLocationCity={userLocationCity}
           setUserLocationCity={setUserLocationCity}

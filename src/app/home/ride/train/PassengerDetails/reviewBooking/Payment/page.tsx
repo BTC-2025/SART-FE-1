@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar';
 import SubNavbar from '@/components/SubNavbar';
 import Footer from '@/components/Footer';
 import { TrainApi } from '@/apis/trainApi';
+import { getCurrentUserId, getUserKey } from '@/lib/currentUser';
 import TrainTicketPdfModal, { TrainTicketModalData } from '@/components/trains/TrainTicketPdfModal';
 
 export default function TrainFinalPaymentPage() {
@@ -174,6 +175,7 @@ export default function TrainFinalPaymentPage() {
         phone: phone || bookingData?.phone,
         irctcId: bookingData?.irctcId,
         boardingStation: bookingData?.boardingStation || source,
+        isTatkal: Boolean(bookingData?.isTatkal),
         paymentDetails: {
           method: selectedMethod,
           provider: chosenProvider,
@@ -206,6 +208,7 @@ export default function TrainFinalPaymentPage() {
 
       const confirmedRecord = {
         id: resp?.data?.id || `train-${Date.now()}`,
+        userId: getCurrentUserId(),
         title: payload.trainName,
         number: payload.trainNumber,
         type: 'Train',
@@ -267,8 +270,14 @@ export default function TrainFinalPaymentPage() {
         isCancelled: false
       };
 
-      // Save into global user bookings
+      // Save into global user bookings (both per-user and shared keys)
       if (typeof window !== 'undefined') {
+        const userKey = getUserKey('sart_global_bookings');
+        const existingPerUser = localStorage.getItem(userKey);
+        const perUserList = existingPerUser ? JSON.parse(existingPerUser) : [];
+        perUserList.unshift(confirmedRecord);
+        localStorage.setItem(userKey, JSON.stringify(perUserList));
+
         const existing = localStorage.getItem('sart_global_bookings');
         const list = existing ? JSON.parse(existing) : [];
         list.unshift(confirmedRecord);

@@ -1,0 +1,392 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RefreshCw, MapPin, Clock, Layers } from 'lucide-react';
+
+export interface RouteMapStop {
+  stopOrder: number;
+  stationCode: string;
+  stationName: string;
+  stateCode: string;
+  arrivalTime: string;
+  departureTime: string;
+  haltMinutes: number;
+  distanceKm: number;
+  lat: number;
+  lng: number;
+}
+
+export interface RouteMapLive {
+  trainNumber: string;
+  currentStationCode: string;
+  currentStationName: string;
+  currentStopOrder: number;
+  nextStationCode: string;
+  nextStationName: string;
+  delayMinutes: number;
+  statusLabel: 'On Time' | 'Delayed' | 'Diverted route';
+  source: 'NTES' | 'CROWDSOURCED';
+  updatedAt: number;
+  isBetweenStations?: boolean;
+  segmentProgress?: number;
+  liveLat?: number;
+  liveLng?: number;
+  etaNextMins?: number;
+  statusHeadline?: string;
+}
+
+interface TrainLiveRouteMapProps {
+  trainNumber: string;
+  trainName: string;
+  stops: RouteMapStop[];
+  initialLive?: RouteMapLive | null;
+}
+
+function computeBearingDeg(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const y = Math.sin(toRad(lng2 - lng1)) * Math.cos(toRad(lat2));
+  const x =
+    Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+    Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lng2 - lng1));
+  const brng = (Math.atan2(y, x) * 180) / Math.PI;
+  return (brng + 360) % 360;
+}
+
+export default function TrainLiveRouteMap({
+  trainNumber,
+  trainName,
+  stops,
+  initialLive = null,
+}: TrainLiveRouteMapProps) {
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapInstanceRef = useRef<any>(null);
+  const tileLayerRef = useRef<any>(null);
+  const layerGroupRef = useRef<any>(null);
+
+  const [live, setLive] = useState<RouteMapLive | null>(initialLive);
+  const [refreshing, setRefreshing] = useState(false);
+  const [mapStyle, setMapStyle] = useState<'satellite' | 'roadmap'>('satellite');
+
+  const fetchLive = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const res = await fetch(`/api/trains/${encodeURIComponent(trainNumber)}/live`, {
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.live) {
+        setLive(data.live);
+      }
+    } catch {
+      /* ignore */
+    } finally {
+      setRefreshing(false);
+    }
+  }, [trainNumber]);
+
+  useEffect(() => {
+    if (!initialLive) {
+      fetchLive();
+    } else {
+      setLive(initialLive);
+    }
+    const interval = setInterval(fetchLive, 30000);
+    return () => clearInterval(interval);
+  }, [trainNumber, initialLive, fetchLive]);
+
+  // Build Google Maps Satellite Transit URL matching the user's reference URL
+  const googleMapsUrl = useMemo(() => {
+    if (!stops || stops.length < 2) return 'https://www.google.com/maps';
+    const origin = encodeURIComponent(`${stops[0].stationName}, Tamil Nadu`);
+    const dest = encodeURIComponent(`${stops[stops.length - 1].stationName}, Tamil Nadu`);
+    const mid = stops[Math.floor(stops.length / 2)];
+    return `https://www.google.com/maps/dir/${origin}/${dest}/@${mid.lat},${mid.lng},9z/data=!3m1!1e3!4m2!4m1!3e3`;
+  }, [stops]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function initOrUpdateMap() {
+      if (!mapContainerRef.current || stops.length === 0) return;
+
+      const L = (await import('leaflet')).default;
+      if (cancelled) return;
+
+      if (!document.getElementById('sart-leaflet-css')) {
+        const link = document.createElement('link');
+        link.id = 'sart-leaflet-css';
+        link.rel = 'stylesheet';
+        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(link);
+      }
+
+      if (!document.getElementById('sart-leaflet-label-css')) {
+        const style = document.createElement('style');
+        style.id = 'sart-leaflet-label-css';
+        style.textContent =
+          '.sart-map-station-label{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important}.sart-map-station-label::before{display:none!important}';
+        document.head.appendChild(style);
+      }
+
+      const tileUrl =
+        mapStyle === 'satellite'
+          ? 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'
+          : 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
+
+      if (!mapInstanceRef.current) {
+        const map = L.map(mapContainerRef.current, {
+          zoomControl: true,
+          attributionControl: false,
+        });
+        tileLayerRef.current = L.tileLayer(tileUrl, { maxZoom: 19 }).addTo(map);
+        mapInstanceRef.current = map;
+        layerGroupRef.current = L.layerGroup().addTo(map);
+      } else if (tileLayerRef.current) {
+        tileLayerRef.current.setUrl(tileUrl);
+      }
+
+      const map = mapInstanceRef.current;
+      const group = layerGroupRef.current;
+      group.clearLayers();
+
+      const latLngs: [number, number][] = stops.map((s) => [s.lat, s.lng]);
+
+      // Google Maps style blue route polyline (clean thin line matching Image 2)
+      L.polyline(latLngs, {
+        color: '#2563eb',
+        weight: 3.5,
+        opacity: 0.95,
+      }).addTo(group);
+
+      // Small crisp white directional chevrons spaced along each segment
+      for (let i = 0; i < stops.length - 1; i += 1) {
+        const a = stops[i];
+        const b = stops[i + 1];
+        const bearing = computeBearingDeg(a.lat, a.lng, b.lat, b.lng);
+        const segDist = Math.hypot(b.lat - a.lat, b.lng - a.lng);
+        const steps = Math.max(2, Math.min(8, Math.round(segDist * 10)));
+        for (let k = 1; k < steps; k += 1) {
+          const t = k / steps;
+          if (t < 0.14 || t > 0.86) continue;
+          const lat = a.lat + (b.lat - a.lat) * t;
+          const lng = a.lng + (b.lng - a.lng) * t;
+          const arrowIcon = L.divIcon({
+            className: 'sart-train-arrow-icon',
+            html: `<div style="transform: rotate(${bearing}deg); display:flex; align-items:center; justify-content:center; width:10px; height:10px;">
+              <svg viewBox="0 0 12 12" width="8" height="8" fill="#ffffff" style="filter: drop-shadow(0 1px 2px rgba(0,0,0,0.85));">
+                <polygon points="6,1 11,10 6,7.5 1,10" />
+              </svg>
+            </div>`,
+            iconSize: [10, 10],
+            iconAnchor: [5, 5],
+          });
+          L.marker([lat, lng], { icon: arrowIcon, interactive: false }).addTo(group);
+        }
+      }
+
+      const trainSvg = (size: number, color = '#ffffff') =>
+        `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${color}">
+          <path d="M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2l2-2h4l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-4-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-6H6V6h5v5zm5.5 6c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6h-5V6h5v5z"/>
+        </svg>`;
+
+      // Station markers + Live Train teardrop marker (matching Image 2)
+      const currentCode = live?.currentStationCode || stops[0].stationCode;
+      const isBetween = Boolean(live?.isBetweenStations);
+      stops.forEach((stop) => {
+        const isCurrentStationPin = !isBetween && stop.stationCode === currentCode;
+        const iconHtml = isCurrentStationPin
+          ? `<div style="position:relative; width:38px; height:44px; display:flex; flex-direction:column; align-items:center;">
+              <div style="width:36px; height:36px; border-radius:50%; background:#0284c7; border:3px solid #ffffff; box-shadow:0 4px 12px rgba(0,0,0,0.65); display:flex; align-items:center; justify-content:center;">
+                ${trainSvg(19, '#ffffff')}
+              </div>
+              <div style="width:0; height:0; border-left:7px solid transparent; border-right:7px solid transparent; border-top:9px solid #ffffff; margin-top:-2px;"></div>
+            </div>`
+          : `<div style="width:22px; height:22px; border-radius:50%; background:#1e40af; border:2px solid #ffffff; box-shadow:0 2px 6px rgba(0,0,0,0.65); display:flex; align-items:center; justify-content:center;">
+              ${trainSvg(12, '#ffffff')}
+            </div>`;
+
+        const markerIcon = L.divIcon({
+          className: 'sart-train-station-marker',
+          html: iconHtml,
+          iconSize: isCurrentStationPin ? [38, 44] : [22, 22],
+          iconAnchor: isCurrentStationPin ? [19, 42] : [11, 11],
+        });
+
+        L.marker([stop.lat, stop.lng], { icon: markerIcon, zIndexOffset: isCurrentStationPin ? 500 : 0 })
+          .bindTooltip(
+            `<div style="background: rgba(15,23,42,0.88); color: #ffffff; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; border: 1px solid rgba(255,255,255,0.25); white-space: nowrap;">${stop.stationName} (${stop.stationCode})</div>`,
+            {
+              permanent: true,
+              direction: 'bottom',
+              offset: [0, 8],
+              className: 'sart-map-station-label',
+            }
+          )
+          .addTo(group);
+      });
+
+      // When actively traveling between two stations, place the live moving train pin at [liveLat, liveLng]
+      if (isBetween && typeof live?.liveLat === 'number' && typeof live?.liveLng === 'number') {
+        const movingIcon = L.divIcon({
+          className: 'sart-train-station-marker',
+          html: `<div style="position:relative; width:40px; height:46px; display:flex; flex-direction:column; align-items:center;">
+            <div style="width:38px; height:38px; border-radius:50%; background:#0284c7; border:3px solid #ffffff; box-shadow:0 0 0 6px rgba(2,132,199,0.35), 0 4px 14px rgba(0,0,0,0.7); display:flex; align-items:center; justify-content:center;">
+              ${trainSvg(20, '#ffffff')}
+            </div>
+            <div style="width:0; height:0; border-left:7px solid transparent; border-right:7px solid transparent; border-top:9px solid #ffffff; margin-top:-2px;"></div>
+          </div>`,
+          iconSize: [40, 46],
+          iconAnchor: [20, 44],
+        });
+        L.marker([live.liveLat, live.liveLng], { icon: movingIcon, zIndexOffset: 700 })
+          .bindTooltip(live.statusHeadline || `${trainNumber} Live`, { direction: 'top', offset: [0, -42] })
+          .addTo(group);
+      }
+
+      const bounds = L.latLngBounds(latLngs);
+      map.fitBounds(bounds, {
+        paddingTopLeft: [45, 50],
+        paddingBottomRight: [260, 45],
+      });
+    }
+
+    initOrUpdateMap();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [stops, live?.currentStationCode, live?.liveLat, live?.liveLng, mapStyle]);
+
+  useEffect(() => {
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+    };
+  }, []);
+
+  const currentIdx = Math.max(
+    0,
+    stops.findIndex((s) => s.stationCode === (live?.currentStationCode || stops[0]?.stationCode))
+  );
+  const progressPct =
+    stops.length > 1 ? Math.round((currentIdx / (stops.length - 1)) * 100) : 0;
+
+  const minsAgo = live?.updatedAt
+    ? Math.max(1, Math.round((Date.now() - live.updatedAt) / 60000))
+    : 2;
+
+  return (
+    <div className="rounded-2xl overflow-hidden border border-slate-700 bg-[#0b1320] text-white shadow-xl">
+      {/* Map Area: Google Maps Satellite + Transit Direction Overlay */}
+      <div className="relative w-full h-[380px] sm:h-[420px]">
+        <div ref={mapContainerRef} className="w-full h-full z-0" />
+
+        {/* Left Satellite / Road Layer Toggle */}
+        <button
+          type="button"
+          onClick={() => setMapStyle((s) => (s === 'satellite' ? 'roadmap' : 'satellite'))}
+          className="absolute bottom-3 left-3 z-[400] px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-slate-900 text-xs font-bold shadow-lg flex items-center gap-1.5 cursor-pointer border border-slate-300"
+        >
+          <Layers className="w-3.5 h-3.5 text-[#2A1373]" />
+          <span>{mapStyle === 'satellite' ? 'Satellite View' : 'Map View'}</span>
+        </button>
+
+        {/* Floating Google Maps Callout Card */}
+        <div className="absolute top-3 right-3 z-[400] max-w-[270px] bg-white text-slate-900 rounded-xl shadow-2xl p-3 border border-slate-200 space-y-1">
+          <div className="text-xs font-extrabold text-slate-900 truncate">
+            {trainNumber}: {trainName}
+          </div>
+          <div className="text-xs font-semibold text-slate-700">
+            {live?.statusHeadline || `Departed ${live?.currentStationName || stops[0]?.stationName}`}
+          </div>
+          <div
+            className={`text-xs font-bold ${
+              (live?.delayMinutes || 0) >= 10 ? 'text-rose-600' : 'text-emerald-600'
+            }`}
+          >
+            {(live?.delayMinutes || 0) > 0
+              ? `Delayed by ${live?.delayMinutes} minutes at ${live?.currentStationName}`
+              : 'Running On Time'}
+          </div>
+          <a
+            href={googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-blue-600 hover:underline"
+          >
+            <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+            <span>View in Google Maps</span>
+          </a>
+        </div>
+      </div>
+
+      {/* Bottom Live Status & Transit Timeline Sheet */}
+      <div className="bg-[#151d2e] p-4 space-y-3 border-t border-slate-800">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="text-sm font-bold text-white">
+              {live?.statusHeadline || `Departed ${live?.currentStationName || stops[0]?.stationName}`}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                  live?.statusLabel === 'Delayed'
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-emerald-600 text-white'
+                }`}
+              >
+                {live?.statusLabel || 'On Time'} • {live?.source || 'NTES'}
+              </span>
+              <span className="text-xs text-slate-400 flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                Updated {minsAgo} {minsAgo === 1 ? 'minute' : 'minutes'} ago
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={fetchLive}
+            disabled={refreshing}
+            title="Refresh Live Train Location"
+            className="w-10 h-10 rounded-full bg-sky-200 hover:bg-sky-300 text-slate-900 flex items-center justify-center shadow-lg cursor-pointer shrink-0 disabled:opacity-60"
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+
+        {/* Route Progress Bar */}
+        {stops.length > 1 && (
+          <div className="bg-[#1f293d] rounded-xl p-3 space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-200">
+              <span>{stops[0].stationName}</span>
+              <span>{stops[stops.length - 1].stationName}</span>
+            </div>
+            <div className="relative h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-400 rounded-full transition-all duration-300"
+                style={{ width: `${Math.max(8, progressPct)}%` }}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+              <div>
+                <div className="text-slate-400 text-[10px] uppercase font-semibold">Next Stop</div>
+                <div className="font-bold text-white truncate">
+                  {live?.nextStationName || stops[Math.min(currentIdx + 1, stops.length - 1)]?.stationName}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-slate-400 text-[10px] uppercase font-semibold">To Reach</div>
+                <div className="font-bold text-white truncate">
+                  {stops[stops.length - 1].stationName}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,13 @@
+{
+  "12675:2026-12-23:3A": {
+    "key": "12675:2026-12-23:3A",
+    "trainNo": "12675",
+    "journeyDate": "2026-12-23",
+    "travelClass": "3A",
+    "totalSeats": 1,
+    "available": 0,
+    "held": 1,
+    "booked": 0,
+    "updatedAt": "2026-12-23T12:33:46.360Z"
+  }
+}

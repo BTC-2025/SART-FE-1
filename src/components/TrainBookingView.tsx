@@ -34,6 +34,8 @@ import TrainCard from './trains/TrainCard';
 import TrainRouteModal from './trains/TrainRouteModal';
 import TrainScheduleModal from './trains/TrainScheduleModal';
 import TrainAvailabilityCalendarModal from './trains/TrainAvailabilityCalendarModal';
+import AllIndiaTrainTracker from './trains/AllIndiaTrainTracker';
+import TatkalLockSimulator from './trains/TatkalLockSimulator';
 import { TrainApi } from '@/apis/trainApi';
 
 export type { TrainClassOption, TrainItem, BikeStopItem, CityLocation };
@@ -359,6 +361,7 @@ export default function TrainBookingView() {
   const [viewRouteTrain, setViewRouteTrain] = useState<TrainItem | null>(null);
   const [viewScheduleTrain, setViewScheduleTrain] = useState<TrainItem | null>(null);
   const [selectedTrainCardClass, setSelectedTrainCardClass] = useState<Record<string, TrainClassOption | null>>({});
+  const [trainSubMode, setTrainSubMode] = useState<'book' | 'tracker' | 'tatkal'>('book');
   const [bookingClassModal, setBookingClassModal] = useState<{ train: TrainItem; classOption: TrainClassOption } | null>(null);
   const [passengerName, setPassengerName] = useState('');
   const [passengerAge, setPassengerAge] = useState('');
@@ -934,6 +937,57 @@ export default function TrainBookingView() {
         <MetroBookingApp />
       ) : activeMode === 'train' ? (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl p-2 mb-3 shadow-xs">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setTrainSubMode('book')}
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  trainSubMode === 'book'
+                    ? 'bg-[#2A1373] text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Book Train Tickets
+              </button>
+              <button
+                type="button"
+                onClick={() => setTrainSubMode('tracker')}
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  trainSubMode === 'tracker'
+                    ? 'bg-[#2A1373] text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Live Train Map &amp; All-India Tracker
+              </button>
+              <button
+                type="button"
+                onClick={() => setTrainSubMode('tatkal')}
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  trainSubMode === 'tatkal'
+                    ? 'bg-[#2A1373] text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Tatkal Lock &amp; Refund Simulator
+              </button>
+            </div>
+            <span className="text-[11px] font-semibold text-slate-500 px-2">
+              {trainSubMode === 'tracker'
+                ? 'Live Train Number / Name Lookup & Google Maps Satellite'
+                : trainSubMode === 'tatkal'
+                ? 'Atomic Seat Lock & Late-Payment Auto-Refund'
+                : 'IRCTC Corridor Search & Seat Availability'}
+            </span>
+          </div>
+
+          {trainSubMode === 'tracker' ? (
+            <AllIndiaTrainTracker />
+          ) : trainSubMode === 'tatkal' ? (
+            <TatkalLockSimulator />
+          ) : (
+          <>
           {(selectedQuota === 'tatkal' || filterTatkal) && tatkalTimingInfo && (
             <div
               style={{
@@ -1108,6 +1162,8 @@ export default function TrainBookingView() {
             })}
           </main>
         </div>
+          </>
+          )}
         </>
       ) : null}
 

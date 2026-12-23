@@ -222,6 +222,7 @@ export default function TrainPaymentPage() {
         phone: bookingData?.phone,
         irctcId: bookingData?.irctcId,
         boardingStation: bookingData?.boardingStation || bookingData?.source,
+        isTatkal: Boolean(bookingData?.isTatkal),
         paymentDetails: {
           method: selectedCategory || '',
           provider: chosenProvider,
@@ -236,8 +237,10 @@ export default function TrainPaymentPage() {
 
       const generatedPnr = resp?.data?.pnr || `${Math.floor(2000000000 + Math.random() * 8000000000)}`;
 
+      const { getCurrentUserId, getUserKey } = await import('@/lib/currentUser');
       const confirmedRecord = {
         id: `train-${Date.now()}`,
+        userId: getCurrentUserId(),
         title: payload.trainName,
         number: payload.trainNumber,
         type: 'Train',
@@ -269,6 +272,12 @@ export default function TrainPaymentPage() {
 
       // Save to localStorage for instant Bookings tab retrieval and persistent seat adjustment
       if (typeof window !== 'undefined') {
+        const userKey = getUserKey('sart_global_bookings');
+        const existingPerUser = localStorage.getItem(userKey);
+        const perUserList = existingPerUser ? JSON.parse(existingPerUser) : [];
+        perUserList.unshift(confirmedRecord);
+        localStorage.setItem(userKey, JSON.stringify(perUserList));
+
         const existing = localStorage.getItem('sart_global_bookings');
         const list = existing ? JSON.parse(existing) : [];
         list.unshift(confirmedRecord);

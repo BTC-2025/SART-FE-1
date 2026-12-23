@@ -45,21 +45,65 @@ interface TrainTicketPdfModalProps {
 }
 
 export default function TrainTicketPdfModal({ ticket, onClose }: TrainTicketPdfModalProps) {
-  if (!ticket) return null;
+  const ticketRef = React.useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
-    window.print();
+    const htmlContent = ticketRef.current?.innerHTML;
+    if (!htmlContent) {
+      window.print();
+      return;
+    }
+    const pnrNum = ticket?.pnr || 'TICKET';
+    const printWin = window.open('', '_blank', 'width=850,height=900');
+    if (!printWin) {
+      window.print();
+      return;
+    }
+    printWin.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8" /><title>SART E-Ticket - PNR ${pnrNum}</title><style>body{font-family:Arial,sans-serif;margin:20px;color:#0f172a;background:#fff;}</style></head><body>${htmlContent}</body></html>`);
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => {
+      printWin.print();
+    }, 250);
   };
 
-  // If user clicked "Download Ticket", auto trigger print / save dialog after render
+  const handleDownloadTicketFile = () => {
+    if (!ticket) return;
+    const pnrNum = ticket.pnr || 'TICKET';
+    const htmlContent = ticketRef.current?.innerHTML || '';
+    const fullDoc = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>SART E-Ticket - PNR ${pnrNum}</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 24px; color: #0f172a; }
+</style>
+</head>
+<body>${htmlContent}</body>
+</html>`;
+    const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `SART_Train_Ticket_${pnrNum}.html`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  // If user clicked "Download Ticket", auto trigger file download after render
   React.useEffect(() => {
     if (ticket?.autoPrint) {
       const timer = setTimeout(() => {
-        window.print();
+        handleDownloadTicketFile();
       }, 350);
       return () => clearTimeout(timer);
     }
   }, [ticket]);
+
+  if (!ticket) return null;
 
   const pnr = ticket.pnr || `${Math.floor(1000000000 + Math.random() * 9000000000)}`;
   const trainNo = ticket.trainNumber || '12007';
@@ -140,6 +184,24 @@ export default function TrainTicketPdfModal({ ticket, onClose }: TrainTicketPdfM
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <button
+              onClick={handleDownloadTicketFile}
+              style={{
+                background: '#059669',
+                color: '#ffffff',
+                border: 'none',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              <i className="fa-solid fa-file-arrow-down"></i> Download Ticket
+            </button>
+            <button
               onClick={handlePrint}
               style={{
                 background: '#0284c7',
@@ -155,7 +217,7 @@ export default function TrainTicketPdfModal({ ticket, onClose }: TrainTicketPdfM
                 gap: '6px'
               }}
             >
-              <i className="fa-solid fa-download"></i> Download / Print
+              <i className="fa-solid fa-print"></i> Print / Save PDF
             </button>
             <button
               onClick={onClose}
@@ -179,7 +241,7 @@ export default function TrainTicketPdfModal({ ticket, onClose }: TrainTicketPdfM
         </div>
 
         {/* ERS Ticket Slip Content matching Image 2 */}
-        <div style={{ padding: '24px 28px', overflowY: 'auto', background: '#ffffff', color: '#1e293b', fontFamily: 'Arial, sans-serif' }}>
+        <div ref={ticketRef} style={{ padding: '24px 28px', overflowY: 'auto', background: '#ffffff', color: '#1e293b', fontFamily: 'Arial, sans-serif' }}>
 
           {/* Top Navy Blue Booking Transaction ID Header */}
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '18px' }}>

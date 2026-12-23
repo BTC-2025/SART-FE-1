@@ -1,0 +1,6 @@
+{
+  "lockTimeoutSeconds": 120,
+  "maxHoldAttemptsPerMin": 5,
+  "agentLockoutEnabled": true,
+  "aadhaarRequired": true
+}

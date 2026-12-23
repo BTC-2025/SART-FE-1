@@ -1,0 +1,27 @@
+[
+  {
+    "userId": "cmxfnjgjl001o1y5g129ls9ol",
+    "ownerName": "SAI kumar",
+    "vehicleType": "Car",
+    "brand": "TATA",
+    "model": "Tata Tiago",
+    "modelVariant": "Creative Plus AMT",
+    "vehicleName": "Tata Tiago",
+    "plateNumber": "TN-10-EF-7821",
+    "rcNumber": "RC-TN10-2025-9912",
+    "drivingLicenseNumber": "DL-TN10202100456",
+    "kilometersTraveled": 10000,
+    "expectedPrice": 560000,
+    "rcCopyUrl": "/uploads/used-vehicles/rc-1798024994867-nivs3.jpg",
+    "photoUrls": [
+      "/uploads/used-vehicles/photo-1798024994877-g14yu.jpg"
+    ],
+    "city": "Chennai",
+    "vehicleId": "VEH-2026-65185",
+    "status": "APPROVED",
+    "adminRemarks": "RC and photos verified.",
+    "superAdminRemarks": "Approved for BuyUsedCars listing.",
+    "createdAt": "2026-12-23T11:23:16.454Z",
+    "updatedAt": "2026-12-23T11:32:54.932Z"
+  }
+]

@@ -212,13 +212,35 @@ export default function UserRidePasses() {
           <div className="p-8 text-center text-sm text-slate-500 bg-white rounded-2xl border border-slate-200">
             Loading {selectedVehicle.toLowerCase()} plans...
           </div>
-        ) : plans.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500 bg-white rounded-2xl border border-slate-200">
-            No active {selectedVehicle.toLowerCase()} ride passes available right now.
-          </div>
-        ) : (
+        ) : (() => {
+          const nowMs = Date.now();
+          const availablePlans = plans.filter((plan) => {
+            const alreadyActive = myPasses.some((up) => {
+              const isActive = up.status === 'ACTIVE' && new Date(up.expiryDate).getTime() > nowMs;
+              if (!isActive) return false;
+              return (
+                up.planId === plan.id ||
+                (up.vehicleType === plan.vehicleType &&
+                  up.duration === plan.duration &&
+                  String(up.planName || '').trim().toLowerCase() === String(plan.name || '').trim().toLowerCase())
+              );
+            });
+            return !alreadyActive;
+          });
+
+          if (availablePlans.length === 0) {
+            return (
+              <div className="p-8 text-center text-sm text-slate-500 bg-white rounded-2xl border border-slate-200">
+                {plans.length > 0
+                  ? `You already have an active ${selectedVehicle.toLowerCase()} ride pass (shown below under My Active Ride Passes).`
+                  : `No active ${selectedVehicle.toLowerCase()} ride passes available right now.`}
+              </div>
+            );
+          }
+
+          return (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {plans.map((plan) => (
+            {availablePlans.map((plan) => (
               <div
                 key={plan.id}
                 className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-[#52378A]/50 transition"
@@ -227,9 +249,6 @@ export default function UserRidePasses() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-[#2A1373] text-[11px] font-extrabold uppercase">
                       {plan.duration} • {plan.validityDays} {plan.validityDays === 1 ? 'Day' : 'Days'}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">
-                      {plan.discountPercent}% OFF
                     </span>
                   </div>
                   <h3 className="text-lg font-extrabold text-slate-900 mt-3">{plan.name}</h3>
@@ -255,7 +274,8 @@ export default function UserRidePasses() {
               </div>
             ))}
           </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* My Active & Past Passes (Strictly Isolated to Logged-in userId) */}

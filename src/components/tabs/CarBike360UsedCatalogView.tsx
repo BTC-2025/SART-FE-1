@@ -364,7 +364,7 @@ export function Carbike360UsedCatalogView({
             </p>
           </div>
           <div className="cb360-city-selector-box">
-            <label><i className="fa-solid fa-location-dot"></i> City:</label>
+
             <select
               value={cardekhoCityFilter}
               onChange={(e) => {
@@ -875,4 +875,4 @@ export function Carbike360UsedCatalogView({
 
 /* 9. VIEW 7: AUTHORIZED DEALERSHIPS & SHOWROOMS                      */
 /* ------------------------------------------------------------------ */
-
+

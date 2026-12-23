@@ -83,7 +83,7 @@ const formatFlightBoardingPass = (b: Booking | any, autoPrint = false): FlightBo
   let extra: any = {};
   try {
     if (b.extraData) extra = typeof b.extraData === 'string' ? JSON.parse(b.extraData) : b.extraData;
-  } catch (e) {}
+  } catch (e) { }
 
   let airline = b.airline || extra.airline;
   let flightNo = b.flightNo || extra.flightNo || b.number;
@@ -103,10 +103,10 @@ const formatFlightBoardingPass = (b: Booking | any, autoPrint = false): FlightBo
     } else if (lower.includes('akasa')) {
       airline = 'Akasa Air';
     } else {
-      airline = b.title.split('(')[0].trim() || 'IndiGo';
+      airline = b.title.split('(')[0].trim() || '';
     }
   }
-  if (!airline) airline = 'IndiGo';
+  if (!airline) airline = '';
 
   if (!flightNo && b.title && b.title.includes('(')) {
     const match = b.title.match(/\(([^)]+)\)/);
@@ -484,7 +484,9 @@ export default function BookingsTab() {
         try {
           const parsed = JSON.parse(globalStr);
           if (Array.isArray(parsed)) {
-            const ownOnly = parsed.filter((b: any) => String(b?.userId || '') === String(uid));
+            const ownOnly = parsed.filter((b: any) =>
+              perUserStr ? (!b?.userId || String(b.userId) === String(uid)) : String(b?.userId || '') === String(uid)
+            );
             setLocalBookings(ownOnly.map((b: any) => ({
               id: b.id || b.pnr || `BK-${Date.now()}`,
               title: b.title || 'Booking',
@@ -530,26 +532,94 @@ export default function BookingsTab() {
   }, [overviewTab, userSyncTick]);
 
   const baseBookings = backendBookingsList;
+  const cancelledIdSet = (() => {
+    if (typeof window === 'undefined') return new Set<string>();
+    try {
+      const uid = getCurrentUserId();
+      const raw = localStorage.getItem(`sart_cancelled_booking_ids_${uid}`);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set<string>(Array.isArray(arr) ? arr.map(String) : []);
+    } catch {
+      return new Set<string>();
+    }
+  })();
+
   const allBookingsSource = [
     ...localBookings,
     ...baseBookings.filter(b => !localBookings.some(lb => lb.bookingId === b.bookingId || lb.pnr === b.pnr))
-  ];
+  ].map((b) => {
+    const isLocallyCancelled =
+      (b.id && cancelledIdSet.has(String(b.id))) ||
+      (b.bookingId && cancelledIdSet.has(String(b.bookingId))) ||
+      (b.pnr && cancelledIdSet.has(String(b.pnr)));
+    if (isLocallyCancelled && !b.isCancelled) {
+      return { ...b, isActive: false, isCancelled: true, statusBadge: 'CAN' };
+    }
+    return b;
+  });
 
   const handleCancelBooking = (bookingId: string) => {
+    const targetBooking = allBookingsSource.find(
+      (b) => b.id === bookingId || b.bookingId === bookingId || b.pnr === bookingId
+    );
+
     if (typeof window !== 'undefined') {
-      const globalStr = localStorage.getItem('sart_global_bookings');
-      if (globalStr) {
-        try {
-          const list = JSON.parse(globalStr);
-          const updated = list.map((b: any) => {
-            if (b.id === bookingId || b.bookingId === bookingId || b.pnr === bookingId) {
-              return { ...b, isActive: false, isCancelled: true };
-            }
-            return b;
+      const uid = getCurrentUserId();
+      try {
+        const cancelKey = `sart_cancelled_booking_ids_${uid}`;
+        const existingCancelled = JSON.parse(localStorage.getItem(cancelKey) || '[]');
+        const nextCancelled = Array.from(
+          new Set([
+            ...(Array.isArray(existingCancelled) ? existingCancelled : []),
+            bookingId,
+            targetBooking?.id,
+            targetBooking?.bookingId,
+            targetBooking?.pnr,
+          ].filter(Boolean).map(String))
+        );
+        localStorage.setItem(cancelKey, JSON.stringify(nextCancelled));
+      } catch { }
+
+      const keysToUpdate = ['sart_global_bookings', ...(uid && uid !== 'guest-user' ? [`sart_global_bookings_${uid}`] : [])];
+      keysToUpdate.forEach((storageKey) => {
+        const rawStr = localStorage.getItem(storageKey);
+        let list: any[] = [];
+        if (rawStr) {
+          try {
+            const parsed = JSON.parse(rawStr);
+            if (Array.isArray(parsed)) list = parsed;
+          } catch { }
+        }
+        let foundInList = false;
+        const updated = list.map((b: any) => {
+          if (b.id === bookingId || b.bookingId === bookingId || b.pnr === bookingId) {
+            foundInList = true;
+            return { ...b, isActive: false, isCancelled: true, status: 'Cancelled', statusBadge: 'CAN' };
+          }
+          return b;
+        });
+        if (!foundInList && targetBooking && storageKey === `sart_global_bookings_${uid}`) {
+          updated.unshift({
+            ...targetBooking,
+            userId: uid,
+            isActive: false,
+            isCancelled: true,
+            status: 'Cancelled',
+            statusBadge: 'CAN',
           });
-          localStorage.setItem('sart_global_bookings', JSON.stringify(updated));
-        } catch (e) { }
-      }
+        }
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(updated));
+        } catch { }
+      });
+    }
+
+    // Persist cancellation to backend database
+    bookingsApiClient.updateStatus(bookingId, 'Cancelled').catch(() => null);
+    if (targetBooking && isTrainBooking(targetBooking)) {
+      import('@/apis/trainApi')
+        .then(({ TrainApi }) => TrainApi.cancelTicket(bookingId, targetBooking.pnr, 'User cancelled from My Bookings'))
+        .catch(() => null);
     }
 
     setLocalBookings(prev =>
@@ -615,7 +685,7 @@ export default function BookingsTab() {
       let extra: any = {};
       try {
         if (b.extraData) extra = typeof b.extraData === 'string' ? JSON.parse(b.extraData) : b.extraData;
-      } catch (e) {}
+      } catch (e) { }
       return (
         b.pnr?.toLowerCase() === lowerInput ||
         b.bookingId?.toLowerCase() === lowerInput ||
@@ -636,7 +706,7 @@ export default function BookingsTab() {
               let extra: any = {};
               try {
                 if (b.extraData) extra = typeof b.extraData === 'string' ? JSON.parse(b.extraData) : b.extraData;
-              } catch (e) {}
+              } catch (e) { }
               return (
                 b.pnr?.toLowerCase() === lowerInput ||
                 b.bookingId?.toLowerCase() === lowerInput ||
@@ -647,7 +717,7 @@ export default function BookingsTab() {
               );
             });
           }
-        } catch (e) {}
+        } catch (e) { }
       }
     }
 
@@ -790,6 +860,195 @@ export default function BookingsTab() {
           onClose={() => setSelectedGlobalBooking(null)}
           onCancelBooking={handleCancelBooking}
         />
+
+        {/* Train Electronic Reservation Slip (ERS) Printable & Downloadable Modal */}
+        {selectedTicketForPdf && (
+          <TrainTicketPdfModal
+            ticket={selectedTicketForPdf}
+            onClose={() => setSelectedTicketForPdf(null)}
+          />
+        )}
+
+        {/* Flight Boarding Pass Printable Modal */}
+        {selectedFlightTicket && (
+          <FlightBoardingPassModal
+            data={selectedFlightTicket}
+            onClose={() => setSelectedFlightTicket(null)}
+          />
+        )}
+
+        {/* Metro QR Ticket Popup Modal */}
+        {selectedMetroTicket && (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 9999,
+              background: 'rgba(15, 23, 42, 0.65)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px',
+            }}
+            onClick={() => setSelectedMetroTicket(null)}
+          >
+            <div
+              className="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden w-full max-w-4xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="bg-slate-50 border-b border-slate-200 px-6 py-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-extrabold text-[#2A1373]">
+                    Ticket: {metroQrIndex + 1} / {Math.max(1, selectedMetroTicket.qrTickets?.length || 1)}
+                  </span>
+                  <span className="text-xs font-bold text-slate-500">
+                    {selectedMetroTicket.cityName || 'Metro QR Ticket'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {Array.isArray(selectedMetroTicket.qrTickets) && selectedMetroTicket.qrTickets.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={metroQrIndex === 0}
+                        onClick={() => setMetroQrIndex((i) => Math.max(0, i - 1))}
+                        className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-[#2A1373] font-bold disabled:opacity-30 cursor-pointer flex items-center justify-center"
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        disabled={metroQrIndex >= selectedMetroTicket.qrTickets.length - 1}
+                        onClick={() =>
+                          setMetroQrIndex((i) => Math.min(selectedMetroTicket.qrTickets.length - 1, i + 1))
+                        }
+                        className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-[#2A1373] font-bold disabled:opacity-30 cursor-pointer flex items-center justify-center"
+                      >
+                        ›
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMetroTicket(null)}
+                    className="ml-2 text-slate-600 hover:text-slate-900 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <div className="md:col-span-4 p-6 text-center space-y-4 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r-2 border-dashed border-slate-200">
+                  <DeterministicQR
+                    value={
+                      selectedMetroTicket.qrTickets?.[metroQrIndex]?.qrPayload ||
+                      selectedMetroTicket.ticketId ||
+                      'SART-METRO'
+                    }
+                    size={176}
+                  />
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Ticket ID</div>
+                    <div className="font-mono text-sm font-bold text-[#2A1373] mt-0.5">
+                      {selectedMetroTicket.ticketId}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-1">
+                      Valid Upto: <strong className="text-slate-700">{selectedMetroTicket.validUpto}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="md:col-span-8 p-6 space-y-5 flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-bold uppercase text-slate-400">From</div>
+                      <div className="text-lg font-extrabold text-slate-900">
+                        {selectedMetroTicket.route?.origin?.name}
+                      </div>
+                      <span className="inline-block mt-1.5 bg-[#2A1373] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-md">
+                        Platform No.: {selectedMetroTicket.route?.origin?.platformNo || 1}
+                      </span>
+                    </div>
+                    <div className="w-9 h-9 rounded-full bg-orange-50 text-[#FF5201] flex items-center justify-center shrink-0 font-bold">
+                      →
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[11px] font-bold uppercase text-slate-400">To</div>
+                      <div className="text-lg font-extrabold text-slate-900">
+                        {selectedMetroTicket.route?.destination?.name}
+                      </div>
+                      <span className="inline-block mt-1.5 bg-slate-100 text-slate-600 text-[11px] font-semibold px-2.5 py-0.5 rounded-md">
+                        {selectedMetroTicket.route?.destination?.line}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-100 text-center">
+                    <div>
+                      <div className="text-[10px] font-bold uppercase text-slate-400">Type</div>
+                      <div className="text-xs font-bold text-slate-800 mt-0.5">
+                        {selectedMetroTicket.journeyType === 'ONE_WAY' ? 'One Way' : 'With Return'}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold uppercase text-slate-400">Passengers</div>
+                      <div className="text-xs font-bold text-slate-800 mt-0.5">
+                        {selectedMetroTicket.passengers}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold uppercase text-slate-400">Booked On</div>
+                      <div className="text-[11px] font-bold text-slate-800 mt-0.5">
+                        {String(selectedMetroTicket.bookedAt || '').split(',')[0]}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold uppercase text-slate-400">Total Fare</div>
+                      <div className="text-sm font-black text-[#2A1373] mt-0.5">
+                        ₹{selectedMetroTicket.totalFare}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const t = selectedMetroTicket;
+                        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Metro Ticket ${t.ticketId}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;} .box{border:1px solid #cbd5e1;border-radius:12px;padding:20px;max-width:520px;margin:0 auto;}</style></head><body><div class="box"><h2>${t.cityName || 'Metro'} QR Ticket</h2><p><strong>Ticket ID:</strong> ${t.ticketId}</p><p><strong>From:</strong> ${t.route?.origin?.name || ''} (Platform ${t.route?.origin?.platformNo || 1})</p><p><strong>To:</strong> ${t.route?.destination?.name || ''}</p><p><strong>Passengers:</strong> ${t.passengers || 1} | <strong>Fare:</strong> ₹${t.totalFare || 0}</p><p><strong>Valid Upto:</strong> ${t.validUpto || ''}</p></div></body></html>`;
+                        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `SART_Metro_Ticket_${t.ticketId || 'QR'}.html`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="py-3 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#2A1373] font-bold text-sm cursor-pointer transition"
+                    >
+                      Download
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(
+                          `SART Metro Ticket ${selectedMetroTicket.ticketId}: ${selectedMetroTicket.route?.origin?.name} -> ${selectedMetroTicket.route?.destination?.name}`
+                        );
+                      }}
+                      className="py-3 px-4 rounded-xl bg-orange-50 hover:bg-orange-100 text-[#FF5201] font-bold text-sm cursor-pointer transition"
+                    >
+                      Share Ticket
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="bookings-tab-container fleet-selection-container">
 
@@ -1068,6 +1327,10 @@ export default function BookingsTab() {
                   booking={booking}
                   overviewTab={overviewTab}
                   onViewDetails={(b) => {
+                    if (overviewTab === 'cancelled' || b.isCancelled) {
+                      setSelectedGlobalBooking({ ...b, isCancelled: true });
+                      return;
+                    }
                     if (b.coach === 'METRO' && b.extraData) {
                       try {
                         const parsed = typeof b.extraData === 'string' ? JSON.parse(b.extraData) : b.extraData;
@@ -1142,7 +1405,6 @@ export default function BookingsTab() {
                         const parsed = typeof b.extraData === 'string' ? JSON.parse(b.extraData) : b.extraData;
                         setSelectedMetroTicket(parsed);
                         setMetroQrIndex(0);
-                        setTimeout(() => window.print(), 250);
                         return;
                       } catch {
                         // fallback
@@ -1643,9 +1905,8 @@ export default function BookingsTab() {
                         key={idx}
                         type="button"
                         onClick={() => setMetroQrIndex(idx)}
-                        className={`h-2 rounded-full transition-all cursor-pointer ${
-                          idx === metroQrIndex ? 'w-6 bg-[#FF5201]' : 'w-2 bg-slate-300'
-                        }`}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${idx === metroQrIndex ? 'w-6 bg-[#FF5201]' : 'w-2 bg-slate-300'
+                          }`}
                         aria-label={`Ticket ${idx + 1}`}
                       />
                     ))}

@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { TrainItem } from '../trainData';
+import TrainLiveRouteMap, { RouteMapLive, RouteMapStop } from './TrainLiveRouteMap';
 
 interface TrainRouteModalProps {
   train: TrainItem;
@@ -9,6 +10,42 @@ interface TrainRouteModalProps {
 }
 
 export default function TrainRouteModal({ train, onClose }: TrainRouteModalProps) {
+  const [modalTab, setModalTab] = useState<'timeline' | 'map'>('timeline');
+  const [mapStops, setMapStops] = useState<RouteMapStop[]>([]);
+  const [mapLive, setMapLive] = useState<RouteMapLive | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/trains/${encodeURIComponent(train.number)}/route`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (!active) return;
+        if (d.success && Array.isArray(d.stops) && d.stops.length > 0) {
+          setMapStops(d.stops);
+          setMapLive(d.live || null);
+        } else {
+          // Fallback coordinate interpolation for corridor trains not yet in master JSON
+          const fallbackStops: RouteMapStop[] = train.stops.map((s, idx) => ({
+            stopOrder: idx + 1,
+            stationCode: s.code,
+            stationName: s.station,
+            stateCode: 'IN',
+            arrivalTime: s.arr,
+            departureTime: s.dep,
+            haltMinutes: parseInt(s.halt, 10) || 2,
+            distanceKm: parseInt(s.distance, 10) || idx * 65,
+            lat: 13.0827 - idx * 0.28,
+            lng: 80.2707 - idx * 0.45,
+          }));
+          setMapStops(fallbackStops);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [train]);
+
   const serviceDays = (train.runningDays || 'M T W T F S S').split(' ');
 
   // Compute total distance or fallback
@@ -21,17 +58,60 @@ export default function TrainRouteModal({ train, onClose }: TrainRouteModalProps
       <div className="tb-route-modal-card" onClick={(e) => e.stopPropagation()}>
         {/* Top Header */}
         <div className="tb-route-modal-header">
-          <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <h2 className="tb-route-modal-title">
               {train.number} {train.name.toUpperCase()}
             </h2>
+            <div style={{ display: 'inline-flex', background: '#f1f5f9', padding: '3px', borderRadius: '8px', gap: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setModalTab('timeline')}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: '6px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  border: 'none',
+                  cursor: 'pointer',
+                  background: modalTab === 'timeline' ? '#2A1373' : 'transparent',
+                  color: modalTab === 'timeline' ? '#ffffff' : '#475569',
+                }}
+              >
+                Route Timeline
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalTab('map')}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: '6px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  border: 'none',
+                  cursor: 'pointer',
+                  background: modalTab === 'map' ? '#2A1373' : 'transparent',
+                  color: modalTab === 'map' ? '#ffffff' : '#475569',
+                }}
+              >
+                Live Map &amp; Directions
+              </button>
+            </div>
           </div>
           <button className="tb-route-modal-close" onClick={onClose} aria-label="Close modal">
             <i className="fa-solid fa-xmark"></i>
           </button>
         </div>
 
-        {/* Modal Body: Left Timeline, Right Details */}
+        {modalTab === 'map' ? (
+          <div style={{ padding: '16px', overflowY: 'auto' }}>
+            <TrainLiveRouteMap
+              trainNumber={train.number}
+              trainName={train.name}
+              stops={mapStops}
+              initialLive={mapLive}
+            />
+          </div>
+        ) : (
         <div className="tb-route-modal-body">
           {/* Left: Interactive Timeline */}
           <div className="tb-route-timeline-container">
@@ -135,6 +215,7 @@ export default function TrainRouteModal({ train, onClose }: TrainRouteModalProps
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

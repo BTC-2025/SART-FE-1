@@ -1,0 +1,90 @@
+{
+  "ksr bengaluru": {
+    "lat": 12.9781739,
+    "lng": 77.5695603
+  },
+  "arakkonam junction": {
+    "lat": 13.081175,
+    "lng": 79.6641183
+  },
+  "erode junction": {
+    "lat": 11.3286258,
+    "lng": 77.7257896
+  },
+  "salem junction": {
+    "lat": 11.6707553,
+    "lng": 78.1135427
+  },
+  "sankari durg": {
+    "lat": 11.4480638,
+    "lng": 77.8708098
+  },
+  "nellore": {
+    "lat": 14.4619736,
+    "lng": 79.9902272
+  },
+  "tambaram": {
+    "lat": 12.9254158,
+    "lng": 80.1169355
+  },
+  "gudur junction": {
+    "lat": 14.1486107,
+    "lng": 79.8456294
+  },
+  "danapur": {
+    "lat": 25.5823023,
+    "lng": 85.0463248
+  },
+  "ara junction": {
+    "lat": 25.5484661,
+    "lng": 84.6616316
+  },
+  "buxar": {
+    "lat": 25.5611885,
+    "lng": 83.9813329
+  },
+  "dildarnagar junction": {
+    "lat": 25.418716,
+    "lng": 83.6668861
+  },
+  "kuppam": {
+    "lat": 12.74728,
+    "lng": 78.3403626
+  },
+  "smvt bengaluru": {
+    "lat": 12.9997072,
+    "lng": 77.6408081
+  },
+  "agartala": {
+    "lat": 23.7916942,
+    "lng": 91.279079
+  },
+  "ongole": {
+    "lat": 15.4978067,
+    "lng": 80.0571205
+  },
+  "sullurupeta": {
+    "lat": 13.6968547,
+    "lng": 80.0186228
+  },
+  "tenali junction": {
+    "lat": 16.2412764,
+    "lng": 80.6407412
+  },
+  "saharsa junction": {
+    "lat": 25.8733859,
+    "lng": 86.5946567
+  },
+  "tiruvallur": {
+    "lat": 13.1161924,
+    "lng": 79.9121601
+  },
+  "mettupalayam": {
+    "lat": 11.2972161,
+    "lng": 76.9359337
+  },
+  "visakhapatnam": {
+    "lat": 17.7219335,
+    "lng": 83.2912803
+  }
+}

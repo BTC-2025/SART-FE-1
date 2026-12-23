@@ -291,7 +291,6 @@ export default function UserSupportPage() {
   const [issueRideId, setIssueRideId] = useState('');
   const [issueSubject, setIssueSubject] = useState('');
   const [issueMessage, setIssueMessage] = useState('');
-  const [issuePriority, setIssuePriority] = useState<'Low' | 'Medium' | 'High'>('Medium');
   const [submitting, setSubmitting] = useState(false);
   const [submitNotice, setSubmitNotice] = useState('');
 
@@ -368,7 +367,6 @@ export default function UserSupportPage() {
           rideId: issueRideId.trim() || null,
           subject: issueSubject.trim(),
           description: issueMessage.trim(),
-          priority: issuePriority,
         }),
       });
       const data = await res.json();
@@ -1012,7 +1010,7 @@ export default function UserSupportPage() {
                   </div>
                 )}
                 <form onSubmit={handleRaiseTicket} style={{ display: 'grid', gap: '12px' }}>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>Category</label>
                       <select
@@ -1025,18 +1023,6 @@ export default function UserSupportPage() {
                         ))}
                         <option value="Ride Fare">Ride Fare</option>
                         <option value="Parcel">Parcel</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>Priority</label>
-                      <select
-                        value={issuePriority}
-                        onChange={(e) => setIssuePriority(e.target.value as 'Low' | 'Medium' | 'High')}
-                        style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '9px 10px', fontSize: '13px' }}
-                      >
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
                       </select>
                     </div>
                     <div>

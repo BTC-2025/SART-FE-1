@@ -380,25 +380,6 @@ export default function SupportDashboard() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <select
-              value={cityFilter}
-              onChange={(e) => setCityFilter(e.target.value)}
-              style={{
-                background: '#0f172a',
-                color: '#f8fafc',
-                border: '1px solid #334155',
-                borderRadius: '10px',
-                padding: '7px 12px',
-                fontSize: '13px',
-              }}
-            >
-              {CITIES.map((c) => (
-                <option key={c} value={c}>
-                  City: {c}
-                </option>
-              ))}
-            </select>
-
             <div
               style={{
                 display: 'flex',

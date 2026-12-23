@@ -1,5 +1,39 @@
 [
   {
+    "_id": "tkt_mxzxdsl9_65aw",
+    "ticketId": "TKT-1043",
+    "userId": "cmxfsgyb4004s1y5gvnxr8x1n",
+    "userName": "SART User",
+    "phone": "7867878987",
+    "email": "",
+    "city": "Vellore",
+    "category": "Bus Passes",
+    "rideId": null,
+    "subject": "pass not working",
+    "description": "good",
+    "status": "Resolved",
+    "priority": "Medium",
+    "messages": [
+      {
+        "sender": "user",
+        "text": "good",
+        "timestamp": "2026-12-23T09:23:34.269Z"
+      },
+      {
+        "sender": "bot",
+        "text": "Ticket TKT-1043 has been created. A SART support specialist will review it shortly.",
+        "timestamp": "2026-12-23T09:23:34.269Z"
+      },
+      {
+        "sender": "agent",
+        "text": "ok",
+        "timestamp": "2026-12-23T09:24:07.361Z"
+      }
+    ],
+    "createdAt": "2026-12-23T09:23:34.269Z",
+    "updatedAt": "2026-12-23T09:24:22.538Z"
+  },
+  {
     "_id": "tkt_mxr1u47p_za76",
     "ticketId": "TKT-1042",
     "userId": "cmxfnjgjl001o1y5g129ls9ol",

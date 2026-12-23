@@ -1,0 +1,27 @@
+[
+  {
+    "id": "ft_mxzs091h_5gbo",
+    "fastagId": "607469-009-7627007",
+    "userId": "6b1cd8757d48baab20a30d29",
+    "userName": "SAI kumar",
+    "mobile": "8976543214",
+    "planId": "ft_plan_cls4_annual",
+    "planName": "Class 4 Private Annual Pass (200 Tolls / 1 Year)",
+    "fastagClass": "04",
+    "tagColorName": "Violet",
+    "tagColorHex": "#7C3AED",
+    "vehicleType": "Car / Jeep / Van",
+    "vehicleBrand": "TATA",
+    "vehicleModel": "Tata Tiago",
+    "rcNumber": "RC-TN10-2025-9912",
+    "plateNumber": "TN10AB1234",
+    "bank": "HDFC Bank FASTag",
+    "amountPaid": 3000,
+    "paymentMethod": "UPI",
+    "qrPayload": "SART-FASTAG|607469-009-7627007|UID:6b1cd8757d48baab20a30d29|TN10AB1234|CLS:04|LPSHAR",
+    "barcodeValue": "6074690097627007",
+    "status": "ACTIVE",
+    "createdAt": "2026-12-23T06:53:04.325Z",
+    "validUntil": "2027-12-23T06:53:04.325Z"
+  }
+]

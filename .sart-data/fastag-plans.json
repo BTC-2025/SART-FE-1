@@ -1,0 +1,62 @@
+[
+  {
+    "id": "ft_plan_cls4_annual",
+    "planName": "Class 4 Private Annual Pass (200 Tolls / 1 Year)",
+    "fastagClass": "04",
+    "passType": "ANNUAL_PASS",
+    "price": 3000,
+    "tagFee": 0,
+    "validityLabel": "1 Year or 200 Toll Crossings",
+    "description": "Private Car/Jeep/Van only (2026 NHAI Annual Pass).",
+    "isActive": true,
+    "updatedAt": "2026-12-23T06:47:25.492Z"
+  },
+  {
+    "id": "ft_plan_cls4_issue",
+    "planName": "Class 4 Car / Jeep / Van FASTag + Recharge",
+    "fastagClass": "04",
+    "passType": "TAG_ISSUE",
+    "price": 500,
+    "tagFee": 100,
+    "validityLabel": "Lifetime Tag • ₹400 Wallet Balance",
+    "description": "Violet Tag for personal cars, cabs & mini vans.",
+    "isActive": true,
+    "updatedAt": "2026-12-23T06:47:25.492Z"
+  },
+  {
+    "id": "ft_plan_cls5_lcv",
+    "planName": "Class 5 LCV / Mini Bus FASTag",
+    "fastagClass": "05",
+    "passType": "TAG_ISSUE",
+    "price": 800,
+    "tagFee": 150,
+    "validityLabel": "Lifetime Tag • ₹650 Wallet Balance",
+    "description": "Orange Tag for LCVs, tempo travellers & mini buses.",
+    "isActive": true,
+    "updatedAt": "2026-12-23T06:47:25.492Z"
+  },
+  {
+    "id": "ft_plan_cls6_bus3",
+    "planName": "Class 6 Bus / Truck (3-Axle) FASTag",
+    "fastagClass": "06",
+    "passType": "TAG_ISSUE",
+    "price": 1200,
+    "tagFee": 200,
+    "validityLabel": "Lifetime Tag • ₹1,000 Wallet Balance",
+    "description": "Yellow Tag for 3-axle sleeper buses & haulage trucks.",
+    "isActive": true,
+    "updatedAt": "2026-12-23T06:47:25.492Z"
+  },
+  {
+    "id": "ft_plan_cls7_bus2",
+    "planName": "Class 7 Bus / Truck (2-Axle) FASTag",
+    "fastagClass": "07",
+    "passType": "TAG_ISSUE",
+    "price": 1000,
+    "tagFee": 150,
+    "validityLabel": "Lifetime Tag • ₹850 Wallet Balance",
+    "description": "Green Tag for 2-axle route buses & regional trucks.",
+    "isActive": true,
+    "updatedAt": "2026-12-23T06:47:25.492Z"
+  }
+]

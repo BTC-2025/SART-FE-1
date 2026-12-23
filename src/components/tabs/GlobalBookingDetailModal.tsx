@@ -74,6 +74,12 @@ export const GlobalBookingDetailModal: React.FC<GlobalBookingDetailModalProps> =
                 <span style={{ color: '#64748b' }}>Booking Status</span>
                 <span style={{ fontWeight: 'bold', color: '#ef4444' }}>Cancelled</span>
               </div>
+              {booking.transactionAmount ? (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', marginBottom: '8px' }}>
+                  <span style={{ color: '#64748b' }}>Refund Amount</span>
+                  <span style={{ fontWeight: 'bold', color: '#0f172a' }}>₹{Number(booking.transactionAmount).toLocaleString('en-IN')}</span>
+                </div>
+              ) : null}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', marginBottom: '8px' }}>
                 <span style={{ color: '#64748b' }}>Refund Status</span>
                 <span style={{ fontWeight: 'bold', color: '#10b981' }}>Processed to Bank (100% Refund)</span>

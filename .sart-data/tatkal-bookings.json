@@ -1,0 +1,34 @@
+[
+  {
+    "id": "HOLD_my046e7t_YD38",
+    "userId": "User_1_1798029226315",
+    "trainNo": "12675",
+    "journeyDate": "2026-12-23",
+    "travelClass": "3A",
+    "quota": "TQ",
+    "passengerCount": 1,
+    "status": "HELD",
+    "lockExpiresAt": "2026-12-23T12:33:51.361Z",
+    "paymentOrderId": "ORD_1798029226361_197",
+    "idempotencyKey": "sim-1798029226315-User_1",
+    "createdAt": "2026-12-23T12:33:46.361Z",
+    "updatedAt": "2026-12-23T12:33:46.361Z"
+  },
+  {
+    "id": "HOLD_my045x09_11KF",
+    "userId": "User_5_1798029202540",
+    "trainNo": "12675",
+    "journeyDate": "2026-12-23",
+    "travelClass": "3A",
+    "quota": "TQ",
+    "passengerCount": 1,
+    "status": "LATE_PAYMENT_REFUND_PENDING",
+    "lockExpiresAt": "2026-12-23T12:33:29.057Z",
+    "paymentOrderId": "ORD_1798029204057_437",
+    "idempotencyKey": "sim-1798029202540-User_5",
+    "createdAt": "2026-12-23T12:33:24.057Z",
+    "updatedAt": "2026-12-23T12:33:43.428Z",
+    "paymentRefId": "UTR_1798029223398",
+    "refundRefId": "RFD_MY046BYC"
+  }
+]

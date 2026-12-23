@@ -47,6 +47,13 @@ const MY_SERVE_OPTIONS = [
     icon: 'fa-id-card',
     url: 'http://localhost:3007/drivers',
     isExternal: true
+  },
+  {
+    id: 'tollgate_fastag',
+    label: 'Fast Track',
+    icon: 'fa-road-barrier',
+    url: '/FastTag',
+    isExternal: false
   }
 ];
 

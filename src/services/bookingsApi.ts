@@ -78,7 +78,7 @@ export const bookingsApiClient = {
     try {
       const res = await fetch(`${API_BASE}/bookings/${id}/status`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({ status })
       });
       return await res.json();

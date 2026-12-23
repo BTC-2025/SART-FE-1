@@ -210,8 +210,11 @@ export default function NewVehicleDetailView({ slug }: { slug: string }) {
         signal: controller.signal,
         cache: 'no-store',
       }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
+      fetch('/api/used-vehicles', { signal: controller.signal, cache: 'no-store' }).then((r) =>
+        r.ok ? r.json() : Promise.reject(r.status)
+      ),
     ])
-      .then(([adminRes, bizRes]) => {
+      .then(([adminRes, bizRes, usedRes]) => {
         const adminList: AdminVehicleProduct[] =
           adminRes.status === 'fulfilled'
             ? Array.isArray(adminRes.value?.products)
@@ -238,7 +241,41 @@ export default function NewVehicleDetailView({ slug }: { slug: string }) {
           (p) => String(p?.businessTier || '').toUpperCase() === 'PRIMARY'
         );
 
-        setProducts([...adminList, ...primaryBiz]);
+        const usedRaw: any[] =
+          usedRes.status === 'fulfilled' && Array.isArray(usedRes.value?.data)
+            ? usedRes.value.data
+            : [];
+
+        const mappedUsed: AdminVehicleProduct[] = usedRaw.map((u: any) => ({
+          id: u.vehicleId,
+          _id: u.vehicleId,
+          slug: slugify(u.model || u.vehicleName || u.vehicleId),
+          name: u.vehicleName || `${u.brand || ''} ${u.model || ''}`.trim(),
+          brand: u.brand || 'Used',
+          model: u.model || u.vehicleName || '',
+          vehicleType: u.vehicleType || 'Car',
+          fuelType: u.fuelType || 'Petrol',
+          price: Number(u.expectedPrice || 0),
+          images:
+            Array.isArray(u.photoUrls) && u.photoUrls.length > 0
+              ? u.photoUrls
+              : ['https://images.unsplash.com/photo-1549317661-bd82c8377279?auto=format&fit=crop&w=800&q=80'],
+          specifications: {
+            ...(u.description ? { Description: u.description } : {}),
+            ...(u.purchasedOn ? { 'Purchased On': u.purchasedOn } : {}),
+            ...(u.seatingCapacity ? { 'Seating Capacity': u.seatingCapacity } : {}),
+            'Owner Name': u.ownerName || 'Verified Owner',
+            'User ID': u.userId || 'N/A',
+            'Plate Number': u.plateNumber || 'N/A',
+            'RC Number': u.rcNumber || 'N/A',
+            'Kilometers Traveled': `${Number(u.kilometersTraveled || 0).toLocaleString('en-IN')} km`,
+            Variant: u.modelVariant || 'Standard',
+            City: u.city || 'Chennai',
+            'Approval ID': u.vehicleId,
+          },
+        }));
+
+        setProducts([...adminList, ...primaryBiz, ...mappedUsed]);
       })
       .finally(() => setLoading(false));
 

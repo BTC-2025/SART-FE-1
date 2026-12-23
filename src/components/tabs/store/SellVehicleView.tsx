@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import './SellVehicleView.css';
 import UsedCarValuationView from './UsedCarValuationView';
+import AddUsedVehicleModal from './AddUsedVehicleModal';
+import { getCurrentUserId } from '@/lib/currentUser';
 
 interface SellVehicleViewProps {
   onBackToBuy: () => void;
@@ -44,6 +46,23 @@ export default function SellVehicleView({
   const [inspectionDate, setInspectionDate] = useState<string>('Tomorrow, 10:00 AM');
   const [inspectionAddress, setInspectionAddress] = useState<string>('');
   const [isBookingConfirmed, setIsBookingConfirmed] = useState<boolean>(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
+  const [myListings, setMyListings] = useState<any[]>([]);
+
+  const loadMyListings = async () => {
+    try {
+      const uid = getCurrentUserId();
+      const res = await fetch(`/api/used-vehicles/my-listings/${encodeURIComponent(uid)}`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.data)) setMyListings(data.data);
+      }
+    } catch { }
+  };
+
+  useEffect(() => {
+    loadMyListings();
+  }, []);
 
   // Auto format registration number to uppercase
   const handleRegChange = (val: string) => {
@@ -241,14 +260,34 @@ export default function SellVehicleView({
                       Registered at RTO {regNumber.split('-').slice(0, 2).join('-')} ({userLocationCity}) • Verified VAHAN Database
                     </p>
                   </div>
-                  <div className="val-price-box">
-                    <span className="price-tag-label">Estimated Fair Market Value</span>
-                    <span className="price-amount-highlight">
-                      {selectedType === 'Bike' ? '₹72,000 - ₹85,000' : selectedType === 'Truck' ? '₹4,80,000 - ₹5,40,000' : selectedType === 'Auto' ? '₹1,45,000 - ₹1,70,000' : '₹5,40,000 - ₹5,85,000'}
-                    </span>
-                    <span className="festive-bonus-badge">
-                      <i className="fa-solid fa-gift"></i> Includes ₹25,000 Special SART Exchange Bonus
-                    </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                    <div className="val-price-box">
+                      <span className="price-tag-label">Estimated Fair Market Value</span>
+                      <span className="price-amount-highlight">
+                        {selectedType === 'Bike' ? '₹72,000 - ₹85,000' : selectedType === 'Truck' ? '₹4,80,000 - ₹5,40,000' : selectedType === 'Auto' ? '₹1,45,000 - ₹1,70,000' : '₹5,40,000 - ₹5,85,000'}
+                      </span>
+                      <span className="festive-bonus-badge">
+                        <i className="fa-solid fa-gift"></i> Includes ₹25,000 Special SART Exchange Bonus
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsAddModalOpen(true)}
+                      style={{
+                        background: '#2a1373',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '10px',
+                        padding: '10px 18px',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 4px 12px rgba(42, 19, 115, 0.25)',
+                      }}
+                    >
+                      + Add Used Vehicle
+                    </button>
                   </div>
                 </div>
 
@@ -337,6 +376,72 @@ export default function SellVehicleView({
         </section>
       )}
 
+      {/* My Submitted Used Vehicles (User Approval Tracker) */}
+      {myListings.length > 0 && (
+        <section style={{ maxWidth: '1120px', margin: '18px auto', padding: '0 16px' }}>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px 20px' }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
+              My Submitted Used Vehicles ({myListings.length})
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '14px' }}>
+              {myListings.map((item) => {
+                const mainImg = Array.isArray(item.photoUrls) && item.photoUrls.length > 0 ? item.photoUrls[0] : '';
+                return (
+                <div
+                  key={item.vehicleId}
+                  style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: '8px' }}
+                >
+                  {mainImg && (
+                    <div style={{ width: '100%', height: '140px', borderRadius: '8px', overflow: 'hidden', background: '#ffffff', border: '1px solid #e2e8f0' }}>
+                      <img src={mainImg} alt={item.vehicleName} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#2a1373' }}>{item.vehicleId}</span>
+                    <span
+                      style={{
+                        fontSize: '10.5px',
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: '9999px',
+                        background:
+                          item.status === 'APPROVED'
+                            ? '#dcfce7'
+                            : item.status === 'REJECTED'
+                            ? '#fee2e2'
+                            : '#fef3c7',
+                        color:
+                          item.status === 'APPROVED'
+                            ? '#166534'
+                            : item.status === 'REJECTED'
+                            ? '#991b1b'
+                            : '#92400e',
+                      }}
+                    >
+                      {item.status}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>{item.vehicleName}</div>
+                  <div style={{ fontSize: '12px', color: '#475569', display: 'grid', gap: '2px' }}>
+                    <div><strong>Type:</strong> {item.vehicleType} • <strong>Brand:</strong> {item.brand} • <strong>Model:</strong> {item.model}</div>
+                    <div><strong>KMs Traveled:</strong> {Number(item.kilometersTraveled || 0).toLocaleString('en-IN')} km{item.purchasedOn ? ` • Purchased: ${item.purchasedOn}` : ''}</div>
+                    <div>
+                      <strong>Fuel:</strong> {item.fuelType || 'Petrol'}
+                      {item.seatingCapacity ? ` • Seats: ${item.seatingCapacity}` : ''}
+                    </div>
+                    {item.description && <div><strong>Details:</strong> {item.description}</div>}
+                  </div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
+                    ₹{Number(item.expectedPrice || 0).toLocaleString('en-IN')}
+                  </div>
+                </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* 5. TRUST BADGES FOOTER */}
       <div className="sell-trust-footer-strip">
         <div className="trust-item">
@@ -352,6 +457,15 @@ export default function SellVehicleView({
           <span>Dedicated SART Relationship Manager</span>
         </div>
       </div>
+
+      <AddUsedVehicleModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        defaultPlate={regNumber}
+        userLocationCity={userLocationCity}
+        showToast={showToast}
+        onSubmitted={() => loadMyListings()}
+      />
     </div>
   );
 }
