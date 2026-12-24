@@ -7,7 +7,10 @@
     "dev:fe-only": "next dev --webpack -p 3005",
     "build": "next build",
     "start": "next start -p 3005",
-    "start:fe-only": "next start -p 3005"
+    "start:fe-only": "next start -p 3005",
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "quality": "npm test && npm run typecheck"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

@@ -82,7 +82,11 @@ export default function FastTagPage() {
   const [message, setMessage] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
-  const userId = getCurrentUserId();
+  const [userId, setUserId] = useState('guest-user');
+
+  useEffect(() => {
+    setUserId(getCurrentUserId());
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

@@ -55,7 +55,6 @@ export default function Layout({ isSuperAdmin = false }) {
     return [
       mappedAdminItems[0],
       { label: 'Manage Admins', icon: 'fa-user-plus', path: '/superadmin/dashboard/admins' },
-      { label: 'Special Coupons', icon: 'fa-tags', path: '/superadmin/coupons' },
       ...mappedAdminItems.slice(1),
     ];
   }, [basePath, isSuperAdmin]);
