@@ -52,6 +52,16 @@ export default function SuperAdminPage() {
   });
 
   const applyPayloads = useCallback(({ adminsRes, adminBody, bizRes, bizBody }) => {
+    if (adminsRes.status === 401 || bizRes.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('superadmin_token');
+        localStorage.removeItem('superadmin');
+        const prefix = window.location.pathname.startsWith('/AdminSart') ? '/AdminSart' : '';
+        window.location.replace(`${prefix}/superadmin/login`);
+      }
+      return;
+    }
+
     if (adminsRes.ok) {
       setAdmins(adminBody.admins || adminBody.data || []);
       setSlots({
