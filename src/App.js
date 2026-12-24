@@ -1,0 +1,298 @@
+"use client";
+
+import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+
+import { AuthProvider, useAuth } from './context/AuthContext';
+import Layout from './components/Layout';
+import NewVehicleHub from './admin-pages/NewVehicleHub';
+import SparePartsHub from './admin-pages/SparePartsHub';
+import BusinessPersons from './admin-pages/BusinessPersons';
+import SparePartCreate from './admin-pages/Product/SparePartCreate';
+import ProductCreateMaroon from './admin-pages/Product/ProductCreateMaroon';
+import Login from './admin-pages/Login';
+import Dashboard from './admin-pages/Dashboard';
+import Carriers from './admin-pages/Carriers';
+import BusinessServiceList from './admin-pages/BusinessServiceList';
+import {
+  getRentals,
+  deleteRental,
+  getParkingSpaces,
+  deleteParkingSpace,
+  getDrivers,
+  deleteDriver,
+} from './services/api';
+
+// Category
+import { CategoryList, CategoryCreate, CategoryUpdate } from './admin-pages/Category/index';
+// Sub-Category
+import { SubCategoryList, SubCategoryCreate, SubCategoryUpdate } from './admin-pages/SubCategory/index';
+// Sub-Sub-Category
+import { SubSubCategoryList, SubSubCategoryCreate, SubSubCategoryUpdate } from './admin-pages/SubSubCategory/index';
+// Products
+import { ProductList, ProductCreate, ProductUpdate } from './admin-pages/Product/index';
+import SparePartsList from './admin-pages/Product/SparePartsList';
+import SparePartCategories from './admin-pages/Product/SparePartCategories';
+import SparePartSubcategories from './admin-pages/Product/SparePartSubcategories';
+// Others
+import {
+  Reviews, ReviewCreate,
+  AllUsers,
+  Logo, LogoUpdate,
+  Pincode, CouponCodes, Address
+} from './admin-pages/OtherPages';
+import UnifiedOrdersPage from './admin-pages/UnifiedOrdersPage';
+import RideCaptainsPage from './admin-pages/RideCaptainsPage';
+import BusPassesManager from './admin-pages/BusPasses/BusPassesManager';
+import RidePassManager from './admin-pages/RidePasses/RidePassManager';
+import MetroManager from './admin-pages/Metro/MetroManager';
+import FastTagManager from './admin-pages/FastTag/FastTagManager';
+import TatkalMonitor from './admin-pages/Tatkal/TatkalMonitor';
+import UsedVehiclesManager from './admin-pages/UsedVehicles/UsedVehiclesManager';
+// Super Admin
+import SuperAdminLogin from './admin-pages/SuperAdmin/Login';
+import SuperAdminRegister from './admin-pages/SuperAdmin/Register';
+import SuperAdminForgotPassword from './admin-pages/SuperAdmin/ForgotPassword';
+import SuperAdminCoupons from './admin-pages/SuperAdmin/Coupons';
+import SuperAdminDashboard from './admin-pages/SuperAdmin/Dashboard';
+import SuperAdminPage from './admin-pages/SuperAdminPanel/SuperAdminPage';
+
+function ProtectedRoute({ children }) {
+  const { isAuthenticated } = useAuth();
+  const [checked, setChecked] = React.useState(false);
+
+  React.useEffect(() => {
+    setChecked(true);
+  }, []);
+
+  if (!checked) return null;
+  return isAuthenticated() ? children : <Navigate to="/login" replace />;
+}
+
+function SuperAdminProtectedRoute({ children }) {
+  const [checked, setChecked] = React.useState(false);
+  const [hasToken, setHasToken] = React.useState(false);
+
+  React.useEffect(() => {
+    setHasToken(Boolean(localStorage.getItem('superadmin_token')));
+    setChecked(true);
+  }, []);
+
+  if (!checked) return null;
+  return hasToken ? children : <Navigate to="/superadmin/login" replace />;
+}
+
+const getRouterBasePath = () => {
+  if (process.env.NEXT_PUBLIC_BASE_PATH) return process.env.NEXT_PUBLIC_BASE_PATH;
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/AdminSart')) {
+    return '/AdminSart';
+  }
+  return '';
+};
+
+function renderAdminChildRoutes(fallbackPath, portalRole = 'ADMIN') {
+  return (
+    <>
+      {/* Reviews */}
+      <Route path="reviews" element={<Reviews />} />
+      <Route path="reviews/create" element={<ReviewCreate />} />
+
+      {/* Other */}
+      <Route path="users" element={<AllUsers />} />
+      <Route path="orders" element={<UnifiedOrdersPage portalRole={portalRole} title="Orders" />} />
+      <Route path="sales" element={<UnifiedOrdersPage portalRole={portalRole} title="Sales & Revenue" />} />
+      <Route path="logo" element={<Logo />} />
+      <Route path="logo/update" element={<LogoUpdate />} />
+      <Route path="pincode" element={<Pincode />} />
+      <Route path="coupons" element={<CouponCodes />} />
+      <Route path="address" element={<Address />} />
+
+      {/* New / Used Vehicle */}
+      <Route path="New" element={<NewVehicleHub />} />
+      <Route path="New/category" element={<NewVehicleHub />} />
+      <Route path="New/category/create" element={<CategoryCreate />} />
+      <Route path="New/category/update" element={<CategoryUpdate />} />
+      <Route path="New/category/sub-category" element={<NewVehicleHub />} />
+      <Route path="New/category/sub-category/createsub-category" element={<SubCategoryCreate />} />
+      <Route path="New/sub-category/create" element={<SubCategoryCreate />} />
+      <Route path="New/sub-category/update" element={<SubCategoryUpdate />} />
+      <Route path="New/category/sub-category/edit" element={<SubCategoryUpdate />} />
+      <Route path="New/category/sub-category/products" element={<NewVehicleHub />} />
+      <Route path="New/category/sub-category/products/createproducts" element={<ProductCreateMaroon />} />
+      <Route path="New/category/sub-category/products/edit" element={<ProductCreateMaroon />} />
+      <Route path="New/category/sub-category/products/view" element={<ProductCreateMaroon />} />
+      <Route path="New/products/create" element={<ProductCreateMaroon />} />
+      <Route path="New/products/update" element={<ProductUpdate />} />
+      <Route path="New/Reviews" element={<NewVehicleHub />} />
+      <Route path="New/Orders" element={<NewVehicleHub />} />
+
+      {/* SART Mobility & Services */}
+      <Route path="ride" element={<RideCaptainsPage />} />
+      <Route path="carriers" element={<Carriers />} />
+      <Route
+        path="rentals"
+        element={
+          <BusinessServiceList
+            title="Rental Business Persons"
+            subtitle="Click a business person's name to view the rental vehicles they added."
+            itemLabel="Vehicle"
+            itemLabelPlural="Vehicles"
+            fetchItems={getRentals}
+            extractList={(data) =>
+              Array.isArray(data?.data)
+                ? data.data
+                : Array.isArray(data?.vehicles)
+                ? data.vehicles
+                : Array.isArray(data)
+                ? data
+                : []
+            }
+            deleteItem={deleteRental}
+          />
+        }
+      />
+      <Route
+        path="driver"
+        element={
+          <BusinessServiceList
+            title="Driver Business Persons"
+            subtitle="Click a business person's name to view the drivers they added."
+            itemLabel="Driver"
+            itemLabelPlural="Drivers"
+            fetchItems={getDrivers}
+            extractList={(data) =>
+              Array.isArray(data?.drivers)
+                ? data.drivers
+                : Array.isArray(data)
+                ? data
+                : []
+            }
+            deleteItem={deleteDriver}
+          />
+        }
+      />
+      <Route
+        path="parking"
+        element={
+          <BusinessServiceList
+            title="Parking Business Persons"
+            subtitle="Click a business person's name to view the parking spaces they added."
+            itemLabel="Parking"
+            itemLabelPlural="Parkings"
+            fetchItems={getParkingSpaces}
+            extractList={(data) =>
+              Array.isArray(data?.data)
+                ? data.data
+                : Array.isArray(data?.spots)
+                ? data.spots
+                : Array.isArray(data?.parking)
+                ? data.parking
+                : Array.isArray(data)
+                ? data
+                : []
+            }
+            deleteItem={deleteParkingSpace}
+          />
+        }
+      />
+      <Route path="communities" element={<Dashboard />} />
+      <Route path="user-person-details" element={<AllUsers />} />
+      <Route path="bus-passes" element={<BusPassesManager isSuperAdmin={portalRole === 'SUPER_ADMIN'} />} />
+      <Route path="local-buses" element={<BusPassesManager isSuperAdmin={portalRole === 'SUPER_ADMIN'} initialTab="localBuses" />} />
+      <Route path="ride-pass" element={<RidePassManager isSuperAdmin={portalRole === 'SUPER_ADMIN'} />} />
+      <Route path="metro" element={<MetroManager isSuperAdmin={portalRole === 'SUPER_ADMIN'} />} />
+      <Route path="fastag" element={<FastTagManager isSuperAdmin={portalRole === 'SUPER_ADMIN'} />} />
+      <Route path="tatkal-monitor" element={<TatkalMonitor isSuperAdmin={portalRole === 'SUPER_ADMIN'} />} />
+      <Route path="used-vehicles" element={<UsedVehiclesManager isSuperAdmin={portalRole === 'SUPER_ADMIN'} />} />
+      <Route path="business-person-details" element={<BusinessPersons />} />
+      <Route path="spare-parts" element={<SparePartsHub />} />
+      <Route path="spare-parts/categories" element={<SparePartsHub />} />
+      <Route path="spare-parts/categories/CreateCategory" element={<CategoryCreate />} />
+      <Route path="spare-parts/subcategories" element={<SparePartsHub />} />
+      <Route path="spare-parts/subcategories/CreateSubCategory" element={<SubCategoryCreate />} />
+      <Route path="spare-parts/products" element={<SparePartsHub />} />
+      <Route path="spare-parts/products/CreateProduct" element={<SparePartCreate />} />
+      <Route path="spare-parts/reviews" element={<SparePartsHub />} />
+      <Route path="spare-parts/orders" element={<SparePartsHub />} />
+      <Route path="mechanic-service" element={<Dashboard />} />
+      <Route path="emergency-sos" element={<Dashboard />} />
+      <Route path="compare-vehicles" element={<Dashboard />} />
+      <Route path="ev-fuel-stations" element={<Dashboard />} />
+      <Route path="*" element={<Navigate to={fallbackPath} replace />} />
+    </>
+  );
+}
+
+function TitleUpdater() {
+  const location = useLocation();
+  useEffect(() => {
+    const path = `${window.location.pathname} ${location.pathname}`.toLowerCase();
+    document.title = path.includes('/superadmin') ? 'SART Super Admin' : 'SART Admin';
+  }, [location.pathname]);
+  return null;
+}
+
+function App() {
+  const routerBasePath = getRouterBasePath();
+  return (
+    <AuthProvider>
+      <BrowserRouter
+        basename={routerBasePath}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <TitleUpdater />
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          hideProgressBar={false}
+          closeOnClick
+          pauseOnHover
+          draggable
+          theme="colored"
+        />
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<Navigate to="/login" replace />} />
+
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <Layout />
+            </ProtectedRoute>
+          }>
+            <Route index element={<Dashboard />} />
+            {renderAdminChildRoutes('/dashboard', 'ADMIN')}
+          </Route>
+
+          <Route path="/superadmin/login" element={<SuperAdminLogin />} />
+          <Route path="/superadmin/register" element={<SuperAdminRegister />} />
+          <Route path="/superadmin/forgot-password" element={<SuperAdminForgotPassword />} />
+          <Route path="/SuperAdmin" element={
+            <SuperAdminProtectedRoute>
+              <SuperAdminPage />
+            </SuperAdminProtectedRoute>
+          } />
+          <Route path="/superadmin/dashboard" element={
+            <SuperAdminProtectedRoute>
+              <Layout isSuperAdmin />
+            </SuperAdminProtectedRoute>
+          }>
+            <Route index element={<SuperAdminDashboard key="overview" />} />
+            <Route path="admins" element={<SuperAdminDashboard key="admins" initialTab="admins" />} />
+            {renderAdminChildRoutes('/superadmin/dashboard', 'SUPER_ADMIN')}
+          </Route>
+          <Route path="/superadmin/coupons" element={
+            <SuperAdminProtectedRoute>
+              <SuperAdminCoupons />
+            </SuperAdminProtectedRoute>
+          } />
+
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
+
+export default App;

@@ -16,6 +16,15 @@ export const GlobalBookingDetailModal: React.FC<GlobalBookingDetailModalProps> =
 }) => {
   if (!booking) return null;
 
+  let tourExtra: any = null;
+  try {
+    const raw = (booking as any).extraData;
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (parsed && Array.isArray(parsed.legs) && parsed.legs.length > 0) {
+      tourExtra = parsed;
+    }
+  } catch { }
+
   const handleCancelClick = () => {
     if (confirm(`Are you sure you want to cancel booking for ${booking.title}?`)) {
       onCancelBooking(booking.id || booking.bookingId || booking.pnr || '');
@@ -64,6 +73,63 @@ export const GlobalBookingDetailModal: React.FC<GlobalBookingDetailModalProps> =
               </div>
             </div>
           </div>
+
+          {tourExtra && (
+            <div style={{ marginBottom: '22px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+                <div>
+                  <h3 style={{ fontSize: '15px', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+                    Planning Trip ({tourExtra.legs.length} Legs) • Trip ID: {tourExtra.tripId || tourExtra.tourBookingId || booking.bookingId}
+                  </h3>
+                  {tourExtra.bookedUser && (
+                    <div style={{ fontSize: '12px', color: '#475569', marginTop: '3px', fontWeight: 600 }}>
+                      Booked By: <strong>{tourExtra.bookedUser.name || booking.passengerName || 'Traveler'}</strong>
+                      {tourExtra.bookedUser.mobile ? ` • ${tourExtra.bookedUser.mobile}` : ''}
+                      {tourExtra.bookedUser.email ? ` • ${tourExtra.bookedUser.email}` : ''}
+                    </div>
+                  )}
+                </div>
+                {tourExtra.shareToken && (
+                  <a
+                    href={`/track/tour/${encodeURIComponent(tourExtra.shareToken)}`}
+                    style={{ fontSize: '12px', fontWeight: 700, color: '#2a1373', textDecoration: 'underline' }}
+                  >
+                    Open Live Tracking Link →
+                  </a>
+                )}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {tourExtra.legs.map((leg: any, idx: number) => {
+                  const isVisit = leg.mode === 'VISIT_STOP';
+                  return (
+                    <div key={leg.id || idx} style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 14px', background: isVisit ? '#fff7ed' : '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                      <div>
+                        <div style={{ fontSize: '11px', fontWeight: 700, color: '#2a1373' }}>
+                          Day {leg.dayNumber || 1} • {isVisit ? 'Stop / Landmark' : `Leg ${leg.legOrder || idx + 1} (${leg.mode})`} • {leg.startTime} - {leg.reachTime}
+                        </div>
+                        <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
+                          {leg.fromName} → {leg.toName}
+                        </div>
+                        {leg.bookingRef && (
+                          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>
+                            Reference: <strong>{leg.bookingRef}</strong>
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
+                          {isVisit ? 'Free' : `₹${Number(leg.fare || 0).toLocaleString('en-IN')}`}
+                        </div>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#15803d', background: '#dcfce7', padding: '2px 8px', borderRadius: '9999px' }}>
+                          {leg.bookingStatus || 'CONFIRMED'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {booking.isCancelled ? (
             <>

@@ -1,5 +1,23 @@
 [
   {
+    "id": "HOLD_my15xq77_EW22",
+    "userId": "cmxfnjgjl001o1y5g129ls9ol",
+    "trainNo": "20608",
+    "journeyDate": "24 Dec, 2026",
+    "travelClass": "1A",
+    "quota": "GN",
+    "passengerCount": 1,
+    "status": "CONFIRMED",
+    "isWaitlist": false,
+    "lockExpiresAt": "2026-12-24T06:12:47.395Z",
+    "paymentOrderId": "ORD_1798092647396_200",
+    "idempotencyKey": "1798092647116-6frflydrps7",
+    "createdAt": "2026-12-24T06:10:47.395Z",
+    "updatedAt": "2026-12-24T06:11:08.322Z",
+    "paymentRefId": "179809266701738",
+    "pnr": "8312083662"
+  },
+  {
     "id": "HOLD_my046e7t_YD38",
     "userId": "User_1_1798029226315",
     "trainNo": "12675",
@@ -7,12 +25,12 @@
     "travelClass": "3A",
     "quota": "TQ",
     "passengerCount": 1,
-    "status": "HELD",
+    "status": "EXPIRED",
     "lockExpiresAt": "2026-12-23T12:33:51.361Z",
     "paymentOrderId": "ORD_1798029226361_197",
     "idempotencyKey": "sim-1798029226315-User_1",
     "createdAt": "2026-12-23T12:33:46.361Z",
-    "updatedAt": "2026-12-23T12:33:46.361Z"
+    "updatedAt": "2026-12-24T06:10:47.372Z"
   },
   {
     "id": "HOLD_my045x09_11KF",

@@ -53,8 +53,17 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
       booking.title?.toLowerCase().includes('sf ex') ||
       Boolean(booking.number?.match(/^\d{5}$/)));
 
+  const isTour =
+    booking.type === 'Tour' ||
+    booking.type === 'tour' ||
+    booking.bookingId?.startsWith('TOUR-') ||
+    booking.bookingId?.startsWith('TRIP-') ||
+    booking.number?.startsWith('TOUR-') ||
+    booking.number?.startsWith('TRIP-');
+
   const isBus =
     !isFlight &&
+    !isTour &&
     (booking.type === 'bus' ||
       booking.title?.toLowerCase().includes('bus') ||
       booking.title?.toLowerCase().includes('volvo') ||
@@ -66,8 +75,10 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
     <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '20px', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '38px', height: '38px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {isFlight ? (
+          <div style={{ width: '38px', height: '38px', background: isTour ? '#ede9fe' : '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {isTour ? (
+              <i className="fa-solid fa-route" style={{ color: '#2a1373', fontSize: '16px' }}></i>
+            ) : isFlight ? (
               <img
                 src={FLIGHT_CARD_ICON}
                 alt="Flight"

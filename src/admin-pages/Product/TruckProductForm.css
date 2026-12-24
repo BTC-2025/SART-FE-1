@@ -1,0 +1,196 @@
+/* Truck / Lorry product form — extras on top of ProductCreateMaroon.css (pcm-*) */
+
+/* segmented control: hp/kW, Yes/No/Optional, listing status */
+.tpf-seg {
+    display: inline-flex;
+    border: 1.5px solid var(--pcm-input-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: #fff;
+    flex: none;
+}
+
+.tpf-seg-btn {
+    height: 33px;
+    padding: 0 14px;
+    border: none;
+    border-right: 1px solid var(--pcm-border);
+    background: #fff;
+    color: var(--pcm-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.tpf-seg-btn:last-child {
+    border-right: none;
+}
+
+.tpf-seg-btn:hover:not(.is-on) {
+    background: #f6efe0;
+}
+
+.tpf-seg-btn.is-on {
+    background: var(--pcm-maroon);
+    color: #fff;
+}
+
+.tpf-seg-btn:focus-visible {
+    outline: 3px solid rgba(90, 10, 10, 0.25);
+    outline-offset: -3px;
+}
+
+.tpf-power {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.tpf-power .pcm-input {
+    flex: 1;
+    min-width: 0;
+}
+
+/* multi-select chips */
+.tpf-wide {
+    grid-column: 1 / -1;
+}
+
+.tpf-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tpf-chip {
+    height: 32px;
+    padding: 0 14px;
+    border: 1.5px solid var(--pcm-input-border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--pcm-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.tpf-chip:hover:not(.is-on) {
+    background: #f6efe0;
+}
+
+.tpf-chip.is-on {
+    background: var(--pcm-maroon);
+    border-color: var(--pcm-maroon);
+    color: #fff;
+}
+
+.tpf-chip:focus-visible {
+    outline: 3px solid rgba(90, 10, 10, 0.25);
+    outline-offset: 2px;
+}
+
+/* cabin feature grid */
+.tpf-features {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 24px;
+}
+
+.tpf-feature {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tpf-feature-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pcm-text);
+}
+
+/* media */
+.tpf-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 12.5px;
+}
+
+.tpf-file a {
+    color: var(--pcm-maroon);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.tpf-file .pcm-icon-btn {
+    width: 34px;
+    flex: none;
+}
+
+.tpf-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.tpf-gallery-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tpf-gallery-thumb {
+    width: 100%;
+    height: 100px;
+}
+
+/* colour repeater */
+.tpf-colors {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.tpf-color-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 320px) 90px 34px;
+    gap: 12px;
+    align-items: end;
+}
+
+.tpf-hex {
+    padding: 2px 4px;
+    cursor: pointer;
+}
+
+.tpf-color-row .pcm-icon-btn {
+    width: 34px;
+}
+
+.tpf-status {
+    min-width: 0;
+}
+
+@media (max-width: 1024px) {
+    .tpf-features {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 680px) {
+    .tpf-features {
+        grid-template-columns: 1fr;
+    }
+
+    .tpf-color-row {
+        grid-template-columns: 1fr 70px 34px;
+        width: 100%;
+    }
+}

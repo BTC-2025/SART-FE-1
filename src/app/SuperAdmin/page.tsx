@@ -1,6 +1,5 @@
-import { redirect } from 'next/navigation';
+import KanchiraAdmin from "@/components/KanchiraAdmin";
 
-export default function SuperAdminRedirectPage() {
-  redirect('/superadmin/login');
+export default function SuperAdminRootPage() {
+  return <KanchiraAdmin />;
 }
-

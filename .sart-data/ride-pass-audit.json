@@ -1,5 +1,29 @@
 [
   {
+    "id": "rpa_1798093337988_cksyt",
+    "rideBookingId": "rid_1798093337984_audxx",
+    "userId": "6b1cd8757d48baab20a30d29",
+    "vehicleType": "BIKE",
+    "passUsedId": "urp_1797595851005_cdoh4",
+    "discountPercentSnapshot": 5,
+    "originalFare": 34,
+    "discountApplied": 2,
+    "finalFare": 32,
+    "createdAt": "2026-12-24T06:22:17.988Z"
+  },
+  {
+    "id": "rpa_1798093273333_mv08i",
+    "rideBookingId": "rid_1798093273326_kl4vy",
+    "userId": "6b1cd8757d48baab20a30d29",
+    "vehicleType": "BIKE",
+    "passUsedId": "urp_1797595851005_cdoh4",
+    "discountPercentSnapshot": 5,
+    "originalFare": 34,
+    "discountApplied": 2,
+    "finalFare": 32,
+    "createdAt": "2026-12-24T06:21:13.333Z"
+  },
+  {
     "id": "rpa_1797659741745_vn8lo",
     "rideBookingId": "rid_1797659741743_sm07k",
     "userId": "6b1cd8757d48baab20a30d29",

@@ -6,6 +6,7 @@ import TrainInlineAvailability from './TrainInlineAvailability';
 
 interface TrainCardProps {
   train: TrainItem;
+  allClasses?: TrainClassOption[];
   onViewRoute: (train: TrainItem) => void;
   onViewSchedule?: (train: TrainItem) => void;
   onSelectClass: (train: TrainItem, cls: TrainClassOption) => void;
@@ -16,6 +17,7 @@ interface TrainCardProps {
 
 export default function TrainCard({
   train,
+  allClasses,
   onViewRoute,
   onViewSchedule,
   onSelectClass,
@@ -83,7 +85,9 @@ export default function TrainCard({
   };
 
   // Primary available class to book
-  const primaryClass = selectedClassOption || train.classes[0];
+  // A class picked earlier may no longer be on sale for the new date.
+  const openClass = train.classes.find((c) => c.code === selectedClassOption?.code && c.isTatkal === selectedClassOption?.isTatkal);
+  const primaryClass = openClass || train.classes[0];
 
   return (
     <div
@@ -366,11 +370,13 @@ export default function TrainCard({
       </div>
 
       {/* Inline Quotas & Availability Drawer below the card when selected */}
-      {selectedClassOption && onSelectBooking && (
+      {openClass && onSelectBooking && (
         <div style={{ marginTop: '16px' }}>
           <TrainInlineAvailability
+            key={`${openClass.code}-${openClass.isTatkal}-${dateOfJourney}`}
             train={train}
-            selectedClass={selectedClassOption}
+            allClasses={allClasses || train.classes}
+            selectedClass={openClass}
             dateOfJourney={dateOfJourney}
             onSelectBooking={onSelectBooking}
           />

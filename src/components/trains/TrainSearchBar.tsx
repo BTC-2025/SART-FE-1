@@ -9,6 +9,7 @@ interface TrainSearchBarProps {
   destination: string;
   dateOfJourney: string;
   activeMode: string;
+  tourLegMode?: string;
   showSourceDropdown: boolean;
   setShowSourceDropdown: (show: boolean) => void;
   showDestDropdown: boolean;
@@ -51,6 +52,7 @@ export default function TrainSearchBar({
   destination,
   dateOfJourney,
   activeMode,
+  tourLegMode,
   showSourceDropdown,
   setShowSourceDropdown,
   showDestDropdown,
@@ -191,31 +193,32 @@ export default function TrainSearchBar({
   const getDaysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
   const getFirstDayOfMonth = (year: number, month: number) => new Date(year, month, 1).getDay();
 
+  const iconMode = activeMode === 'tour' && tourLegMode ? tourLegMode.toLowerCase() : activeMode;
+  const fieldVehicleIcon =
+    iconMode === 'bike'
+      ? 'fa-motorcycle'
+      : iconMode === 'auto'
+        ? 'fa-taxi'
+        : iconMode === 'car'
+          ? 'fa-car'
+          : iconMode === 'bus'
+            ? 'fa-bus'
+            : iconMode === 'flight'
+              ? 'fa-plane'
+              : iconMode === 'ship'
+                ? 'fa-ship'
+                : iconMode === 'helicopter'
+                  ? 'fa-helicopter'
+                  : iconMode === 'train'
+                    ? 'fa-train'
+                    : 'fa-train-subway';
+
   return (
     <div className="tb-search-card">
       <div className="tb-search-row">
         {/* Source Field */}
         <div className="tb-search-field" ref={sourceRef}>
-          <i
-            className={`fa-solid ${activeMode === 'bike'
-              ? 'fa-motorcycle'
-              : activeMode === 'auto'
-                ? 'fa-taxi'
-                : activeMode === 'car'
-                  ? 'fa-car'
-                  : activeMode === 'bus'
-                    ? 'fa-bus'
-                    : activeMode === 'flight'
-                      ? 'fa-plane'
-                      : activeMode === 'ship'
-                        ? 'fa-ship'
-                        : activeMode === 'ship'
-                          ? 'fa-ship'
-                          : activeMode === 'helicopter'
-                            ? 'fa-helicopter'
-                            : 'fa-train-subway'
-              } tb-field-icon`}
-          ></i>
+          <i className={`fa-solid ${fieldVehicleIcon} tb-field-icon`}></i>
           <div className="tb-field-content">
             <span className="tb-field-label">Source</span>
             <input
@@ -312,26 +315,7 @@ export default function TrainSearchBar({
 
         {/* Destination Field */}
         <div className="tb-search-field" ref={destRef}>
-          <i
-            className={`fa-solid ${activeMode === 'bike'
-              ? 'fa-motorcycle'
-              : activeMode === 'auto'
-                ? 'fa-taxi'
-                : activeMode === 'car'
-                  ? 'fa-car'
-                  : activeMode === 'bus'
-                    ? 'fa-bus'
-                    : activeMode === 'flight'
-                      ? 'fa-plane'
-                      : activeMode === 'ship'
-                        ? 'fa-ship'
-                        : activeMode === 'ship'
-                          ? 'fa-ship'
-                          : activeMode === 'helicopter'
-                            ? 'fa-helicopter'
-                            : 'fa-train-subway'
-              } tb-field-icon`}
-          ></i>
+          <i className={`fa-solid ${fieldVehicleIcon} tb-field-icon`}></i>
           <div className="tb-field-content">
             <span className="tb-field-label">Destination</span>
             <input
@@ -830,18 +814,21 @@ export default function TrainSearchBar({
 
       {/* Mode Tabs */}
       <div className="tb-mode-tabs" style={{ position: 'relative', overflow: 'visible' }}>
-        {INITIAL_MODE_ORDER.filter((m) => m.id !== 'ship' && m.id !== 'helicopter').map((m) => (
-          <button
-            key={m.id}
-            className={`tb-mode-tab ${activeMode === m.id ? 'active' : ''}`}
-            onClick={() => {
-              setShowOtherRidesDropdown(false);
-              handleModeChange(m.id);
-            }}
-          >
-            <i className={`fa-solid ${m.icon}`}></i> {m.label}
-          </button>
-        ))}
+        {INITIAL_MODE_ORDER.filter((m) => m.id !== 'ship' && m.id !== 'helicopter').map((m) => {
+          const isSelected = activeMode === m.id || (activeMode === 'tour' && tourLegMode === m.id.toUpperCase());
+          return (
+            <button
+              key={m.id}
+              className={`tb-mode-tab ${isSelected ? 'active' : ''}`}
+              onClick={() => {
+                setShowOtherRidesDropdown(false);
+                handleModeChange(m.id);
+              }}
+            >
+              <i className={`fa-solid ${m.icon}`}></i> {m.label}
+            </button>
+          );
+        })}
 
         {/* Dropdown Tab for Others: Ship & Helicopter */}
         <div ref={otherRidesRef} style={{ position: 'relative', display: 'inline-block' }}>
@@ -1003,6 +990,26 @@ export default function TrainSearchBar({
             </div>
           )}
         </div>
+
+        {/* Plan Full Tour (Multi-Modal) Button */}
+        <button
+          type="button"
+          className={`tb-mode-tab ${activeMode === 'tour' ? 'active' : ''}`}
+          onClick={() => handleModeChange('tour' as any)}
+          style={{
+            marginLeft: 'auto',
+            background: activeMode === 'tour' ? '#2a1373' : '#f5f3ff',
+            color: activeMode === 'tour' ? '#ffffff' : '#2a1373',
+            border: '1.5px solid #2a1373',
+            borderRadius: '10px',
+            fontWeight: 700,
+            padding: '7px 14px',
+          }}
+          title="Plan multi-vehicle tour & pay once"
+        >
+          <i className="fa-solid fa-route"></i>
+          <span>Plan Full Tour</span>
+        </button>
       </div>
     </div>
   );

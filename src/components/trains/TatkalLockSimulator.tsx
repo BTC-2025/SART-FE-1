@@ -133,6 +133,19 @@ export default function TatkalLockSimulator() {
 
   const handleConfirmPayment = async () => {
     if (!activeHold) return;
+    if (secondsLeft === 0) {
+      // Another passenger takes and pays for the freed seat before the late payment lands.
+      const post = (url: string, body: object) =>
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+          .then((r) => r.json());
+      const next = await post('/api/bookings/hold', {
+        trainNo,
+        journeyDate: new Date().toISOString().slice(0, 10),
+        travelClass,
+        userId: `Next_${Date.now()}`,
+      });
+      if (next.bookingId) await post('/api/webhooks/payment', { bookingId: next.bookingId, paymentStatus: 'SUCCESS' });
+    }
     const res = await fetch('/api/webhooks/payment', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -223,8 +236,8 @@ export default function TatkalLockSimulator() {
               </div>
               <div className="text-xs text-slate-600">
                 {secondsLeft > 0
-                  ? 'Click Confirm Payment now to get PNR, or wait until 0s to test the "6th second" late-payment auto-refund.'
-                  : 'Bank confirmation now arrives AFTER lock expiry -> triggers LATE_PAYMENT_REFUND_PENDING.'}
+                  ? 'Click Confirm Payment now to get PNR, or wait until 0s to test a late payment.'
+                  : 'Next passenger takes the seat; the late payer goes to the waiting list (refund if the list is full).'}
               </div>
             </div>
 
@@ -238,7 +251,7 @@ export default function TatkalLockSimulator() {
                 onClick={handleConfirmPayment}
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"
               >
-                {secondsLeft > 0 ? 'Confirm Payment (Get PNR)' : 'Send Late Payment (Test Auto-Refund)'}
+                {secondsLeft > 0 ? 'Confirm Payment (Get PNR)' : 'Next user books, then late payment arrives'}
               </button>
               <button
                 type="button"

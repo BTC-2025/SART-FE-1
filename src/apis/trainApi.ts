@@ -38,6 +38,8 @@ export interface TrainConfirmBookingPayload {
   boardingStation?: string;
   paymentDetails?: any;
   freeCancel?: boolean;
+  pnr?: string;
+  bookingStatus?: string;
   fare: number;
 }
 

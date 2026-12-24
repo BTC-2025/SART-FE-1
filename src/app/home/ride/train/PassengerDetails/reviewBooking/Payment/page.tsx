@@ -24,18 +24,62 @@ export default function TrainFinalPaymentPage() {
   const [showUpiModal, setShowUpiModal] = useState(false);
   const [selectedUpiApp, setSelectedUpiApp] = useState<'paytm' | 'gpay' | 'phonepe' | 'supermoney'>('paytm');
   const [isQrBlurred, setIsQrBlurred] = useState(true);
-  const [upiTimer, setUpiTimer] = useState(416); // 06 min : 56 sec = 416s
+  // Seat hold: the server owns the deadline, this only displays it.
+  const [hold, setHold] = useState<{ bookingId: string; deadline: number; waitlist: boolean } | null>(null);
+  const [holdError, setHoldError] = useState('');
+  const [holdAttempt, setHoldAttempt] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const timeUp = Boolean(hold) && secondsLeft <= 0;
+  const canPay = Boolean(hold) && !timeUp && !isProcessing;
   const [selectedBank, setSelectedBank] = useState<string>('HDFC');
 
   useEffect(() => {
-    let interval: any;
-    if (showUpiModal && upiTimer > 0) {
-      interval = setInterval(() => {
-        setUpiTimer((t) => (t > 0 ? t - 1 : 0));
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [showUpiModal, upiTimer]);
+    if (!bookingData) return;
+    let cancelled = false;
+    const holdKeyName = 'sart_train_hold_key';
+    const trip = [bookingData.trainNumber, bookingData.dateOfJourney, bookingData.classCode, bookingData.passengers?.length || 1].join('|');
+    // Same key on refresh or double render, so one user never holds two seats.
+    let saved: any = null;
+    try { saved = JSON.parse(sessionStorage.getItem(holdKeyName) || 'null'); } catch (_) {}
+    const key = saved?.trip === trip ? saved.key : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    try { sessionStorage.setItem(holdKeyName, JSON.stringify({ trip, key })); } catch (_) {}
+
+    const status = String(bookingData.status || '').toUpperCase();
+    setHold(null);
+    setHoldError('');
+    fetch('/api/bookings/hold', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+      body: JSON.stringify({
+        trainNo: String(bookingData.trainNumber || ''),
+        journeyDate: String(bookingData.dateOfJourney || ''),
+        travelClass: String(bookingData.classCode || 'SL'),
+        userId: getCurrentUserId(),
+        passengerCount: bookingData.passengers?.length || 1,
+        quota: bookingData.isTatkal ? 'TQ' : 'GN',
+        waitlistOnly: status.includes('WL') || status.includes('WAITING')
+      })
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        if (!d.success) return setHoldError(d.message || 'Not available.');
+        setSecondsLeft(d.secondsLeft);
+        setHold({ bookingId: d.bookingId, deadline: Date.now() + d.secondsLeft * 1000, waitlist: d.waitlist });
+      })
+      .catch(() => !cancelled && setHoldError('Could not reach the booking server.'));
+    return () => { cancelled = true; };
+  }, [bookingData, holdAttempt]);
+
+  useEffect(() => {
+    if (!hold) return;
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((hold.deadline - Date.now()) / 1000));
+      setSecondsLeft(left);
+      if (left === 0) setShowUpiModal(false);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [hold]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -139,12 +183,20 @@ export default function TrainFinalPaymentPage() {
   ];
 
   const isWaitingList = (() => {
+    if (confirmedBookingData) return Boolean(confirmedBookingData.isWaitingList);
+    if (hold?.waitlist) return true;
     const st = (bookingData?.statusType || '').toLowerCase();
     const stStr = (bookingData?.status || '').toUpperCase();
     return st === 'wl' || stStr.includes('WL') || stStr.includes('WAITING') || stStr.includes('PQWL') || stStr.includes('RLWL');
   })();
 
+  const retryHold = () => {
+    try { sessionStorage.removeItem('sart_train_hold_key'); } catch (_) {}
+    setHoldAttempt((n) => n + 1);
+  };
+
   const handlePayAndBook = async () => {
+    if (!canPay) return;
     // If IRCTC iPay is selected and modal not yet opened, open UPI Payment modal first
     if (selectedMethod === 'irctc_ipay') {
       setShowUpiModal(true);
@@ -154,6 +206,7 @@ export default function TrainFinalPaymentPage() {
   };
 
   const processPaymentAndBooking = async () => {
+    if (!hold) return;
     setIsProcessing(true);
     const chosenProvider = selectedMethod === 'multiple_payment'
       ? `${selectedBank === 'SBI' ? 'State Bank of India' : selectedBank + ' Bank'} Gateway`
@@ -186,25 +239,46 @@ export default function TrainFinalPaymentPage() {
         fare: totalAmount
       };
 
-      // Call Backend API to confirm booking and create PNR in database
-      const resp = await TrainApi.confirmBooking(payload).catch((e) => {
-        console.warn('Backend confirmation fallback:', e);
+      // The seat-lock server decides the outcome. No PNR unless it says so.
+      const res = await fetch('/api/bookings/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingId: hold.bookingId,
+          paymentStatus: 'SUCCESS',
+          paymentRefId: payload.paymentDetails.txnId
+        })
+      });
+      const result = await res.json();
+      if (result.status !== 'CONFIRMED' && result.status !== 'WAITLISTED') {
+        setHold(null);
+        setHoldError(result.message || 'Not available.');
+        return;
+      }
+      try { sessionStorage.removeItem('sart_train_hold_key'); } catch (_) {}
+      const waitlisted = result.status === 'WAITLISTED';
+
+      // Record it in the main booking database (best effort).
+      const resp = await TrainApi.confirmBooking({
+        ...payload,
+        pnr: result.pnr,
+        bookingStatus: result.status
+      }).catch((e) => {
+        console.warn('Booking database not updated:', e);
         return null;
       });
 
-      // Strictly 10-digit PNR and strictly 15-digit numeric Transaction ID
-      const generatedPnr = resp?.data?.pnr || `${Math.floor(1000000000 + Math.random() * 9000000000)}`;
-      const generatedBookingId = resp?.data?.bookingId || `TRN${Math.floor(100000 + Math.random() * 900000)}`;
-      const generatedTxnId = resp?.data?.txnId || payload.paymentDetails?.txnId || `${Date.now()}${Math.floor(10 + Math.random() * 90)}`;
-      const coachCode = resp?.data?.coach || 'C1';
-      const berthStart = resp?.data?.berthNo || 36;
+      const generatedPnr = resp?.data?.pnr || result.pnr;
+      const generatedBookingId = resp?.data?.bookingId || result.bookingId;
+      const generatedTxnId = resp?.data?.txnId || payload.paymentDetails.txnId;
+      const coachCode = waitlisted ? '' : resp?.data?.coach || 'C1';
+      const berthStart = waitlisted ? '' : resp?.data?.berthNo || 36;
 
-      // Check whether this class was on waiting list or confirmed
-      const seatStatusText = isWaitingList
-        ? `Waiting List (WL ${Math.floor(12 + Math.random() * 30)})`
+      const seatStatusText = waitlisted
+        ? `Waiting List (WL ${result.waitlistNumber})`
         : `Confirmed (${classCode} - Coach ${coachCode}, Berth ${berthStart})`;
-      const badgeText = isWaitingList ? 'WL' : 'CNF';
-      const statusTitle = isWaitingList ? 'Waiting List Ticket Booked' : 'Ticket Confirmed';
+      const badgeText = waitlisted ? 'WL' : 'CNF';
+      const statusTitle = waitlisted ? 'Waiting List Ticket Booked' : 'Ticket Confirmed';
 
       const confirmedRecord = {
         id: resp?.data?.id || `train-${Date.now()}`,
@@ -234,7 +308,7 @@ export default function TrainFinalPaymentPage() {
         seatStatus: seatStatusText,
         statusBadge: badgeText,
         statusText: statusTitle,
-        isWaitingList: isWaitingList,
+        isWaitingList: waitlisted,
         price: totalAmount,
         cost: totalAmount,
         paymentMethod: selectedMethod === 'multiple_payment'
@@ -261,7 +335,7 @@ export default function TrainFinalPaymentPage() {
           dateOfJourney: payload.dateOfJourney,
           departureTime: payload.departureTime,
           seatStatus: seatStatusText,
-          isWaitingList: isWaitingList,
+          isWaitingList: waitlisted,
           paymentDetails: payload.paymentDetails,
           txnId: generatedTxnId,
           fare: totalAmount
@@ -531,7 +605,7 @@ export default function TrainFinalPaymentPage() {
         )}
 
         {/* Paytm PG / Web UPI Modal (Matching Reference Image 2) */}
-        {showUpiModal && (
+        {showUpiModal && canPay && (
           <div style={{
             position: 'fixed',
             inset: 0,
@@ -849,7 +923,7 @@ export default function TrainFinalPaymentPage() {
                 <span>
                   This page will timeout in{' '}
                   <strong style={{ color: '#9a3412', fontWeight: 900 }}>
-                    {String(Math.floor(upiTimer / 60)).padStart(2, '0')} min : {String(upiTimer % 60).padStart(2, '0')} sec
+                    {String(Math.floor(secondsLeft / 60)).padStart(2, '0')} min : {String(secondsLeft % 60).padStart(2, '0')} sec
                   </strong>
                 </span>
               </div>
@@ -1330,6 +1404,19 @@ export default function TrainFinalPaymentPage() {
               </div>
             </div>
 
+            {/* Seat hold status */}
+            <div role="status" style={{ textAlign: 'center', marginTop: '16px', fontSize: '13px', fontWeight: 700, color: holdError || timeUp ? '#b91c1c' : '#78350f' }}>
+              {holdError ? holdError
+                : !hold ? 'Checking availability...'
+                : timeUp ? 'Time is over. This seat is no longer reserved for you.'
+                : `${hold.waitlist ? 'Waiting list booking. ' : ''}Complete payment in ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}
+              {(holdError || timeUp) && (
+                <button type="button" onClick={retryHold} style={{ marginLeft: '10px', background: 'none', border: 'none', color: '#391E84', fontWeight: 800, textDecoration: 'underline', cursor: 'pointer' }}>
+                  Check again
+                </button>
+              )}
+            </div>
+
             {/* Bottom Buttons: Back & Pay & Book */}
             <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '20px' }}>
               <button
@@ -1352,7 +1439,7 @@ export default function TrainFinalPaymentPage() {
               <button
                 type="button"
                 onClick={handlePayAndBook}
-                disabled={isProcessing}
+                disabled={!canPay}
                 style={{
                   background: '#391E84',
                   border: 'none',
@@ -1361,7 +1448,8 @@ export default function TrainFinalPaymentPage() {
                   fontSize: '14px',
                   fontWeight: 800,
                   color: '#ffffff',
-                  cursor: isProcessing ? 'not-allowed' : 'pointer',
+                  cursor: canPay ? 'pointer' : 'not-allowed',
+                  opacity: canPay ? 1 : 0.6,
                   boxShadow: '0 2px 6px rgba(57, 30, 132, 0.35)'
                 }}
               >

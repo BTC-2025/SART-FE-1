@@ -2089,3 +2089,60 @@
   font-weight: 700;
   color: #0f172a;
 }
+
+/* Compact Tour Embedded Ride View */
+.rb-tour-embedded {
+  padding: 0 !important;
+  gap: 8px !important;
+  font-size: 11px !important;
+}
+
+.rb-tour-embedded * {
+  font-size: 11px !important;
+}
+
+.rb-tour-embedded > div {
+  padding: 8px 12px !important;
+}
+
+.rb-tour-embedded .rb-location-card,
+.rb-tour-embedded .rb-map-card,
+.rb-tour-embedded .rb-vehicles-section {
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+}
+
+.rb-tour-embedded .rb-loc-label {
+  font-size: 9.5px !important;
+}
+
+.rb-tour-embedded input,
+.rb-tour-embedded button,
+.rb-tour-embedded span {
+  font-size: 10.5px !important;
+}
+
+.rb-tour-embedded button {
+  padding: 4px 9px !important;
+}
+
+.rb-tour-embedded .rb-section-heading,
+.rb-tour-embedded .rb-vehicle-title,
+.rb-tour-embedded .rb-vehicle-price {
+  font-size: 12px !important;
+}
+
+.rb-tour-embedded .rb-vehicle-desc {
+  font-size: 10px !important;
+}
+
+.rb-tour-embedded .rb-vehicle-img {
+  height: 44px !important;
+}
+
+.rb-tour-embedded .rb-interactive-map-canvas,
+.rb-tour-embedded .rb-map-container,
+.rb-tour-embedded .leaflet-container {
+  height: 210px !important;
+  min-height: 210px !important;
+}

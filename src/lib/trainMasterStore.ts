@@ -67,7 +67,7 @@ export interface TrainLiveState {
   nextStationName: string;
   delayMinutes: number;
   statusLabel: 'On Time' | 'Delayed' | 'Diverted route';
-  source: 'NTES' | 'CROWDSOURCED';
+  source: 'NTES' | 'CROWDSOURCED' | 'SCHEDULE';
   updatedAt: number;
   telemetryCount: number;
   isBetweenStations?: boolean;
@@ -229,6 +229,8 @@ const STATION_COORDS_GAZETTEER: Record<string, { lat: number; lng: number }> = {
   ERS: { lat: 9.9693, lng: 76.2909 },
   ADI: { lat: 23.0265, lng: 72.6012 },
   WL: { lat: 17.9689, lng: 79.6079 },
+  // Approximate; replace with the official station master.
+
 };
 
 interface LookupTrainDef {
@@ -491,6 +493,32 @@ async function geocodeStationName(
   return null;
 }
 
+/** Places stations with unknown coordinates between their known neighbours. */
+function fillMissingCoords<T extends { lat: number | null; lng: number | null }>(rawStops: T[]) {
+  // Interpolate any missing intermediate station coordinates between known stops (never snap to Chennai)
+  return rawStops.map((st, idx) => {
+    if (st.lat !== null && st.lng !== null) {
+      return { ...st, lat: st.lat, lng: st.lng };
+    }
+    let prevIdx = idx - 1;
+    while (prevIdx >= 0 && rawStops[prevIdx].lat === null) prevIdx -= 1;
+    let nextIdx = idx + 1;
+    while (nextIdx < rawStops.length && rawStops[nextIdx].lat === null) nextIdx += 1;
+
+    if (prevIdx >= 0 && nextIdx < rawStops.length) {
+      const t = (idx - prevIdx) / (nextIdx - prevIdx);
+      return {
+        ...st,
+        lat: rawStops[prevIdx].lat! + (rawStops[nextIdx].lat! - rawStops[prevIdx].lat!) * t,
+        lng: rawStops[prevIdx].lng! + (rawStops[nextIdx].lng! - rawStops[prevIdx].lng!) * t,
+      };
+    }
+    if (prevIdx >= 0) return { ...st, lat: rawStops[prevIdx].lat!, lng: rawStops[prevIdx].lng! };
+    if (nextIdx < rawStops.length) return { ...st, lat: rawStops[nextIdx].lat!, lng: rawStops[nextIdx].lng! };
+    return { ...st, lat: 20.5937, lng: 78.9629 };
+  });
+}
+
 export function getStationByCode(_code: string): StationRecord | undefined {
   return undefined;
 }
@@ -540,28 +568,7 @@ export async function getTrainRouteWithCoordsAsync(trainNumber: string) {
     });
   }
 
-  // Interpolate any missing intermediate station coordinates between known stops (never snap to Chennai)
-  const stops = rawStops.map((st, idx) => {
-    if (st.lat !== null && st.lng !== null) {
-      return { ...st, lat: st.lat, lng: st.lng };
-    }
-    let prevIdx = idx - 1;
-    while (prevIdx >= 0 && rawStops[prevIdx].lat === null) prevIdx -= 1;
-    let nextIdx = idx + 1;
-    while (nextIdx < rawStops.length && rawStops[nextIdx].lat === null) nextIdx += 1;
-
-    if (prevIdx >= 0 && nextIdx < rawStops.length) {
-      const t = (idx - prevIdx) / (nextIdx - prevIdx);
-      return {
-        ...st,
-        lat: rawStops[prevIdx].lat! + (rawStops[nextIdx].lat! - rawStops[prevIdx].lat!) * t,
-        lng: rawStops[prevIdx].lng! + (rawStops[nextIdx].lng! - rawStops[prevIdx].lng!) * t,
-      };
-    }
-    if (prevIdx >= 0) return { ...st, lat: rawStops[prevIdx].lat!, lng: rawStops[prevIdx].lng! };
-    if (nextIdx < rawStops.length) return { ...st, lat: rawStops[nextIdx].lat!, lng: rawStops[nextIdx].lng! };
-    return { ...st, lat: 20.5937, lng: 78.9629 };
-  });
+  const stops = fillMissingCoords(rawStops);
 
   return { train, stops };
 }
@@ -581,7 +588,7 @@ export function getTrainRouteWithCoords(trainNumber: string) {
     runningDays: (match.runningDays || 'M T W T F S S').split(' '),
   };
 
-  const stops = (match.stops || []).map((s, idx) => {
+  const rawStops = (match.stops || []).map((s, idx) => {
     const codeCoords = STATION_COORDS_GAZETTEER[String(s.code || '').trim().toUpperCase()];
     const clean = s.station
       .replace(/\(.*?\)/g, '')
@@ -601,12 +608,12 @@ export function getTrainRouteWithCoords(trainNumber: string) {
       haltMinutes: parseInt(s.halt, 10) || 2,
       distanceKm: parseInt(s.distance, 10) || idx * 65,
       day: 1,
-      lat: coords?.lat ?? 13.0827,
-      lng: coords?.lng ?? 80.2707,
+      lat: coords?.lat ?? null,
+      lng: coords?.lng ?? null,
     };
   });
 
-  return { train, stops };
+  return { train, stops: fillMissingCoords(rawStops) };
 }
 
 export async function searchTrainsByQueryAsync(params: {
@@ -722,8 +729,9 @@ export function getTrainLiveStatus(trainNumber: string): TrainLiveState {
   const map = readTelemetryMap();
   if (map[num]) return map[num];
 
-  const now = new Date();
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  // Timetables are in Indian time, whatever zone the server runs in.
+  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  const nowMinutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
 
   if (stops.length === 0) {
     return {
@@ -735,7 +743,7 @@ export function getTrainLiveStatus(trainNumber: string): TrainLiveState {
       nextStationName: '',
       delayMinutes: 0,
       statusLabel: 'On Time',
-      source: 'NTES',
+      source: 'SCHEDULE',
       updatedAt: Date.now(),
       telemetryCount: 1,
     };
@@ -831,7 +839,7 @@ export function getTrainLiveStatus(trainNumber: string): TrainLiveState {
     nextStationName: next?.stationName || '',
     delayMinutes: 0,
     statusLabel: 'On Time',
-    source: 'NTES',
+    source: 'SCHEDULE',
     updatedAt: Date.now(),
     telemetryCount: 1,
     isBetweenStations,

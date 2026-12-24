@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { completeLatePaymentRefund } from '@/lib/tatkalLockStore';
+import { denyUnlessAdmin } from '@/lib/adminGuard';
 
 export async function POST(req: NextRequest) {
+  const denied = denyUnlessAdmin(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     const bookingId = String(body?.bookingId || '').trim();
@@ -10,7 +13,7 @@ export async function POST(req: NextRequest) {
     }
     const updated = completeLatePaymentRefund(bookingId);
     if (!updated) {
-      return NextResponse.json({ success: false, message: 'Booking not found.' }, { status: 404 });
+      return NextResponse.json({ success: false, message: 'No pending refund for this booking.' }, { status: 404 });
     }
     return NextResponse.json({
       success: true,

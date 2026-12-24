@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { processTatkalPaymentWebhook } from '@/lib/tatkalLockStore';
+import { processTatkalPaymentWebhook, toPublicBooking } from '@/lib/tatkalLockStore';
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,10 +16,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: result.ok,
-        status: result.booking?.status,
-        pnr: result.booking?.pnr,
-        refundRefId: result.booking?.refundRefId,
-        booking: result.booking,
+        ...(result.booking ? toPublicBooking(result.booking) : {}),
         message: result.message,
       },
       { status: result.status }

@@ -145,7 +145,7 @@ export default function WhereIsMyTrainTimeline({
                   </div>
                   <div className="w-3/12 text-right text-[10px] font-bold text-emerald-700 flex items-center justify-end gap-1">
                     <Clock className="w-3 h-3" />
-                    {live?.etaNextMins ? `${live.etaNextMins}m` : 'On Time'}
+                    {live?.etaNextMins ? `${live.etaNextMins}m` : ''}
                   </div>
                 </div>
               )}
@@ -160,7 +160,7 @@ export default function WhereIsMyTrainTimeline({
           {live?.statusHeadline || `Departed ${stops[currentIdx]?.stationName}`}
         </span>
         <span className="px-2 py-0.5 rounded bg-emerald-600 text-[10px] font-bold shrink-0">
-          {live?.statusLabel || 'On Time'}
+          {live?.source === 'GPS' ? 'Your GPS' : live?.source === 'NTES' || live?.source === 'CROWDSOURCED' ? live.statusLabel : 'Timetable estimate'}
         </span>
       </div>
     </div>

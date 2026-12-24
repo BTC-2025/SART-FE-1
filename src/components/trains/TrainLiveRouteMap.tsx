@@ -25,7 +25,7 @@ export interface RouteMapLive {
   nextStationName: string;
   delayMinutes: number;
   statusLabel: 'On Time' | 'Delayed' | 'Diverted route';
-  source: 'NTES' | 'CROWDSOURCED';
+  source: 'NTES' | 'CROWDSOURCED' | 'SCHEDULE' | 'GPS';
   updatedAt: number;
   isBetweenStations?: boolean;
   segmentProgress?: number;
@@ -33,6 +33,7 @@ export interface RouteMapLive {
   liveLng?: number;
   etaNextMins?: number;
   statusHeadline?: string;
+  speedKmh?: number;
 }
 
 interface TrainLiveRouteMapProps {
@@ -40,6 +41,8 @@ interface TrainLiveRouteMapProps {
   trainName: string;
   stops: RouteMapStop[];
   initialLive?: RouteMapLive | null;
+  /** Position from the phone's GPS; wins over the server estimate. */
+  gpsLive?: RouteMapLive | null;
 }
 
 function computeBearingDeg(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -57,14 +60,16 @@ export default function TrainLiveRouteMap({
   trainName,
   stops,
   initialLive = null,
+  gpsLive = null,
 }: TrainLiveRouteMapProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<any>(null);
   const tileLayerRef = useRef<any>(null);
   const layerGroupRef = useRef<any>(null);
 
-  const [live, setLive] = useState<RouteMapLive | null>(initialLive);
+  const [serverLive, setLive] = useState<RouteMapLive | null>(initialLive);
   const [refreshing, setRefreshing] = useState(false);
+  const live = gpsLive || serverLive;
   const [mapStyle, setMapStyle] = useState<'satellite' | 'roadmap'>('satellite');
 
   const fetchLive = useCallback(async () => {
@@ -97,8 +102,8 @@ export default function TrainLiveRouteMap({
   // Build Google Maps Satellite Transit URL matching the user's reference URL
   const googleMapsUrl = useMemo(() => {
     if (!stops || stops.length < 2) return 'https://www.google.com/maps';
-    const origin = encodeURIComponent(`${stops[0].stationName}, Tamil Nadu`);
-    const dest = encodeURIComponent(`${stops[stops.length - 1].stationName}, Tamil Nadu`);
+    const origin = encodeURIComponent(`${stops[0].stationName} railway station`);
+    const dest = encodeURIComponent(`${stops[stops.length - 1].stationName} railway station`);
     const mid = stops[Math.floor(stops.length / 2)];
     return `https://www.google.com/maps/dir/${origin}/${dest}/@${mid.lat},${mid.lng},9z/data=!3m1!1e3!4m2!4m1!3e3`;
   }, [stops]);
@@ -308,7 +313,7 @@ export default function TrainLiveRouteMap({
           >
             {(live?.delayMinutes || 0) > 0
               ? `Delayed by ${live?.delayMinutes} minutes at ${live?.currentStationName}`
-              : 'Running On Time'}
+              : live?.source === 'NTES' || live?.source === 'CROWDSOURCED' ? 'Running On Time' : 'Delay information not available'}
           </div>
           <a
             href={googleMapsUrl}
@@ -337,7 +342,7 @@ export default function TrainLiveRouteMap({
                     : 'bg-emerald-600 text-white'
                 }`}
               >
-                {live?.statusLabel || 'On Time'} • {live?.source || 'NTES'}
+                {live?.source === 'GPS' ? 'Your GPS' : live?.source === 'NTES' || live?.source === 'CROWDSOURCED' ? `${live.statusLabel} • ${live.source}` : 'Timetable estimate'}
               </span>
               <span className="text-xs text-slate-400 flex items-center gap-1">
                 <Clock className="w-3 h-3" />

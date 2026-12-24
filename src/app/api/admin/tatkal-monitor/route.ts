@@ -4,8 +4,11 @@ import {
   resetInventoryBucketForSimulation,
   updateTatkalConfig,
 } from '@/lib/tatkalLockStore';
+import { denyUnlessAdmin } from '@/lib/adminGuard';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const denied = denyUnlessAdmin(req);
+  if (denied) return denied;
   return NextResponse.json({
     success: true,
     ...getTatkalMonitorSnapshot(),
@@ -13,15 +16,10 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
+  const denied = denyUnlessAdmin(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
-    const portalRole = String(body?.portalRole || req.headers.get('x-portal-role') || '').toUpperCase();
-    if (portalRole !== 'SUPER_ADMIN') {
-      return NextResponse.json(
-        { success: false, message: 'Only Super Admin can update Tatkal lock & rate-limit settings.' },
-        { status: 403 }
-      );
-    }
     const config = updateTatkalConfig(body);
     return NextResponse.json({ success: true, config });
   } catch (err: any) {
@@ -30,6 +28,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = denyUnlessAdmin(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     if (body?.action === 'reset_sim') {

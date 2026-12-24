@@ -5,9 +5,20 @@
     "journeyDate": "2026-12-23",
     "travelClass": "3A",
     "totalSeats": 1,
-    "available": 0,
-    "held": 1,
+    "available": 1,
+    "held": 0,
     "booked": 0,
-    "updatedAt": "2026-12-23T12:33:46.360Z"
+    "updatedAt": "2026-12-24T06:10:47.372Z"
+  },
+  "20608:24 Dec, 2026:1A": {
+    "key": "20608:24 Dec, 2026:1A",
+    "trainNo": "20608",
+    "journeyDate": "24 Dec, 2026",
+    "travelClass": "1A",
+    "totalSeats": 12,
+    "available": 11,
+    "held": 0,
+    "booked": 1,
+    "updatedAt": "2026-12-24T06:10:47.394Z"
   }
 }

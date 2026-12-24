@@ -41,6 +41,22 @@ interface RideBookingViewProps {
   onSourceChange?: (val: string) => void;
   onDestinationChange?: (val: string) => void;
   onBackToHome?: () => void;
+  onTourRideSelect?: (info: {
+    fromName: string;
+    toName: string;
+    fare: number;
+    vehicleLabel: string;
+    distanceText?: string;
+    durationText?: string;
+  }) => void;
+  onTourEstimateChange?: (info: {
+    fromName: string;
+    toName: string;
+    fare: number;
+    distanceKm: number | null;
+    durationText: string;
+    vehicleLabel: string;
+  }) => void;
 }
 
 export default function RideBookingView({
@@ -49,7 +65,9 @@ export default function RideBookingView({
   destinationLocation = '',
   onSourceChange,
   onDestinationChange,
-  onBackToHome
+  onBackToHome,
+  onTourRideSelect,
+  onTourEstimateChange,
 }: RideBookingViewProps) {
   // Remove any default stored values so user enters location cleanly
   const [pickup, setPickup] = useState(sourceLocation.trim());
@@ -596,6 +614,18 @@ export default function RideBookingView({
     ? Math.round((baseFare * activePass.discountPercent) / 100)
     : 0;
   const finalRideFare = Math.max(0, baseFare - passDiscountAmount);
+
+  useEffect(() => {
+    if (!onTourEstimateChange) return;
+    onTourEstimateChange({
+      fromName: pickup.trim() || sourceLocation || '',
+      toName: dropoff.trim() || destinationLocation || '',
+      fare: routeState.distanceKm !== null ? finalRideFare : 0,
+      distanceKm: routeState.distanceKm,
+      durationText: routeState.durationText || '',
+      vehicleLabel: currentVehicleData?.title || mode,
+    });
+  }, [routeState.distanceKm, finalRideFare, selectedVehicle, pickup, dropoff]);
   const passCaption = activePass ? `${activePass.discountPercent}% Ride Pass discount applied` : '';
 
   // Google Maps Clean Embed URL (100% Free, No API Key, Clean Road Navigation)
@@ -621,9 +651,12 @@ export default function RideBookingView({
     return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=${travelmode}`;
   };
 
+  const isTourEmbedded = Boolean(onTourEstimateChange || onTourRideSelect);
+
   return (
-    <div className="rb-container">
-      {/* Top Header Card */}
+    <div className={`rb-container ${isTourEmbedded ? 'rb-tour-embedded' : ''}`}>
+      {/* Top Header Card (hidden when embedded in Tour Planner) */}
+      {!isTourEmbedded && (
       <div className="rb-header-card">
         <div className="rb-header-left">
           <button
@@ -676,6 +709,7 @@ export default function RideBookingView({
           </div>
         </button>
       </div>
+      )}
 
       {/* Booking For Option: Myself or Others */}
       <div style={{
@@ -1147,7 +1181,7 @@ export default function RideBookingView({
           </div>
 
           {/* Interactive Map Canvas Container: Interactive Leaflet Map with Click selection, Green Pickup Pin, Red Dropping Pin, Route Polyline and Live Nearby Captains */}
-          <div className="rb-interactive-map-canvas" style={{ width: '100%', height: '360px', position: 'relative' }}>
+          <div className="rb-interactive-map-canvas" style={{ width: '100%', height: isTourEmbedded ? '210px' : '360px', position: 'relative' }}>
             <InteractiveRideMap
               mode={mode as 'bike' | 'auto' | 'car'}
               pickupCoords={pickupCoords}
@@ -1332,15 +1366,16 @@ export default function RideBookingView({
 
 
           </>
-        ) : (
+        ) : !isTourEmbedded ? (
           <div className="rb-distance-summary-bar empty">
             <i className="fa-solid fa-info-circle"></i>
             <span>Set your pickup and drop locations to see road distance, duration and fares.</span>
           </div>
-        )}
+        ) : null}
       </div>
 
-      {/* Bottom Booking Summary & Continue CTA */}
+      {/* Bottom Booking Summary & Continue CTA (hidden when embedded in Tour Planner) */}
+      {!isTourEmbedded && (
       <div className="rb-footer-bar">
         <div className="rb-footer-payment-info">
           <i className="fa-solid fa-wallet"></i>
@@ -1355,6 +1390,7 @@ export default function RideBookingView({
           <span>Continue Booking &amp; View Itinerary (₹ {finalRideFare})</span>
         </button>
       </div>
+      )}
 
       {/* ================= ITINERARY MODAL POPUP ================= */}
       {showConfirmModal && (

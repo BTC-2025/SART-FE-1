@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { holdTatkalSeat } from '@/lib/tatkalLockStore';
+import { holdTatkalSeat, toPublicBooking } from '@/lib/tatkalLockStore';
 
 export async function POST(req: NextRequest) {
   try {
@@ -26,6 +26,7 @@ export async function POST(req: NextRequest) {
       quota,
       idempotencyKey,
       overrideTtlSeconds,
+      waitlistOnly: body?.waitlistOnly === true,
     });
 
     if (!result.ok) {
@@ -34,7 +35,6 @@ export async function POST(req: NextRequest) {
           success: false,
           code: result.code,
           message: result.message,
-          inventory: result.inventory,
         },
         { status: result.status }
       );
@@ -46,8 +46,8 @@ export async function POST(req: NextRequest) {
         bookingId: result.booking!.id,
         lockExpiresAt: result.booking!.lockExpiresAt,
         paymentOrderId: result.booking!.paymentOrderId,
-        booking: result.booking,
-        inventory: result.inventory,
+        secondsLeft: toPublicBooking(result.booking!).secondsLeft,
+        waitlist: Boolean(result.booking!.isWaitlist),
       },
       { status: 200 }
     );

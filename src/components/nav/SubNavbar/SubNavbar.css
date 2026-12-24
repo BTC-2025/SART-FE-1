@@ -1,0 +1,59 @@
+.sart-subnav {
+  width: 100%;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 8px 16px;
+  color: #111827;
+}
+
+.sart-subnav-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sart-subnav-group {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.sart-subnav-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.15s ease;
+}
+
+.sart-subnav-link:hover {
+  color: #1e135e;
+}
+
+.sart-buy-sell-link {
+  display: flex;
+  align-items: center;
+  border: 1px solid #1e135e;
+  border-radius: 9999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1e135e;
+  background: #ffffff;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sart-buy-sell-link:hover {
+  background-color: #1e135e;
+  color: #ffffff;
+}

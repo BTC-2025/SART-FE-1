@@ -1,9 +1,13 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import TrainMovingStatus from '@/components/trains/TrainMovingStatus';
+import { useLiveStatus } from '@/components/trains/useLiveStatus';
+import TrainJourneyView from '@/components/trains/TrainJourneyView';
+import type { RouteMapLive, RouteMapStop } from '@/components/trains/TrainLiveRouteMap';
 import { useParams, useRouter } from 'next/navigation';
-import { ALL_CHENNAI_BANGALORE_TRAINS, EXPANDED_CORRIDOR_TRAINS, INITIAL_TRAINS, TrainItem } from '@/components/trainData';
-import { TRAIN_12007_FULL_SCHEDULE, TrainStopScheduleItem } from '@/components/trains/train12007ScheduleData';
+import { ALL_CHENNAI_BANGALORE_TRAINS, EXPANDED_CORRIDOR_TRAINS, INITIAL_TRAINS } from '@/components/trainData';
+import type { TrainStopScheduleItem } from '@/components/trains/train12007ScheduleData';
 import Footer from '@/components/Footer';
 import './TrainLiveRoute.css';
 
@@ -21,28 +25,64 @@ export default function TrainRouteHistoryPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Find train in master catalog
   const allMasterTrains = [
     ...ALL_CHENNAI_BANGALORE_TRAINS,
     ...EXPANDED_CORRIDOR_TRAINS,
     ...INITIAL_TRAINS
   ];
 
-  const currentTrain =
-    allMasterTrains.find((t) => t.number === trainNumberParam || t.id === trainNumberParam) ||
-    allMasterTrains.find((t) => t.number === '12007') ||
-    ALL_CHENNAI_BANGALORE_TRAINS[0];
+  // Route and position come from /api/trains/:number/route. The last copy is kept for offline use.
+  const [journey, setJourney] = useState<{ train: any; stops: RouteMapStop[]; live: RouteMapLive | null } | null>(null);
+  const [loadError, setLoadError] = useState('');
 
-  const isTrain12007 = trainNumberParam === '12007' || currentTrain.number === '12007';
-  const scheduleData: TrainStopScheduleItem[] = isTrain12007 ? TRAIN_12007_FULL_SCHEDULE : TRAIN_12007_FULL_SCHEDULE;
+  useEffect(() => {
+    let cancelled = false;
+    const cacheKey = `sart_train_route_${trainNumberParam}`;
+    setJourney(null);
+    setLoadError('');
+    fetch(`/api/trains/${encodeURIComponent(trainNumberParam)}/route`, { cache: 'no-store' })
+      .then(async (res) => {
+        const data = await res.json();
+        if (cancelled) return;
+        if (!res.ok || !data.stops?.length) return setLoadError(`Route for train ${trainNumberParam} is not available yet.`);
+        setJourney(data);
+        try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch (_) {}
+      })
+      .catch(() => {
+        if (cancelled) return;
+        try {
+          const saved = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+          if (saved) return setJourney({ ...saved, live: null });
+        } catch (_) {}
+        setLoadError('You are offline and this route was not saved earlier.');
+      });
+    return () => { cancelled = true; };
+  }, [trainNumberParam]);
 
-  // Identify index where the train currently is (Kuppam - index 56)
-  const currentCrossedIdx = scheduleData.findIndex((s) => s.isCurrentCrossed) !== -1
-    ? scheduleData.findIndex((s) => s.isCurrentCrossed)
-    : 56;
+  const known = allMasterTrains.find((t) => t.number === trainNumberParam);
+  const currentTrain = {
+    number: trainNumberParam,
+    name: journey?.train?.trainName || known?.name || 'Train',
+    trainType: journey?.train?.type || known?.trainType
+  };
+
+  const live = useLiveStatus(trainNumberParam, journey?.live || null);
+  const scheduleData: TrainStopScheduleItem[] = (journey?.stops || []).map((s) => ({
+    station: s.stationName,
+    code: s.stationCode,
+    arr: s.arrivalTime === '--' ? 'Start' : s.arrivalTime,
+    dep: s.departureTime === '--' ? 'End' : s.departureTime,
+    halt: s.haltMinutes ? `${s.haltMinutes}m` : '--',
+    day: '',
+    date: '',
+    pf: '--',
+    distance: `${s.distanceKm} kms`,
+    isHalt: true
+  }));
+  const currentCrossedIdx = scheduleData.findIndex((s) => s.code === live?.currentStationCode);
 
   // Coach layouts by train type
-  const getCoachPositions = (train: TrainItem) => {
+  const getCoachPositions = (train: { name: string; trainType?: string }) => {
     if (train.trainType === 'VB' || train.name.toLowerCase().includes('vande')) {
       return [
         { type: 'DTC', label: 'C1', code: 'EC', pos: 1 },
@@ -249,67 +289,23 @@ export default function TrainRouteHistoryPage() {
           </form>
         </div>
 
-        {/* Live Running Status Banner */}
-        <div
-          style={{
-            background: 'linear-gradient(90deg, #0284c7 0%, #0369a1 100%)',
-            color: '#ffffff',
-            borderRadius: '12px',
-            padding: '18px 24px',
-            marginBottom: '20px',
-            boxShadow: '0 4px 14px rgba(2, 132, 199, 0.25)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '16px'
-          }}
-        >
-          <div>
-            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px', opacity: 0.9 }}>
-              LIVE TRAIN RUNNING STATUS • START DATE : 16-NOV-2026
-            </div>
-            <div style={{ fontSize: '20px', fontWeight: 800, marginTop: '4px' }}>
-              MAS → MYS ({currentTrain.name})
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-              <span
-                style={{
-                  background: '#ef4444',
-                  color: 'white',
-                  fontWeight: 800,
-                  fontSize: '11px',
-                  padding: '2px 8px',
-                  borderRadius: '4px'
-                }}
-              >
-                DELAYED BY 8M
-              </span>
-              <span style={{ fontSize: '13px', fontWeight: 600 }}>
-                Crossed at Kuppam (KPN) • Updated 9:26 AM November 16
-              </span>
-            </div>
-          </div>
-
-          <div
-            style={{
-              background: 'rgba(255, 255, 255, 0.15)',
-              backdropFilter: 'blur(8px)',
-              padding: '12px 20px',
-              borderRadius: '8px',
-              textAlign: 'right'
-            }}
-          >
-            <div style={{ fontSize: '11px', opacity: 0.9 }}>Delay Status:</div>
-            <div style={{ fontSize: '16px', fontWeight: 800 }}>Late 8 min</div>
-            <div style={{ fontSize: '11px', opacity: 0.85, marginTop: '2px' }}>
-              Reaching Mysuru in 3 hrs 19 min
-            </div>
-          </div>
+        {/* Status (the map tab has its own, which also follows GPS) */}
+        <div style={{ marginBottom: '20px' }}>
+          {loadError || !journey ? (
+            <div style={{ fontWeight: 700, color: '#334155' }}>{loadError || 'Loading route...'}</div>
+          ) : activeTab === 'schedule' ? (
+            <TrainMovingStatus stops={journey.stops} live={live} />
+          ) : null}
         </div>
 
+        {activeTab === 'map' && journey && (
+          <div style={{ marginBottom: '32px' }}>
+            <TrainJourneyView trainNumber={trainNumberParam} trainName={currentTrain.name} stops={journey.stops} live={live} />
+          </div>
+        )}
+
         {/* Train Timetable Card (RailMitra 12007 Style) */}
-        <div className="tlr-table-card" style={{ marginBottom: '32px' }}>
+        <div className="tlr-table-card" style={{ marginBottom: '32px', display: activeTab === 'schedule' && journey ? undefined : 'none' }}>
           {/* Table Header matching RailMitra */}
           <div className="tlr-table-header">
             <div>Arrival</div>

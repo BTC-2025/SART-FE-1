@@ -7,7 +7,8 @@ export type TatkalBookingStatus =
   | 'EXPIRED'
   | 'LATE_PAYMENT_REFUND_PENDING'
   | 'REFUNDED'
-  | 'FAILED_SEAT_RELEASED';
+  | 'FAILED_SEAT_RELEASED'
+  | 'WAITLISTED';
 
 export interface SeatInventoryRecord {
   key: string; // `${trainNo}:${journeyDate}:${travelClass}`
@@ -36,6 +37,8 @@ export interface TatkalBookingRecord {
   refundRefId?: string;
   pnr?: string;
   idempotencyKey?: string;
+  isWaitlist?: boolean; // hold that owns no seat
+  waitlistedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -45,6 +48,7 @@ export interface TatkalLockConfig {
   maxHoldAttemptsPerMin: number;
   agentLockoutEnabled: boolean;
   aadhaarRequired: boolean;
+  waitlistLimit: number; // max waiting-list passengers per train/date/class
 }
 
 export interface VelocityAlertRecord {
@@ -65,6 +69,7 @@ const DEFAULT_CONFIG: TatkalLockConfig = {
   maxHoldAttemptsPerMin: 5,
   agentLockoutEnabled: true,
   aadhaarRequired: true,
+  waitlistLimit: 10,
 };
 
 function ensureDir() {
@@ -90,7 +95,7 @@ function writeJson(file: string, data: unknown) {
 }
 
 export function getTatkalConfig(): TatkalLockConfig {
-  return readJson<TatkalLockConfig>(CONFIG_FILE, DEFAULT_CONFIG);
+  return { ...DEFAULT_CONFIG, ...readJson<TatkalLockConfig>(CONFIG_FILE, DEFAULT_CONFIG) };
 }
 
 export function updateTatkalConfig(patch: Partial<TatkalLockConfig>): TatkalLockConfig {
@@ -100,9 +105,35 @@ export function updateTatkalConfig(patch: Partial<TatkalLockConfig>): TatkalLock
     maxHoldAttemptsPerMin: Math.max(1, Math.min(50, Number(patch.maxHoldAttemptsPerMin ?? current.maxHoldAttemptsPerMin))),
     agentLockoutEnabled: patch.agentLockoutEnabled ?? current.agentLockoutEnabled,
     aadhaarRequired: patch.aadhaarRequired ?? current.aadhaarRequired,
+    waitlistLimit: Math.max(0, Math.min(200, Number(patch.waitlistLimit ?? current.waitlistLimit))),
   };
   writeJson(CONFIG_FILE, next);
   return next;
+}
+
+const bucketKey = (b: { trainNo: string; journeyDate: string; travelClass: string }) =>
+  `${b.trainNo.trim()}:${b.journeyDate.trim()}:${b.travelClass.trim().toUpperCase()}`;
+
+const newPnr = () => `${Math.floor(1000000000 + Math.random() * 8999999999)}`;
+
+/** Waiting-list entries for one bucket, first come first served. */
+function waitlistFor(bookings: TatkalBookingRecord[], key: string): TatkalBookingRecord[] {
+  return bookings
+    .filter((b) => b.status === 'WAITLISTED' && bucketKey(b) === key)
+    .sort((a, b) => String(a.waitlistedAt).localeCompare(String(b.waitlistedAt)));
+}
+
+const passengersIn = (list: TatkalBookingRecord[]) => list.reduce((n, b) => n + b.passengerCount, 0);
+
+/** Give freed seats to the waiting list first (strict queue order). */
+function promoteWaitlist(bookings: TatkalBookingRecord[], bucket: SeatInventoryRecord) {
+  for (const b of waitlistFor(bookings, bucket.key)) {
+    if (b.passengerCount > bucket.available) break;
+    bucket.available -= b.passengerCount;
+    bucket.booked += b.passengerCount;
+    b.status = 'CONFIRMED';
+    b.updatedAt = new Date().toISOString();
+  }
 }
 
 /**
@@ -122,12 +153,12 @@ export function releaseExpiredHolds(): { expiredCount: number } {
       b.updatedAt = new Date().toISOString();
       expiredCount += 1;
 
-      const invKey = `${b.trainNo}:${b.journeyDate}:${b.travelClass}`;
-      const bucket = inventory[invKey];
-      if (bucket) {
+      const bucket = inventory[bucketKey(b)];
+      if (bucket && !b.isWaitlist) {
         bucket.available = Math.min(bucket.totalSeats, bucket.available + b.passengerCount);
         bucket.held = Math.max(0, bucket.held - b.passengerCount);
         bucket.updatedAt = new Date().toISOString();
+        promoteWaitlist(bookings, bucket);
       }
     }
   }
@@ -184,6 +215,11 @@ export function resetInventoryBucketForSimulation(
     booked: 0,
     updatedAt: new Date().toISOString(),
   };
+  // Drop this bucket's old test bookings so a stale waiting list can't block the next run.
+  writeJson(
+    BOOKINGS_FILE,
+    readJson<TatkalBookingRecord[]>(BOOKINGS_FILE, []).filter((b) => bucketKey(b) !== key)
+  );
   writeJson(INVENTORY_FILE, inventory);
   return inventory[key];
 }
@@ -208,6 +244,7 @@ export function holdTatkalSeat(params: {
   quota?: 'TQ' | 'GN';
   idempotencyKey?: string;
   overrideTtlSeconds?: number;
+  waitlistOnly?: boolean;
 }): {
   ok: boolean;
   status: number;
@@ -225,7 +262,10 @@ export function holdTatkalSeat(params: {
   // 1. Idempotency check (prevents duplicate locks/charges on double-tap)
   if (params.idempotencyKey) {
     const existing = bookings.find(
-      (b) => b.idempotencyKey === params.idempotencyKey && b.userId === params.userId
+      (b) =>
+        b.idempotencyKey === params.idempotencyKey &&
+        b.userId === params.userId &&
+        b.status === 'HELD'
     );
     if (existing) {
       const inv = getOrCreateInventoryBucket(params.trainNo, params.journeyDate, params.travelClass);
@@ -243,28 +283,32 @@ export function holdTatkalSeat(params: {
     };
   }
 
-  // 3. Atomic check-and-decrement on SeatInventory
+  // 3. Take a seat, or a waiting-list place. No `await` between read and write,
+  // so this is atomic within ONE Node process only.
+  getOrCreateInventoryBucket(params.trainNo, params.journeyDate, params.travelClass);
   const inventory = readJson<Record<string, SeatInventoryRecord>>(INVENTORY_FILE, {});
-  const key = `${params.trainNo.trim()}:${params.journeyDate.trim()}:${params.travelClass.trim().toUpperCase()}`;
-  const bucket = inventory[key] || getOrCreateInventoryBucket(params.trainNo, params.journeyDate, params.travelClass);
+  const key = bucketKey(params);
+  const bucket = inventory[key];
+  const queue = waitlistFor(bookings, key);
+  // Newcomers never jump ahead of people already waiting.
+  const hasSeat = !params.waitlistOnly && queue.length === 0 && bucket.available >= passengerCount;
 
-  if (bucket.available < passengerCount) {
-    return {
-      ok: false,
-      status: 409,
-      code: 'SEAT_UNAVAILABLE',
-      message: 'Seat currently held by another passenger — retry or switch to RAC / TQWL.',
-      inventory: bucket,
-    };
+  if (!hasSeat) {
+    if (passengersIn(queue) + passengerCount > cfg.waitlistLimit) {
+      return { ok: false, status: 409, code: 'NOT_AVAILABLE', message: 'Not available.' };
+    }
+  } else {
+    bucket.available -= passengerCount;
+    bucket.held += passengerCount;
+    bucket.updatedAt = new Date().toISOString();
+    writeJson(INVENTORY_FILE, inventory);
   }
 
-  bucket.available -= passengerCount;
-  bucket.held += passengerCount;
-  bucket.updatedAt = new Date().toISOString();
-  inventory[key] = bucket;
-  writeJson(INVENTORY_FILE, inventory);
-
-  const ttlSeconds = Number(params.overrideTtlSeconds || cfg.lockTimeoutSeconds || 120);
+  // A caller may shorten its own hold (simulator) but never lengthen it.
+  const ttlSeconds = Math.min(
+    cfg.lockTimeoutSeconds,
+    Math.max(5, Number(params.overrideTtlSeconds) || cfg.lockTimeoutSeconds)
+  );
   const now = new Date();
   const expiresAt = new Date(now.getTime() + ttlSeconds * 1000).toISOString();
 
@@ -277,6 +321,7 @@ export function holdTatkalSeat(params: {
     quota: params.quota || 'TQ',
     passengerCount,
     status: 'HELD',
+    isWaitlist: !hasSeat,
     lockExpiresAt: expiresAt,
     paymentOrderId: `ORD_${Date.now()}_${Math.floor(100 + Math.random() * 900)}`,
     idempotencyKey: params.idempotencyKey,
@@ -310,74 +355,94 @@ export function processTatkalPaymentWebhook(params: {
   }
 
   const booking = bookings[idx];
-  const invKey = `${booking.trainNo}:${booking.journeyDate}:${booking.travelClass}`;
-  const bucket = inventory[invKey];
-  const nowMs = Date.now();
-  const isLockStillValid =
-    booking.status === 'HELD' && nowMs <= new Date(booking.lockExpiresAt).getTime();
-
-  if (params.paymentStatus === 'SUCCESS' && isLockStillValid) {
-    // Paid inside lock window -> Hard DB Commit + 10-digit PNR
-    booking.status = 'CONFIRMED';
-    booking.paymentRefId = params.paymentRefId || `PAY_${Date.now()}`;
-    booking.pnr = `${Math.floor(1000000000 + Math.random() * 8999999999)}`;
-    booking.updatedAt = new Date().toISOString();
-
-    if (bucket) {
-      bucket.held = Math.max(0, bucket.held - booking.passengerCount);
-      bucket.booked += booking.passengerCount;
-      bucket.updatedAt = new Date().toISOString();
-    }
-
+  const key = bucketKey(booking);
+  const bucket = inventory[key];
+  const now = new Date().toISOString();
+  const save = () => {
+    booking.updatedAt = now;
     writeJson(BOOKINGS_FILE, bookings);
     writeJson(INVENTORY_FILE, inventory);
-    return {
-      ok: true,
-      status: 200,
-      booking,
-      message: `Ticket Confirmed! PNR: ${booking.pnr}`,
-    };
+  };
+  const reply = (ok: boolean, status: number, message: string) => ({ ok, status, booking, message });
+  const waitlistNo = () => waitlistFor(bookings, key).findIndex((b) => b.id === booking.id) + 1;
+
+  // Gateways repeat webhooks: a finished booking must never change again.
+  if (booking.status === 'CONFIRMED') return reply(true, 200, `Ticket confirmed. PNR: ${booking.pnr}`);
+  if (booking.status === 'WAITLISTED') return reply(true, 200, `Waiting List WL ${waitlistNo()}. PNR: ${booking.pnr}`);
+  if (booking.status === 'LATE_PAYMENT_REFUND_PENDING' || booking.status === 'REFUNDED') {
+    return reply(false, 409, 'Not available. Your amount will be refunded.');
   }
 
-  if (params.paymentStatus === 'SUCCESS' && !isLockStillValid) {
-    // Paid AFTER lock expired (the "6th second" video case) -> Auto-trigger Refund
-    booking.status = 'LATE_PAYMENT_REFUND_PENDING';
-    booking.paymentRefId = params.paymentRefId || `PAY_${Date.now()}`;
-    booking.refundRefId = `RFD_${Date.now().toString(36).toUpperCase()}`;
-    booking.updatedAt = new Date().toISOString();
-    writeJson(BOOKINGS_FILE, bookings);
+  const holding = booking.status === 'HELD';
 
-    return {
-      ok: false,
-      status: 409,
-      booking,
-      message: `Lock expired before payment confirmation. Auto-refund initiated (${booking.refundRefId}).`,
-    };
+  if (params.paymentStatus === 'FAILED') {
+    if (holding && !booking.isWaitlist && bucket) {
+      bucket.available = Math.min(bucket.totalSeats, bucket.available + booking.passengerCount);
+      bucket.held = Math.max(0, bucket.held - booking.passengerCount);
+    }
+    booking.status = 'FAILED_SEAT_RELEASED';
+    if (bucket) promoteWaitlist(bookings, bucket);
+    save();
+    return reply(false, 200, 'Payment failed. You have not been booked.');
   }
 
-  // Payment FAILED -> Release seat immediately
-  if (booking.status === 'HELD' && bucket) {
-    bucket.available = Math.min(bucket.totalSeats, bucket.available + booking.passengerCount);
+  booking.paymentRefId = params.paymentRefId || `PAY_${Date.now()}`;
+  const confirm = (message: string) => {
+    booking.status = 'CONFIRMED';
+    booking.pnr = newPnr();
+    save();
+    return reply(true, 200, `${message} PNR: ${booking.pnr}`);
+  };
+
+  // 1. Paid in time and a seat is held for this user.
+  if (holding && !booking.isWaitlist && bucket) {
     bucket.held = Math.max(0, bucket.held - booking.passengerCount);
-    bucket.updatedAt = new Date().toISOString();
+    bucket.booked += booking.passengerCount;
+    return confirm('Ticket confirmed.');
   }
-  booking.status = 'FAILED_SEAT_RELEASED';
-  booking.updatedAt = new Date().toISOString();
-  writeJson(BOOKINGS_FILE, bookings);
-  writeJson(INVENTORY_FILE, inventory);
 
+  // 2. Paid late, but nobody else has taken the seat.
+  const queue = waitlistFor(bookings, key);
+  if (!holding && !booking.isWaitlist && bucket && queue.length === 0 && bucket.available >= booking.passengerCount) {
+    bucket.available -= booking.passengerCount;
+    bucket.booked += booking.passengerCount;
+    return confirm('Ticket confirmed.');
+  }
+
+  // 3. Seat gone (or this was a waiting-list booking): join the queue if there is room.
+  if (bucket && passengersIn(queue) + booking.passengerCount <= getTatkalConfig().waitlistLimit) {
+    booking.status = 'WAITLISTED';
+    booking.waitlistedAt = now;
+    booking.pnr = newPnr();
+    save();
+    return reply(true, 200, `Waiting List WL ${waitlistNo()}. PNR: ${booking.pnr}`);
+  }
+
+  // 4. Nothing left: refund.
+  booking.status = 'LATE_PAYMENT_REFUND_PENDING';
+  booking.refundRefId = `RFD_${Date.now().toString(36).toUpperCase()}`;
+  save();
+  return reply(false, 409, `Not available. Refund started (${booking.refundRefId}).`);
+}
+
+/** The only booking fields a passenger's browser is allowed to see. */
+export function toPublicBooking(b: TatkalBookingRecord) {
+  const queue = waitlistFor(readJson<TatkalBookingRecord[]>(BOOKINGS_FILE, []), bucketKey(b));
+  const pos = queue.findIndex((q) => q.id === b.id);
   return {
-    ok: false,
-    status: 200,
-    booking,
-    message: 'Payment failed — held seat released immediately for the next passenger.',
+    bookingId: b.id,
+    status: b.status,
+    pnr: b.pnr,
+    waitlistNumber: pos >= 0 ? pos + 1 : undefined,
+    refundRefId: b.refundRefId,
+    secondsLeft: Math.max(0, Math.ceil((new Date(b.lockExpiresAt).getTime() - Date.now()) / 1000)),
   };
 }
 
 export function completeLatePaymentRefund(bookingId: string): TatkalBookingRecord | null {
   const bookings = readJson<TatkalBookingRecord[]>(BOOKINGS_FILE, []);
   const idx = bookings.findIndex((b) => b.id === bookingId);
-  if (idx === -1) return null;
+  if (idx === -1 || bookings[idx].status !== 'LATE_PAYMENT_REFUND_PENDING') return null;
   bookings[idx].status = 'REFUNDED';
   bookings[idx].refundRefId = bookings[idx].refundRefId || `RFD_${Date.now().toString(36).toUpperCase()}`;
   bookings[idx].updatedAt = new Date().toISOString();
