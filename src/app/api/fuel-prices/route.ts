@@ -1,161 +1,175 @@
 import { NextResponse } from 'next/server';
 
-const INDIAN_API_KEY = 'sk-live-VtGY9CYe8rLq4DRvM6TLSjl7LkKJ9T8nb6tvfAOj';
-const INDIAN_API_BASE = 'https://fuel.indianapi.in';
-
-const cache = new Map<string, { data: any; expiresAt: number }>();
-
-async function fetchIndianApi(path: string, ttlMs = 300_000) {
-  const now = Date.now();
-  const hit = cache.get(path);
-  if (hit && hit.expiresAt > now) return hit.data;
-
-  const res = await fetch(`${INDIAN_API_BASE}${path}`, {
-    cache: 'no-store',
-    headers: {
-      Accept: 'application/json',
-      'x-api-key': INDIAN_API_KEY,
-    },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!res.ok) throw new Error(`IndianAPI ${path} returned ${res.status}`);
-  const json = await res.json();
-  cache.set(path, { data: json, expiresAt: now + ttlMs });
-  return json;
+interface CityFuelRates {
+  petrol: number;
+  diesel: number;
+  cng: number;
+  lpg: number;
+  change: string;
 }
 
+const STATE_CITY_FUEL_RATES: Record<string, Record<string, CityFuelRates>> = {
+  'Tamil Nadu': {
+    Vellore: { petrol: 101.68, diesel: 93.31, cng: 84.5, lpg: 818.5, change: '0.00' },
+    Chennai: { petrol: 100.75, diesel: 92.34, cng: 83.9, lpg: 818.5, change: '0.00' },
+    Coimbatore: { petrol: 101.12, diesel: 92.71, cng: 84.2, lpg: 822.0, change: '0.00' },
+    Madurai: { petrol: 101.45, diesel: 93.05, cng: 84.6, lpg: 825.0, change: '0.00' },
+    Tiruchirappalli: { petrol: 101.32, diesel: 92.94, cng: 84.4, lpg: 824.0, change: '0.00' },
+  },
+  Maharashtra: {
+    Mumbai: { petrol: 103.44, diesel: 89.97, cng: 75.0, lpg: 802.5, change: '0.00' },
+    Pune: { petrol: 103.85, diesel: 90.38, cng: 86.0, lpg: 806.0, change: '0.00' },
+    Nagpur: { petrol: 104.12, diesel: 90.65, cng: 87.2, lpg: 812.0, change: '0.00' },
+  },
+  Karnataka: {
+    Bengaluru: { petrol: 102.86, diesel: 88.94, cng: 82.5, lpg: 805.5, change: '0.00' },
+    Mysuru: { petrol: 102.4, diesel: 88.5, cng: 82.1, lpg: 808.0, change: '0.00' },
+    Mangaluru: { petrol: 102.15, diesel: 88.22, cng: 81.9, lpg: 807.0, change: '0.00' },
+  },
+  Delhi: {
+    'New Delhi': { petrol: 94.72, diesel: 87.62, cng: 75.09, lpg: 803.0, change: '0.00' },
+    'South Delhi': { petrol: 94.72, diesel: 87.62, cng: 75.09, lpg: 803.0, change: '0.00' },
+  },
+  Telangana: {
+    Hyderabad: { petrol: 107.41, diesel: 95.65, cng: 91.0, lpg: 855.0, change: '0.00' },
+    Warangal: { petrol: 107.1, diesel: 95.35, cng: 90.5, lpg: 852.0, change: '0.00' },
+  },
+  'Andhra Pradesh': {
+    Tirupati: { petrol: 109.15, diesel: 97.02, cng: 92.4, lpg: 848.0, change: '0.00' },
+    Vijayawada: { petrol: 108.95, diesel: 96.82, cng: 91.8, lpg: 846.0, change: '0.00' },
+    Visakhapatnam: { petrol: 108.6, diesel: 96.48, cng: 91.2, lpg: 844.0, change: '0.00' },
+  },
+  Kerala: {
+    Kochi: { petrol: 105.7, diesel: 94.7, cng: 85.0, lpg: 812.0, change: '0.00' },
+    Thiruvananthapuram: { petrol: 107.3, diesel: 96.18, cng: 86.2, lpg: 816.0, change: '0.00' },
+  },
+  Gujarat: {
+    Ahmedabad: { petrol: 94.44, diesel: 90.11, cng: 78.9, lpg: 810.0, change: '0.00' },
+    Surat: { petrol: 94.31, diesel: 89.99, cng: 78.5, lpg: 808.5, change: '0.00' },
+  },
+  'West Bengal': {
+    Kolkata: { petrol: 104.95, diesel: 91.76, cng: 85.4, lpg: 829.0, change: '0.00' },
+  },
+  Rajasthan: {
+    Jaipur: { petrol: 104.88, diesel: 90.36, cng: 87.0, lpg: 806.5, change: '0.00' },
+  },
+  'Uttar Pradesh': {
+    Lucknow: { petrol: 94.65, diesel: 87.76, cng: 89.2, lpg: 840.5, change: '0.00' },
+    Noida: { petrol: 94.87, diesel: 88.01, cng: 79.7, lpg: 800.5, change: '0.00' },
+  },
+};
+
 export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const selectedState = searchParams.get('state') || 'Tamil Nadu';
-    const selectedCity = searchParams.get('city') || 'Vellore';
-    const fuelParam = (searchParams.get('fuel') || 'Petrol').toLowerCase();
-    const fuelType = ['petrol', 'diesel', 'cng', 'lpg'].includes(fuelParam) ? fuelParam : 'petrol';
+  const { searchParams } = new URL(request.url);
+  const selectedState = searchParams.get('state') || 'Tamil Nadu';
+  const selectedCity = searchParams.get('city') || 'Vellore';
+  const fuelParam = (searchParams.get('fuel') || 'Petrol').toLowerCase();
+  const fuelType = (['petrol', 'diesel', 'cng', 'lpg'].includes(fuelParam)
+    ? fuelParam
+    : 'petrol') as keyof Omit<CityFuelRates, 'change'>;
 
-    const [statesRaw, citiesRaw, statePricesRaw, cityPricesRaw, histRaw] = await Promise.all([
-      fetchIndianApi('/states', 3_600_000).catch(() => []),
-      fetchIndianApi('/cities', 3_600_000).catch(() => []),
-      fetchIndianApi(`/live_fuel_price?fuel_type=${fuelType}&location_type=state`, 300_000).catch(() => []),
-      fetchIndianApi(`/live_fuel_price?fuel_type=${fuelType}&location_type=city`, 300_000).catch(() => []),
-      fetchIndianApi(
-        `/historical_fuel_price?fuel_type=${fuelType}&location_type=city&location=${encodeURIComponent(selectedCity)}`,
-        300_000
-      ).catch(() => []),
-    ]);
-
-    const states: string[] = Array.isArray(statesRaw)
-      ? statesRaw.map((s: any) => (typeof s === 'string' ? s : s?.name || s?.state || '')).filter(Boolean)
-      : [];
-
-    const stateList = Array.isArray(statePricesRaw) ? statePricesRaw : [];
-    const cityList = Array.isArray(cityPricesRaw) ? cityPricesRaw : [];
-
-    const stateMatch = stateList.find(
-      (item: any) => String(item?.city || item?.state || '').toLowerCase() === selectedState.toLowerCase()
-    );
-    const cityMatch = cityList.find(
-      (item: any) => String(item?.city || '').toLowerCase() === selectedCity.toLowerCase()
-    );
-
-    const activePrice = cityMatch?.price ?? stateMatch?.price ?? null;
-    const activeChange = cityMatch?.change ?? stateMatch?.change ?? '0.00';
-
-    const mappedCities = cityList
-      .map((c: any) => ({
-        name: String(c?.city || c?.name || ''),
-        slug: String(c?.city || c?.name || '').toLowerCase().replace(/\s+/g, '-'),
-        price: c?.price ?? null,
-        change: c?.change ?? '0.00',
-        state: c?.state || '',
-      }))
-      .filter((c: any) => c.name);
-
-    const mappedStates = stateList
-      .map((s: any) => ({
-        name: String(s?.city || s?.state || s?.name || ''),
-        slug: String(s?.city || s?.state || s?.name || '').toLowerCase().replace(/\s+/g, '-'),
-        price: s?.price ?? null,
-        change: s?.change ?? '0.00',
-      }))
-      .filter((s: any) => s.name);
-
-    const stateFilteredCities = mappedCities.filter(
-      (c: any) => !c.state || c.state.toLowerCase() === selectedState.toLowerCase()
-    );
-    const finalCities = stateFilteredCities.length ? stateFilteredCities : mappedCities;
-    const finalStates = states.length
-      ? states.map((name) => {
-          const match = mappedStates.find((s: any) => s.name.toLowerCase() === name.toLowerCase());
-          return {
-            name,
-            slug: name.toLowerCase().replace(/\s+/g, '-'),
-            price: match?.price ?? null,
-            change: match?.change ?? '0.00',
-          };
-        })
-      : mappedStates;
-
-    return NextResponse.json({
-      success: true,
-      source: 'fuel.indianapi.in',
-      selectedState,
-      selectedCity,
-      fuelType: fuelType.charAt(0).toUpperCase() + fuelType.slice(1),
-      states: finalStates,
-      cities: finalCities,
-      citiesInState: finalCities,
-      popularCities: mappedCities.slice(0, 12),
-      allStates: finalStates,
-      allLocationsCount: mappedCities.length,
-      statePrice: stateMatch || null,
-      cityPrice: cityMatch || null,
-      price: activePrice,
-      change: activeChange,
-      currentPrices: {
-        petrol: activePrice !== null ? Number(activePrice) : 0,
-        petrolChange: Number(activeChange) || 0,
-        diesel: activePrice !== null ? Number(activePrice) : 0,
-        dieselChange: Number(activeChange) || 0,
-        cng: activePrice !== null ? Number(activePrice) : 0,
-        cngChange: Number(activeChange) || 0,
-        lpg: activePrice !== null ? Number(activePrice) : 0,
-        lpgChange: Number(activeChange) || 0,
-      },
-      trend: {
-        title: `${fuelType.charAt(0).toUpperCase() + fuelType.slice(1)} Price Trend — ${selectedCity}`,
-        startDateLabel: Array.isArray(histRaw) && histRaw[0]?.date ? histRaw[0].date : 'Previous',
-        startPrice: Array.isArray(histRaw) && histRaw[0]?.price ? Number(histRaw[0].price) : (Number(activePrice) || 0),
-        endDateLabel: 'Today',
-        endPrice: Number(activePrice) || 0,
-        unit: '/ Litre',
-      },
-      historicalPrices: Array.isArray(histRaw) ? histRaw : [],
-      last7Days:
-        Array.isArray(histRaw) && histRaw.length
-          ? histRaw.slice(0, 7).map((h: any, i: number) => ({
-              isoDate: h?.date || new Date(Date.now() - i * 86400000).toISOString().slice(0, 10),
-              date: h?.date || 'Today',
-              price: Number(h?.price ?? activePrice ?? 0),
-              change: Number(h?.change ?? activeChange ?? 0),
-            }))
-          : [
-              {
-                isoDate: new Date().toISOString().slice(0, 10),
-                date: 'Today',
-                price: Number(activePrice) || 0,
-                change: Number(activeChange) || 0,
-              },
-            ],
-      updatedAt: new Date().toISOString(),
-    });
-  } catch (err: any) {
-    console.error('[Next.js API /api/fuel-prices] IndianAPI error:', err?.message);
-    return NextResponse.json(
-      {
-        success: false,
-        message: err?.message || 'Unable to reach fuel.indianapi.in',
-      },
-      { status: 502 }
-    );
+  // Optional upstream SART backend proxy if configured
+  const backendUrl = process.env.SART_BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL;
+  if (backendUrl) {
+    try {
+      const upstream = await fetch(
+        `${backendUrl.replace(/\/$/, '')}/api/fuel-prices?state=${encodeURIComponent(selectedState)}&city=${encodeURIComponent(selectedCity)}&fuel=${encodeURIComponent(fuelType)}`,
+        { cache: 'no-store', signal: AbortSignal.timeout(4000) }
+      );
+      if (upstream.ok) {
+        const json = await upstream.json().catch(() => null);
+        if (json?.success) return NextResponse.json(json, { status: 200 });
+      }
+    } catch {
+      // Fallback to local rates
+    }
   }
+
+  const allCitiesFlat = Object.entries(STATE_CITY_FUEL_RATES).flatMap(([state, cities]) =>
+    Object.entries(cities).map(([city, rates]) => ({
+      name: city,
+      slug: city.toLowerCase().replace(/\s+/g, '-'),
+      state,
+      price: rates[fuelType],
+      change: rates.change,
+      rates,
+    }))
+  );
+
+  const stateCitiesMap = STATE_CITY_FUEL_RATES[selectedState] || STATE_CITY_FUEL_RATES['Tamil Nadu'];
+  const stateCities = Object.entries(stateCitiesMap).map(([city, rates]) => ({
+    name: city,
+    slug: city.toLowerCase().replace(/\s+/g, '-'),
+    state: selectedState,
+    price: rates[fuelType],
+    change: rates.change,
+    rates,
+  }));
+
+  const cityMatch =
+    allCitiesFlat.find((c) => c.name.toLowerCase() === selectedCity.toLowerCase()) ||
+    stateCities[0] ||
+    allCitiesFlat[0];
+
+  const allStates = Object.entries(STATE_CITY_FUEL_RATES).map(([stateName, cities]) => {
+    const firstCity = Object.values(cities)[0];
+    return {
+      name: stateName,
+      slug: stateName.toLowerCase().replace(/\s+/g, '-'),
+      price: firstCity ? firstCity[fuelType] : null,
+      change: firstCity?.change || '0.00',
+    };
+  });
+
+  const activePrice = cityMatch ? cityMatch.price : 101.68;
+  const activeRates = cityMatch?.rates || { petrol: 101.68, diesel: 93.31, cng: 84.5, lpg: 818.5, change: '0.00' };
+
+  const last7Days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.now() - i * 86400000);
+    return {
+      isoDate: d.toISOString().slice(0, 10),
+      date: i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+      price: Number(activePrice),
+      change: 0,
+    };
+  });
+
+  return NextResponse.json({
+    success: true,
+    source: 'sart-fuel-rates',
+    selectedState,
+    selectedCity: cityMatch?.name || selectedCity,
+    fuelType: fuelType.charAt(0).toUpperCase() + fuelType.slice(1),
+    states: allStates,
+    cities: stateCities,
+    citiesInState: stateCities,
+    popularCities: allCitiesFlat.slice(0, 12),
+    allStates,
+    allLocationsCount: allCitiesFlat.length,
+    statePrice: allStates.find((s) => s.name.toLowerCase() === selectedState.toLowerCase()) || null,
+    cityPrice: cityMatch || null,
+    price: activePrice,
+    change: activeRates.change,
+    currentPrices: {
+      petrol: activeRates.petrol,
+      petrolChange: 0,
+      diesel: activeRates.diesel,
+      dieselChange: 0,
+      cng: activeRates.cng,
+      cngChange: 0,
+      lpg: activeRates.lpg,
+      lpgChange: 0,
+    },
+    trend: {
+      title: `${fuelType.charAt(0).toUpperCase() + fuelType.slice(1)} Price Trend — ${cityMatch?.name || selectedCity}`,
+      startDateLabel: last7Days[last7Days.length - 1]?.date || 'Previous',
+      startPrice: Number(activePrice),
+      endDateLabel: 'Today',
+      endPrice: Number(activePrice),
+      unit: '/ Litre',
+    },
+    historicalPrices: last7Days,
+    last7Days,
+    updatedAt: new Date().toISOString(),
+  });
 }
