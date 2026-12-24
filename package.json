@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "SART Transport Booking Web Demo",
   "scripts": {
-    "dev": "next dev -p 3005",
-    "dev:fe-only": "next dev -p 3005",
+    "dev": "next dev --webpack -p 3005",
+    "dev:fe-only": "next dev --webpack -p 3005",
     "build": "next build",
     "start": "next start -p 3005",
     "start:fe-only": "next start -p 3005"
