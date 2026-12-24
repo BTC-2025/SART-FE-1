@@ -175,6 +175,7 @@ const routes = [
   ["GET", "superadmin/admins", superAdminDashboardController.getAllAdmins, superAdminOnly],
   ["POST", "superadmin/admins", superAdminDashboardController.createAdmin, superAdminOnly],
   ["DELETE", "superadmin/admins/:id", superAdminDashboardController.deleteAdmin, superAdminOnly],
+  ["GET", "superadmin/businesses", businessUserController.getAllBusinessUsers, superAdminOnly],
 ];
 
 function findRoute(method, path) {

@@ -4,9 +4,8 @@ import { maskMobile, maskPan, maskGstin } from '../../utils/masking';
 import './SuperAdminPage.css';
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.REACT_APP_API_URL ||
-  'http://localhost:5000';
+  process.env.NEXT_PUBLIC_ADMIN_API_BASE ||
+  '';
 
 const MAIN_ADMIN_EMAIL = 'balajiravi@bnxmail.com';
 
@@ -30,8 +29,8 @@ function getAuthHeaders() {
 async function loadSuperAdminPayloads() {
   const headers = getAuthHeaders();
   const [adminsRes, bizRes] = await Promise.all([
-    fetch(`${API_BASE}/api/super-admin/admins`, { headers, credentials: 'include' }),
-    fetch(`${API_BASE}/api/admin/businesses`, { headers, credentials: 'include' }),
+    fetch(`${API_BASE}/api/superadmin/admins`, { headers, credentials: 'include' }),
+    fetch(`${API_BASE}/api/superadmin/businesses`, { headers, credentials: 'include' }),
   ]);
 
   const adminBody = await adminsRes.json().catch(() => ({}));
@@ -110,7 +109,7 @@ export default function SuperAdminPage() {
     const token = getAuthToken();
     try {
       setSubmitting(true);
-      const res = await fetch(`${API_BASE}/api/super-admin/admins`, {
+      const res = await fetch(`${API_BASE}/api/superadmin/admins`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -149,7 +148,7 @@ export default function SuperAdminPage() {
     const token = getAuthToken();
     const id = admin._id || admin.id;
     try {
-      const res = await fetch(`${API_BASE}/api/super-admin/admins/${id}`, {
+      const res = await fetch(`${API_BASE}/api/superadmin/admins/${id}`, {
         method: 'DELETE',
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
