@@ -12,6 +12,14 @@ const nextConfig = {
           source: '/AdminSart/api/:path*',
           destination: '/api/:path*',
         },
+        {
+          source: '/superadmin',
+          destination: '/SuperAdmin',
+        },
+        {
+          source: '/superadmin/:path*',
+          destination: '/SuperAdmin/:path*',
+        },
       ],
     };
   },
