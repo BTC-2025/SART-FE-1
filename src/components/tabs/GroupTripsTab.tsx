@@ -87,6 +87,20 @@ export default function GroupTripsTab({
   const [expCustomValues, setExpCustomValues] = useState<Record<string, string>>({});
   const [linkedBookingId, setLinkedBookingId] = useState('');
 
+  // Multi-Leg Group Route Planner (Katpadi -> Chennai -> Rameswaram -> Kanyakumari -> Chennai)
+  const [showRoutePlanner, setShowRoutePlanner] = useState(false);
+  const [vanOption, setVanOption] = useState<'8-Seater Car' | '12-Seater Van'>('8-Seater Car');
+  const [routeLegs, setRouteLegs] = useState<
+    { id: string; from: string; to: string; vehicle: string; category: GroupExpense['category']; amount: string }[]
+  >([
+    { id: 'leg1', from: 'Katpadi', to: 'Chennai', vehicle: 'Train', category: 'TRAIN', amount: '1600' },
+    { id: 'leg2', from: 'Chennai', to: 'Rameswaram', vehicle: '8-Seater Car', category: 'CAB', amount: '8800' },
+    { id: 'leg3', from: 'Rameswaram', to: 'Kanyakumari', vehicle: 'Bike', category: 'FUEL', amount: '2400' },
+    { id: 'leg4', from: 'Kanyakumari', to: 'Chennai', vehicle: 'Flight', category: 'FLIGHT', amount: '16000' },
+  ]);
+  const [routePaidBy, setRoutePaidBy] = useState(userId);
+  const [savingRoute, setSavingRoute] = useState(false);
+
   const fetchTrips = useCallback(async () => {
     try {
       const res = await fetch(`/api/groups?userId=${encodeURIComponent(userId)}`, { cache: 'no-store' });
@@ -282,6 +296,83 @@ export default function GroupTripsTab({
   const getMemberName = (uid: string) =>
     activeTrip?.members.find((m) => m.userId === uid)?.name || uid;
 
+  const handleVanOptionChange = (nextVan: '8-Seater Car' | '12-Seater Van') => {
+    setVanOption(nextVan);
+    setRouteLegs((prev) =>
+      prev.map((l) =>
+        l.id === 'leg2'
+          ? { ...l, vehicle: nextVan, amount: nextVan === '12-Seater Van' ? '12000' : '8800' }
+          : l
+      )
+    );
+  };
+
+  const handleBookAllRouteLegs = async () => {
+    if (!activeTrip) return;
+    setSavingRoute(true);
+    setMsg(null);
+    try {
+      const memberIds = activeTrip.members.map((m) => m.userId);
+      const payer = activeTrip.members.some((m) => m.userId === routePaidBy)
+        ? routePaidBy
+        : activeTrip.members[0]?.userId || userId;
+      for (const leg of routeLegs) {
+        const amt = Number(leg.amount || 0);
+        if (amt <= 0) continue;
+        await fetch(`/api/groups/${encodeURIComponent(activeTrip.tripCode)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'ADD_EXPENSE',
+            userId,
+            title: `${leg.from} → ${leg.to} (${leg.vehicle})`,
+            category: leg.category,
+            totalAmount: amt,
+            paidByUserId: payer,
+            splitType: 'EQUAL',
+            participants: memberIds,
+          }),
+        });
+      }
+      setShowRoutePlanner(false);
+      setMsg({
+        type: 'ok',
+        text: 'All 4 trip legs added and split equally per person!',
+      });
+      await fetchTrips();
+    } catch {
+      setMsg({ type: 'err', text: 'Failed to save multi-leg trip expenses.' });
+    } finally {
+      setSavingRoute(false);
+    }
+  };
+
+  const handleCreatePresetCircuit = async () => {
+    setMsg(null);
+    const res = await fetch('/api/groups', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Katpadi → Chennai → Rameswaram → Kanyakumari → Chennai',
+        startDate,
+        endDate,
+        userId,
+        userName,
+        extraMembers: [{ name: 'Arun' }, { name: 'Karthik' }, { name: 'Vikram' }],
+      }),
+    });
+    const data = await res.json();
+    if (data.success && data.trip) {
+      setSelectedCode(data.trip.tripCode);
+      setShowRoutePlanner(true);
+      setMsg({
+        type: 'ok',
+        text: `Created ${data.trip.tripCode}! Review the 4 legs below (8-Seat Car / 12-Seat Van) and click "Book All Legs & Split".`,
+      });
+      await fetchTrips();
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Top Action Bar: Create Group Trip + Join Code */}
@@ -294,6 +385,13 @@ export default function GroupTripsTab({
           >
             <Plus className="w-4 h-4" />
             <span>Create Group Trip</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCreatePresetCircuit}
+            className="px-3.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#2A1373] border border-indigo-200 text-xs font-bold cursor-pointer"
+          >
+            + Katpadi → Chennai → Rameswaram → Kanyakumari Tour
           </button>
           {trips.map(({ trip }) => (
             <button
@@ -443,6 +541,13 @@ export default function GroupTripsTab({
                 </button>
                 <button
                   type="button"
+                  onClick={() => setShowRoutePlanner((v) => !v)}
+                  className="px-3.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#2A1373] border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>Multi-Leg Route (8/12-Seat Van)</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setShowAddExpense((v) => !v)}
                   className="px-3.5 py-1.5 rounded-lg bg-[#2A1373] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
@@ -486,6 +591,118 @@ export default function GroupTripsTab({
               </div>
             </div>
           </div>
+
+          {/* Multi-Leg Group Route Builder */}
+          {showRoutePlanner && (
+            <div className="bg-white border border-indigo-200 rounded-xl p-4 space-y-3 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-extrabold text-[#2A1373]">
+                    Multi-Leg Group Trip Route (Auto-Split After Trip)
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Katpadi → Chennai (Train) → Rameswaram (8-Seat Car / 12-Seat Van) → Kanyakumari (Bike) → Chennai (Flight)
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {(['8-Seater Car', '12-Seater Van'] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => handleVanOptionChange(opt)}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
+                        vanOption === opt
+                          ? 'bg-[#2A1373] text-white border-[#2A1373]'
+                          : 'bg-slate-50 text-slate-700 border-slate-200'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {routeLegs.map((leg, idx) => (
+                  <div
+                    key={leg.id}
+                    className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs"
+                  >
+                    <div className="md:col-span-1 font-extrabold text-[#2A1373]">#{idx + 1}</div>
+                    <input
+                      type="text"
+                      value={leg.from}
+                      onChange={(e) =>
+                        setRouteLegs((prev) =>
+                          prev.map((l) => (l.id === leg.id ? { ...l, from: e.target.value } : l))
+                        )
+                      }
+                      className="md:col-span-3 px-2.5 py-1.5 rounded border border-slate-200 bg-white font-semibold"
+                    />
+                    <input
+                      type="text"
+                      value={leg.to}
+                      onChange={(e) =>
+                        setRouteLegs((prev) =>
+                          prev.map((l) => (l.id === leg.id ? { ...l, to: e.target.value } : l))
+                        )
+                      }
+                      className="md:col-span-3 px-2.5 py-1.5 rounded border border-slate-200 bg-white font-semibold"
+                    />
+                    <input
+                      type="text"
+                      value={leg.vehicle}
+                      onChange={(e) =>
+                        setRouteLegs((prev) =>
+                          prev.map((l) => (l.id === leg.id ? { ...l, vehicle: e.target.value } : l))
+                        )
+                      }
+                      className="md:col-span-3 px-2.5 py-1.5 rounded border border-slate-200 bg-white font-bold text-[#2A1373]"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      value={leg.amount}
+                      onChange={(e) =>
+                        setRouteLegs((prev) =>
+                          prev.map((l) => (l.id === leg.id ? { ...l, amount: e.target.value } : l))
+                        )
+                      }
+                      placeholder="₹ Amount"
+                      className="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-200 bg-white font-extrabold text-right"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-bold text-slate-600">Paid By:</span>
+                  <select
+                    value={routePaidBy}
+                    onChange={(e) => setRoutePaidBy(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold"
+                  >
+                    {activeTrip.members.map((m) => (
+                      <option key={m.userId} value={m.userId}>{m.name}</option>
+                    ))}
+                  </select>
+                  <span className="text-slate-500">
+                    Total: <strong className="text-slate-900">₹{routeLegs.reduce((a, b) => a + Number(b.amount || 0), 0).toLocaleString('en-IN')}</strong>
+                    {' '}({activeTrip.members.length > 0 ? `₹${Math.round(routeLegs.reduce((a, b) => a + Number(b.amount || 0), 0) / activeTrip.members.length).toLocaleString('en-IN')} / person` : ''})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={savingRoute}
+                  onClick={handleBookAllRouteLegs}
+                  className="px-4 py-2 rounded-lg bg-[#FF5201] hover:bg-[#e04800] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {savingRoute ? 'Adding & Splitting...' : 'Book All Legs & Split Among Group'}
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Add Expense / Link Booking Form */}
           {showAddExpense && (
@@ -678,6 +895,26 @@ export default function GroupTripsTab({
 
             {/* Settlement Summary Card */}
             <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-3 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10px] font-bold uppercase text-[#2A1373]">
+                    Per-Person Trip Price ({activeTrip.members.length} travelers)
+                  </div>
+                  <div className="text-base font-extrabold text-[#2A1373]">
+                    ₹{activeTrip.members.length > 0
+                      ? Math.round(activeSummary.totalSpent / activeTrip.members.length).toLocaleString('en-IN')
+                      : 0}{' '}
+                    <span className="text-xs font-semibold text-slate-600">/ person</span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[10px] text-slate-500 font-semibold">Total Trip</div>
+                  <div className="text-sm font-extrabold text-slate-900">
+                    ₹{activeSummary.totalSpent.toLocaleString('en-IN')}
+                  </div>
+                </div>
+              </div>
+
               <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                 Who Owes Whom (Minimum Transfers)
               </div>
