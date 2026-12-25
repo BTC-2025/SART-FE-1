@@ -375,32 +375,6 @@ export default function GroupTripsTab({
     }
   };
 
-  const handleCreatePresetCircuit = async () => {
-    setMsg(null);
-    const res = await fetch('/api/groups', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: 'Katpadi → Chennai → Rameswaram → Kanyakumari → Chennai',
-        startDate,
-        endDate,
-        userId,
-        userName,
-        extraMembers: [{ name: 'Arun' }, { name: 'Karthik' }, { name: 'Vikram' }],
-      }),
-    });
-    const data = await res.json();
-    if (data.success && data.trip) {
-      setSelectedCode(data.trip.tripCode);
-      setShowRoutePlanner(true);
-      setMsg({
-        type: 'ok',
-        text: `Created ${data.trip.tripCode}! Review the 4 legs below (8-Seat Car / 12-Seat Van) and click "Book All Legs & Split".`,
-      });
-      await fetchTrips();
-    }
-  };
-
   return (
     <div className="space-y-4">
       {/* Top Action Bar: Create Group Trip + Join Code */}
@@ -413,13 +387,6 @@ export default function GroupTripsTab({
           >
             <Plus className="w-4 h-4" />
             <span>Create Group Trip</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleCreatePresetCircuit}
-            className="px-3.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#2A1373] border border-indigo-200 text-xs font-bold cursor-pointer"
-          >
-            + Katpadi → Chennai → Rameswaram → Kanyakumari Tour
           </button>
           {trips.map(({ trip }) => (
             <button
