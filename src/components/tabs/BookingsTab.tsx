@@ -705,7 +705,7 @@ export default function BookingsTab() {
     if (overviewTab === 'cancelled') return b.isCancelled;
     return false;
   });
-  const displayedOverviewBookings = showAllBookings ? filteredOverviewBookings : filteredOverviewBookings.slice(0, 6);
+  const displayedOverviewBookings = showAllBookings ? filteredOverviewBookings : filteredOverviewBookings.slice(0, 4);
 
   const { activeTab: globalActiveTab, setActiveTab: setGlobalActiveTab } = useSartStore();
 
