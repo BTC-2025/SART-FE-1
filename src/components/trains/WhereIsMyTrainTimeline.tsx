@@ -237,21 +237,35 @@ export default function WhereIsMyTrainTimeline({
                 </div>
               </div>
 
-              {/* Moving Train Indicator BETWEEN two stations */}
-              {isDepartedSegment && idx < stops.length - 1 && (
-                <div className="bg-blue-50/90 border-y border-blue-100 px-4 py-2 grid grid-cols-12 items-center">
-                  <div className="col-span-3" />
-                  <div className="col-span-6 flex items-center gap-2.5">
-                    <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md animate-pulse shrink-0">
-                      <TrainFront className="w-3.5 h-3.5" />
+              {/* Moving Train Indicator BETWEEN two stations (shown here unless positioned after a passed sub-station) */}
+              {isDepartedSegment && idx < stops.length - 1 && (() => {
+                const segKey = `${stop.stationCode}-${stops[idx + 1].stationCode}-${idx}`;
+                const isOpen = Boolean(expandedSegments[segKey]);
+                const isLoading = Boolean(loadingSeg[segKey]);
+                const subs = subStationsBySeg[segKey];
+                const segSpanKm = Math.max(1, (stops[idx + 1]?.distanceKm || 0) - (stop.distanceKm || 0));
+                const segProg = live?.segmentProgress ?? 0.5;
+                const hasPassedSubInOpen =
+                  isOpen &&
+                  !isLoading &&
+                  Array.isArray(subs) &&
+                  subs.some((s) => ((s.distanceKm || 0) - (stop.distanceKm || 0)) / segSpanKm <= segProg);
+                if (hasPassedSubInOpen) return null;
+                return (
+                  <div className="bg-blue-50/90 border-y border-blue-100 px-4 py-2 grid grid-cols-12 items-center">
+                    <div className="col-span-3" />
+                    <div className="col-span-6 flex items-center gap-2.5">
+                      <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md animate-pulse shrink-0">
+                        <TrainFront className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="text-[11px] font-extrabold text-blue-900 truncate">
+                        Traveling to {stops[idx + 1].stationName}
+                      </div>
                     </div>
-                    <div className="text-[11px] font-extrabold text-blue-900 truncate">
-                      Traveling to {stops[idx + 1].stationName}
-                    </div>
+                    <div className="col-span-3" />
                   </div>
-                  <div className="col-span-3" />
-                </div>
-              )}
+                );
+              })()}
 
               {/* Blank Clickable Between-Stations Row to Expand Intermediate Sub-Stations */}
               {idx < stops.length - 1 && (() => {
@@ -287,66 +301,92 @@ export default function WhereIsMyTrainTimeline({
                             No intermediate sub-stations found between {stop.stationCode} and {stops[idx + 1].stationCode}.
                           </div>
                         ) : (
-                          subs.map((sub) => {
+                          (() => {
                             const nextStop = stops[idx + 1];
-                            const depA = parseHhMmToMins(stop.departureTime) ?? parseHhMmToMins(stop.arrivalTime);
-                            let arrB = parseHhMmToMins(nextStop?.arrivalTime) ?? parseHhMmToMins(nextStop?.departureTime);
-                            if (depA !== null && arrB !== null && arrB < depA) arrB += 1440;
                             const segSpanKm = Math.max(1, (nextStop?.distanceKm || 0) - (stop.distanceKm || 0));
-                            const frac = Math.min(1, Math.max(0, ((sub.distanceKm || 0) - (stop.distanceKm || 0)) / segSpanKm));
-                            const subSchedMins = depA !== null && arrB !== null ? depA + (arrB - depA) * frac : null;
-                            const subEffMins = subSchedMins !== null ? subSchedMins + delayMins : null;
+                            const segProg = live?.segmentProgress ?? 0.5;
+                            let lastPassedSubIdx = -1;
+                            subs.forEach((s, sIdx) => {
+                              const f = Math.min(1, Math.max(0, ((s.distanceKm || 0) - (stop.distanceKm || 0)) / segSpanKm));
+                              if (f <= segProg) lastPassedSubIdx = sIdx;
+                            });
 
-                            const curStop = stops[currentIdx];
-                            const nextCurStop = stops[Math.min(currentIdx + 1, stops.length - 1)];
-                            const curA = parseHhMmToMins(curStop?.departureTime) ?? parseHhMmToMins(curStop?.arrivalTime);
-                            let curB = parseHhMmToMins(nextCurStop?.arrivalTime) ?? parseHhMmToMins(nextCurStop?.departureTime);
-                            if (curA !== null && curB !== null && curB < curA) curB += 1440;
-                            let trainEffMins =
-                              curA !== null
-                                ? (isBetween && curB !== null
-                                    ? curA + (curB - curA) * (live?.segmentProgress ?? 0.5)
-                                    : curA) + delayMins
-                                : null;
-                            if (trainEffMins !== null && subEffMins !== null && idx < currentIdx && trainEffMins < subEffMins) {
-                              trainEffMins += 1440;
-                            }
+                            return subs.map((sub, subIdx) => {
+                              const depA = parseHhMmToMins(stop.departureTime) ?? parseHhMmToMins(stop.arrivalTime);
+                              let arrB = parseHhMmToMins(nextStop?.arrivalTime) ?? parseHhMmToMins(nextStop?.departureTime);
+                              if (depA !== null && arrB !== null && arrB < depA) arrB += 1440;
+                              const frac = Math.min(1, Math.max(0, ((sub.distanceKm || 0) - (stop.distanceKm || 0)) / segSpanKm));
+                              const subSchedMins = depA !== null && arrB !== null ? depA + (arrB - depA) * frac : null;
+                              const subEffMins = subSchedMins !== null ? subSchedMins + delayMins : null;
 
-                            const isPassedSub =
-                              idx < currentIdx ||
-                              (idx === currentIdx && isBetween && frac <= (live?.segmentProgress ?? 0.5));
-                            const isPast10Mins =
-                              isPassedSub &&
-                              trainEffMins !== null &&
-                              subEffMins !== null &&
-                              trainEffMins - subEffMins >= 10;
+                              const curStop = stops[currentIdx];
+                              const nextCurStop = stops[Math.min(currentIdx + 1, stops.length - 1)];
+                              const curA = parseHhMmToMins(curStop?.departureTime) ?? parseHhMmToMins(curStop?.arrivalTime);
+                              let curB = parseHhMmToMins(nextCurStop?.arrivalTime) ?? parseHhMmToMins(nextCurStop?.departureTime);
+                              if (curA !== null && curB !== null && curB < curA) curB += 1440;
+                              let trainEffMins =
+                                curA !== null
+                                  ? (isBetween && curB !== null
+                                      ? curA + (curB - curA) * segProg
+                                      : curA) + delayMins
+                                  : null;
+                              if (trainEffMins !== null && subEffMins !== null && idx < currentIdx && trainEffMins < subEffMins) {
+                                trainEffMins += 1440;
+                              }
 
-                            return (
-                              <div key={sub.code} className="grid grid-cols-12 items-center px-4 py-2 text-[11px] text-slate-600">
-                                <div className="col-span-3 text-[10px] text-slate-400 font-medium">
-                                  {sub.distanceKm} km
-                                </div>
-                                <div className="col-span-6 flex items-center gap-3">
-                                  <div className="w-6 flex justify-center shrink-0">
-                                    <div className={`w-2 h-2 rounded-full ${isPassedSub ? 'bg-blue-400' : 'bg-slate-300'}`} />
+                              const isPassedSub =
+                                idx < currentIdx ||
+                                (idx === currentIdx && isBetween && frac <= segProg);
+                              const isPast10Mins =
+                                isPassedSub &&
+                                trainEffMins !== null &&
+                                subEffMins !== null &&
+                                trainEffMins - subEffMins >= 10;
+
+                              return (
+                                <React.Fragment key={sub.code}>
+                                  <div className="grid grid-cols-12 items-center px-4 py-2 text-[11px] text-slate-600">
+                                    <div className="col-span-3 text-[10px] text-slate-400 font-medium">
+                                      {sub.distanceKm} km
+                                    </div>
+                                    <div className="col-span-6 flex items-center gap-3">
+                                      <div className="w-6 flex justify-center shrink-0">
+                                        <div className={`w-2 h-2 rounded-full ${isPassedSub ? 'bg-blue-400' : 'bg-slate-300'}`} />
+                                      </div>
+                                      <div className="min-w-0">
+                                        <div className="font-semibold text-slate-700 truncate">{sub.name}</div>
+                                        <div className="text-[9.5px] text-slate-400">{sub.code}</div>
+                                      </div>
+                                    </div>
+                                    <div className="col-span-3 text-right text-[11px] font-semibold">
+                                      {isPast10Mins || subEffMins === null ? (
+                                        <span className="text-slate-400">-- --</span>
+                                      ) : (
+                                        <span className={delayMins > 0 ? 'text-rose-600 font-bold' : isPassedSub ? 'text-emerald-700 font-bold' : 'text-slate-700'}>
+                                          {formatMinsToHhMm(subEffMins)}
+                                        </span>
+                                      )}
+                                    </div>
                                   </div>
-                                  <div className="min-w-0">
-                                    <div className="font-semibold text-slate-700 truncate">{sub.name}</div>
-                                    <div className="text-[9.5px] text-slate-400">{sub.code}</div>
-                                  </div>
-                                </div>
-                                <div className="col-span-3 text-right text-[11px] font-semibold">
-                                  {isPast10Mins || subEffMins === null ? (
-                                    <span className="text-slate-400">-- --</span>
-                                  ) : (
-                                    <span className={delayMins > 0 ? 'text-rose-600 font-bold' : isPassedSub ? 'text-emerald-700 font-bold' : 'text-slate-700'}>
-                                      {formatMinsToHhMm(subEffMins)}
-                                    </span>
+
+                                  {isDepartedSegment && subIdx === lastPassedSubIdx && (
+                                    <div className="bg-blue-50/90 border-y border-blue-100 px-4 py-2 grid grid-cols-12 items-center">
+                                      <div className="col-span-3" />
+                                      <div className="col-span-6 flex items-center gap-2.5">
+                                        <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md animate-pulse shrink-0">
+                                          <TrainFront className="w-3.5 h-3.5" />
+                                        </div>
+                                        <div className="text-[11px] font-extrabold text-blue-900 truncate">
+                                          Traveling to {stops[idx + 1].stationName}
+                                        </div>
+                                      </div>
+                                      <div className="col-span-3" />
+                                    </div>
                                   )}
-                                </div>
-                              </div>
-                            );
-                          })
+                                </React.Fragment>
+                              );
+                            });
+                          })()
                         )}
                       </div>
                     )}
