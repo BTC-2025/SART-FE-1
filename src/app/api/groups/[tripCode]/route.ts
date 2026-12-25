@@ -48,13 +48,17 @@ export async function POST(
     if (action === 'JOIN') {
       const name = String(body.userName || body.name || 'Member').trim();
       const memberId = userId || `MEM-${Math.floor(1000 + Math.random() * 9000)}`;
-      if (!trip.members.some((m) => m.userId === memberId)) {
+      const existing = trip.members.find((m) => m.userId === memberId);
+      if (!existing) {
         trip.members.push({
           userId: memberId,
           name,
           role: 'MEMBER',
           joinedAt: new Date().toISOString(),
         });
+        writeGroupTrips(all);
+      } else if (name && name !== 'Member' && name !== 'Traveler' && name !== 'Host' && existing.name !== name) {
+        existing.name = name;
         writeGroupTrips(all);
       }
       return NextResponse.json({

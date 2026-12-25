@@ -9,8 +9,9 @@ import type { Booking } from '@/data/mockBookings';
 
 export default function GroupTripPage() {
   const router = useRouter();
+  const [ready, setReady] = useState(false);
   const [userId, setUserId] = useState('guest');
-  const [userName, setUserName] = useState('Host');
+  const [userName, setUserName] = useState('Traveler');
   const [userBookings, setUserBookings] = useState<Booking[]>([]);
 
   useEffect(() => {
@@ -20,7 +21,14 @@ export default function GroupTripPage() {
       const rawSession = localStorage.getItem('sart_user_session');
       if (rawSession) {
         const parsed = JSON.parse(rawSession);
-        setUserName(parsed?.name || parsed?.user?.name || 'Host');
+        const u = parsed?.user || parsed;
+        const resolvedName =
+          u?.name ||
+          u?.fullName ||
+          u?.username ||
+          (typeof u?.email === 'string' && u.email.includes('@') ? u.email.split('@')[0] : '') ||
+          'Traveler';
+        setUserName(String(resolvedName));
       }
       const rawGlobal = localStorage.getItem(`sart_global_bookings_${uid}`);
       if (rawGlobal) {
@@ -28,6 +36,7 @@ export default function GroupTripPage() {
         if (Array.isArray(list)) setUserBookings(list);
       }
     } catch {}
+    setReady(true);
   }, []);
 
   return (
@@ -56,13 +65,17 @@ export default function GroupTripPage() {
           </div>
         </div>
 
-        {/* Group Trips & Bill Split Content */}
+        {/* Group Trip Content */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
-          <GroupTripsTab
-            userId={userId}
-            userName={userName}
-            userBookings={userBookings}
-          />
+          {ready ? (
+            <GroupTripsTab
+              userId={userId}
+              userName={userName}
+              userBookings={userBookings}
+            />
+          ) : (
+            <div className="py-8 text-center text-xs text-slate-500">Loading group trip...</div>
+          )}
         </div>
       </div>
     </div>

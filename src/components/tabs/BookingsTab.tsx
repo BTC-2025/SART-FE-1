@@ -1468,10 +1468,17 @@ export default function BookingsTab() {
                     const s = localStorage.getItem('sart_user_session');
                     if (s) {
                       const p = JSON.parse(s);
-                      return p?.name || p?.user?.name || 'Host';
+                      const u = p?.user || p;
+                      return (
+                        u?.name ||
+                        u?.fullName ||
+                        u?.username ||
+                        (typeof u?.email === 'string' && u.email.includes('@') ? u.email.split('@')[0] : '') ||
+                        'Traveler'
+                      );
                     }
                   } catch {}
-                  return 'Host';
+                  return 'Traveler';
                 })()}
                 userBookings={allBookingsSource}
               />

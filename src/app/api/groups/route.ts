@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
     const startDate = String(body.startDate || '').trim();
     const endDate = String(body.endDate || '').trim();
     const hostUserId = String(body.userId || 'guest').trim();
-    const hostName = String(body.userName || 'Host').trim();
+    const hostName = String(body.userName || 'Traveler').trim();
 
     if (!title || !startDate || !endDate) {
       return NextResponse.json(
