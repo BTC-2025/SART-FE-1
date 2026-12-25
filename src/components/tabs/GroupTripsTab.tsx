@@ -1,0 +1,761 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Users,
+  Plus,
+  Copy,
+  Check,
+  Receipt,
+  ArrowRight,
+  CheckCircle2,
+  UserPlus,
+  Link2,
+} from 'lucide-react';
+import type { Booking } from '../../data/mockBookings';
+import type { GroupExpense, GroupMember, GroupSettlementSummary } from '@/lib/billSplit';
+
+interface GroupTripRecord {
+  tripCode: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  members: GroupMember[];
+  expenses: GroupExpense[];
+  status: 'PLANNING' | 'ACTIVE' | 'SETTLED' | 'COMPLETED';
+  createdAt: string;
+}
+
+interface TripWithSummary {
+  trip: GroupTripRecord;
+  summary: GroupSettlementSummary;
+}
+
+interface GroupTripsTabProps {
+  userId: string;
+  userName: string;
+  userBookings: Booking[];
+}
+
+const CATEGORIES: GroupExpense['category'][] = [
+  'TRAIN',
+  'BUS',
+  'FLIGHT',
+  'HOTEL',
+  'CAB',
+  'FOOD',
+  'FUEL',
+  'OTHER',
+];
+
+export default function GroupTripsTab({
+  userId,
+  userName,
+  userBookings,
+}: GroupTripsTabProps) {
+  const [trips, setTrips] = useState<TripWithSummary[]>([]);
+  const [selectedCode, setSelectedCode] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Create Trip form
+  const [showCreate, setShowCreate] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [startDate, setStartDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 2);
+    return d.toISOString().split('T')[0];
+  });
+  const [initialFriendsText, setInitialFriendsText] = useState('');
+
+  // Join Trip
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  // Add Member
+  const [addMemberName, setAddMemberName] = useState('');
+
+  // Add Expense
+  const [showAddExpense, setShowAddExpense] = useState(false);
+  const [expTitle, setExpTitle] = useState('');
+  const [expCategory, setExpCategory] = useState<GroupExpense['category']>('OTHER');
+  const [expAmount, setExpAmount] = useState('');
+  const [expPaidBy, setExpPaidBy] = useState(userId);
+  const [expSplitType, setExpSplitType] = useState<'EQUAL' | 'EXACT' | 'PERCENTAGE'>('EQUAL');
+  const [expParticipants, setExpParticipants] = useState<string[]>([]);
+  const [expCustomValues, setExpCustomValues] = useState<Record<string, string>>({});
+  const [linkedBookingId, setLinkedBookingId] = useState('');
+
+  const fetchTrips = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/groups?userId=${encodeURIComponent(userId)}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.trips)) {
+        setTrips(data.trips);
+        if (!selectedCode && data.trips.length > 0) {
+          setSelectedCode(data.trips[0].trip.tripCode);
+        }
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  }, [userId, selectedCode]);
+
+  useEffect(() => {
+    fetchTrips();
+  }, [fetchTrips]);
+
+  const activeEntry = trips.find((t) => t.trip.tripCode === selectedCode) || trips[0] || null;
+  const activeTrip = activeEntry?.trip || null;
+  const activeSummary = activeEntry?.summary || null;
+
+  useEffect(() => {
+    if (activeTrip) {
+      setExpParticipants(activeTrip.members.map((m) => m.userId));
+      setExpPaidBy((prev) =>
+        activeTrip.members.some((m) => m.userId === prev)
+          ? prev
+          : activeTrip.members[0]?.userId || userId
+      );
+    }
+  }, [activeTrip?.tripCode, activeTrip?.members.length, userId]);
+
+  const handleCreateTrip = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg(null);
+    const extraMembers = initialFriendsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((name) => ({ name }));
+
+    const res = await fetch('/api/groups', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: newTitle,
+        startDate,
+        endDate,
+        userId,
+        userName,
+        extraMembers,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      setMsg({ type: 'err', text: data.error || 'Failed to create group trip.' });
+      return;
+    }
+    setNewTitle('');
+    setInitialFriendsText('');
+    setShowCreate(false);
+    setSelectedCode(data.trip.tripCode);
+    setMsg({ type: 'ok', text: `Created group trip ${data.trip.tripCode}!` });
+    await fetchTrips();
+  };
+
+  const handleJoinTrip = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = joinCodeInput.trim().toUpperCase();
+    if (!code) return;
+    setMsg(null);
+    const res = await fetch(`/api/groups/${encodeURIComponent(code)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'JOIN', userId, userName }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      setMsg({ type: 'err', text: data.error || 'Group trip code not found.' });
+      return;
+    }
+    setJoinCodeInput('');
+    setSelectedCode(data.trip.tripCode);
+    setMsg({ type: 'ok', text: `Joined ${data.trip.title} (${data.trip.tripCode})!` });
+    await fetchTrips();
+  };
+
+  const handleAddMember = async () => {
+    if (!activeTrip || !addMemberName.trim()) return;
+    const res = await fetch(`/api/groups/${encodeURIComponent(activeTrip.tripCode)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'ADD_MEMBER', name: addMemberName.trim() }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setAddMemberName('');
+      await fetchTrips();
+    }
+  };
+
+  const handleCopyInvite = async (code: string) => {
+    const shareText = `Join my SART Group Trip! Code: ${code} (${typeof window !== 'undefined' ? window.location.origin : ''}/booking?group=${code})`;
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(null), 2000);
+    } catch {}
+  };
+
+  const handleLinkBooking = (bId: string) => {
+    setLinkedBookingId(bId);
+    const b = userBookings.find((x) => (x.id || x.bookingId || x.pnr) === bId);
+    if (!b) return;
+    setExpTitle(`${b.number || ''} ${b.title}`.trim());
+    const amt = Number(b.transactionAmount || (b as unknown as Record<string, unknown>).fare || 0);
+    if (amt > 0) setExpAmount(String(amt));
+    const t = String(b.type || '').toUpperCase();
+    if (CATEGORIES.includes(t as GroupExpense['category'])) {
+      setExpCategory(t as GroupExpense['category']);
+    }
+  };
+
+  const handleAddExpense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeTrip) return;
+    setMsg(null);
+    const totalAmount = Number(expAmount);
+    const participantsPayload =
+      expSplitType === 'EQUAL'
+        ? expParticipants
+        : expParticipants.map((uid) => ({
+            userId: uid,
+            value: Number(expCustomValues[uid] || 0),
+          }));
+
+    const res = await fetch(`/api/groups/${encodeURIComponent(activeTrip.tripCode)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'ADD_EXPENSE',
+        userId,
+        title: expTitle,
+        category: expCategory,
+        linkedBookingId: linkedBookingId || null,
+        totalAmount,
+        paidByUserId: expPaidBy,
+        splitType: expSplitType,
+        participants: participantsPayload,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      setMsg({ type: 'err', text: data.error || 'Could not add expense.' });
+      return;
+    }
+    setExpTitle('');
+    setExpAmount('');
+    setLinkedBookingId('');
+    setShowAddExpense(false);
+    setMsg({ type: 'ok', text: 'Expense added and split calculated!' });
+    await fetchTrips();
+  };
+
+  const handleSettleAction = async (
+    action: 'MARK_PAID' | 'CONFIRM_RECEIVED',
+    fromUserId: string,
+    toUserId: string
+  ) => {
+    if (!activeTrip) return;
+    const res = await fetch(`/api/groups/${encodeURIComponent(activeTrip.tripCode)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, fromUserId, toUserId, userId }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setMsg({
+        type: 'ok',
+        text:
+          action === 'MARK_PAID'
+            ? 'Marked as paid! Waiting for creditor confirmation.'
+            : 'Payment confirmed & settled!',
+      });
+      await fetchTrips();
+    }
+  };
+
+  const getMemberName = (uid: string) =>
+    activeTrip?.members.find((m) => m.userId === uid)?.name || uid;
+
+  return (
+    <div className="space-y-4">
+      {/* Top Action Bar: Create Group Trip + Join Code */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowCreate((v) => !v)}
+            className="px-4 py-2 rounded-lg bg-[#2A1373] hover:bg-[#1e0d54] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Create Group Trip</span>
+          </button>
+          {trips.map(({ trip }) => (
+            <button
+              key={trip.tripCode}
+              type="button"
+              onClick={() => setSelectedCode(trip.tripCode)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition ${
+                activeTrip?.tripCode === trip.tripCode
+                  ? 'bg-white border-[#2A1373] text-[#2A1373] shadow-xs'
+                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+              }`}
+            >
+              {trip.title} ({trip.tripCode})
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleJoinTrip} className="flex items-center gap-2">
+          <input
+            type="text"
+            value={joinCodeInput}
+            onChange={(e) => setJoinCodeInput(e.target.value)}
+            placeholder="Join Code (e.g. GRP-8492)"
+            className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 w-44"
+          />
+          <button
+            type="submit"
+            className="px-3 py-2 rounded-lg bg-[#FF5201] hover:bg-[#e04800] text-white text-xs font-bold cursor-pointer"
+          >
+            Join Group
+          </button>
+        </form>
+      </div>
+
+      {msg && (
+        <div
+          className={`px-3.5 py-2.5 rounded-xl text-xs font-bold border ${
+            msg.type === 'ok'
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : 'bg-rose-50 text-rose-700 border-rose-200'
+          }`}
+        >
+          {msg.text}
+        </div>
+      )}
+
+      {/* Create Group Trip Form */}
+      {showCreate && (
+        <form
+          onSubmit={handleCreateTrip}
+          className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3"
+        >
+          <div className="text-sm font-extrabold text-[#2A1373]">Create New Group Trip</div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <input
+              type="text"
+              required
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Trip Title (e.g. Chennai to Vellore Weekend)"
+              className="md:col-span-2 px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold"
+            />
+            <input
+              type="date"
+              required
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold"
+            />
+            <input
+              type="date"
+              required
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              type="text"
+              value={initialFriendsText}
+              onChange={(e) => setInitialFriendsText(e.target.value)}
+              placeholder="Add friends' names separated by comma (e.g. Arun, Karthik)"
+              className="flex-1 min-w-[220px] px-3 py-2 rounded-lg border border-slate-200 text-xs"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-lg bg-[#2A1373] text-white text-xs font-bold cursor-pointer"
+            >
+              Save &amp; Generate Code
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Active Group Trip Dashboard */}
+      {loading ? (
+        <div className="p-8 text-center text-xs text-slate-500">Loading group trips...</div>
+      ) : !activeTrip || !activeSummary ? (
+        <div className="bg-white border border-dashed border-slate-300 rounded-xl p-10 text-center space-y-2">
+          <Users className="w-8 h-8 mx-auto text-[#2A1373]" />
+          <div className="text-sm font-bold text-slate-800">
+            No Group Trips Yet
+          </div>
+          <p className="text-xs text-slate-500">
+            Create a group trip for 2+ travelers or join with an invite code (e.g. GRP-8492) to plan together and split bills automatically.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {/* 1. Trip Header + Members Bar */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-extrabold text-slate-900">{activeTrip.title}</h3>
+                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-[#2A1373] text-[11px] font-extrabold">
+                    {activeTrip.tripCode}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">
+                    {activeTrip.status}
+                  </span>
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  {activeTrip.startDate} → {activeTrip.endDate} • Total Spent:{' '}
+                  <strong className="text-slate-900">₹{activeSummary.totalSpent.toLocaleString('en-IN')}</strong>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleCopyInvite(activeTrip.tripCode)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copiedCode === activeTrip.tripCode ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Copied Invite!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>+ Invite ({activeTrip.tripCode})</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddExpense((v) => !v)}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#2A1373] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Receipt className="w-3.5 h-3.5" />
+                  <span>+ Add Expense / Booking</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Members Bar */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+              {activeTrip.members.map((m) => (
+                <span
+                  key={m.userId}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-xs font-semibold text-slate-800"
+                >
+                  <span className="w-5 h-5 rounded-full bg-[#2A1373] text-white text-[10px] font-bold flex items-center justify-center">
+                    {m.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span>{m.name}</span>
+                  {m.role === 'HOST' && (
+                    <span className="text-[9px] font-extrabold text-[#FF5201]">HOST</span>
+                  )}
+                </span>
+              ))}
+              <div className="inline-flex items-center gap-1 ml-auto">
+                <input
+                  type="text"
+                  value={addMemberName}
+                  onChange={(e) => setAddMemberName(e.target.value)}
+                  placeholder="Add member name..."
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs w-36"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddMember}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <UserPlus className="w-3 h-3" /> Add
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Add Expense / Link Booking Form */}
+          {showAddExpense && (
+            <form
+              onSubmit={handleAddExpense}
+              className="bg-white border border-indigo-200 rounded-xl p-4 space-y-3 shadow-sm"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-extrabold text-[#2A1373]">
+                  Add Shared Booking or Expense
+                </div>
+                {userBookings.length > 0 && (
+                  <div className="flex items-center gap-1.5">
+                    <Link2 className="w-3.5 h-3.5 text-slate-500" />
+                    <select
+                      value={linkedBookingId}
+                      onChange={(e) => handleLinkBooking(e.target.value)}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs bg-white"
+                    >
+                      <option value="">Link an existing SART booking (optional)...</option>
+                      {userBookings.map((b, idx) => {
+                        const id = String(b.id || b.bookingId || b.pnr || idx);
+                        return (
+                          <option key={id} value={id}>
+                            {b.number} • {b.title} ({b.sourceDate})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
+                <input
+                  type="text"
+                  required
+                  value={expTitle}
+                  onChange={(e) => setExpTitle(e.target.value)}
+                  placeholder="Title (e.g. Vande Bharat 20608 / Dinner)"
+                  className="md:col-span-2 px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold"
+                />
+                <select
+                  value={expCategory}
+                  onChange={(e) => setExpCategory(e.target.value as GroupExpense['category'])}
+                  className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold bg-white"
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  step="0.01"
+                  value={expAmount}
+                  onChange={(e) => setExpAmount(e.target.value)}
+                  placeholder="Total Amount (₹)"
+                  className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Paid By</label>
+                  <select
+                    value={expPaidBy}
+                    onChange={(e) => setExpPaidBy(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold bg-white"
+                  >
+                    {activeTrip.members.map((m) => (
+                      <option key={m.userId} value={m.userId}>{m.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Split Method</label>
+                  <div className="flex gap-2">
+                    {(['EQUAL', 'EXACT', 'PERCENTAGE'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setExpSplitType(st)}
+                        className={`flex-1 py-2 rounded-lg text-xs font-bold border cursor-pointer ${
+                          expSplitType === st
+                            ? 'bg-[#2A1373] text-white border-[#2A1373]'
+                            : 'bg-white text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        {st === 'EQUAL' ? 'Equal' : st === 'EXACT' ? 'Exact (₹)' : 'Percent (%)'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Participants */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold text-slate-600">Participants</div>
+                <div className="flex flex-wrap gap-2">
+                  {activeTrip.members.map((m) => {
+                    const checked = expParticipants.includes(m.userId);
+                    return (
+                      <div key={m.userId} className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            setExpParticipants((prev) =>
+                              e.target.checked
+                                ? [...prev, m.userId]
+                                : prev.filter((id) => id !== m.userId)
+                            );
+                          }}
+                        />
+                        <span className="font-semibold">{m.name}</span>
+                        {checked && expSplitType !== 'EQUAL' && (
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            placeholder={expSplitType === 'PERCENTAGE' ? '%' : '₹'}
+                            value={expCustomValues[m.userId] || ''}
+                            onChange={(e) =>
+                              setExpCustomValues((prev) => ({ ...prev, [m.userId]: e.target.value }))
+                            }
+                            className="w-16 px-1.5 py-0.5 rounded border border-slate-300 text-xs bg-white"
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddExpense(false)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 rounded-lg bg-[#FF5201] text-white text-xs font-bold cursor-pointer"
+                >
+                  Save &amp; Split Bill
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* 2. Two-Column Expenses & Settlement Summary */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Expenses List */}
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                Shared Bookings &amp; Expenses ({activeTrip.expenses.length})
+              </div>
+              {activeTrip.expenses.length === 0 ? (
+                <div className="text-xs text-slate-500 py-6 text-center border border-dashed border-slate-200 rounded-lg">
+                  No expenses yet. Click <strong>+ Add Expense / Booking</strong> to start splitting bills.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {activeTrip.expenses.map((exp) => (
+                    <div key={exp.expenseId} className="py-2.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-[#2A1373] text-[10px] font-extrabold">
+                            {exp.category}
+                          </span>
+                          <span className="text-xs font-bold text-slate-900 truncate">{exp.title}</span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          Paid by <strong>{getMemberName(exp.paidByUserId)}</strong> • {exp.splitType} split across{' '}
+                          {exp.splits.length} {exp.splits.length === 1 ? 'person' : 'people'}
+                        </div>
+                      </div>
+                      <div className="text-sm font-extrabold text-slate-900 shrink-0">
+                        ₹{exp.totalAmount.toLocaleString('en-IN')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Settlement Summary Card */}
+            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                Who Owes Whom (Minimum Transfers)
+              </div>
+
+              {activeSummary.allSettled ? (
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>All balances are settled (₹0)!</span>
+                </div>
+              ) : activeSummary.transfers.length === 0 ? (
+                <div className="text-xs text-slate-500 py-4 text-center">
+                  Add an expense to see simplified bill settlements.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {activeSummary.transfers.map((tr, idx) => (
+                    <div
+                      key={`${tr.fromUserId}-${tr.toUserId}-${idx}`}
+                      className="p-3 rounded-xl border border-orange-200 bg-orange-50/50 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                          <span className="text-rose-600">{tr.fromName}</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                          <span className="text-emerald-700">{tr.toName}</span>
+                        </div>
+                        <span className="text-sm font-extrabold text-[#2A1373]">
+                          ₹{tr.amount.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSettleAction('MARK_PAID', tr.fromUserId, tr.toUserId)}
+                          className="flex-1 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          Mark Paid
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSettleAction('CONFIRM_RECEIVED', tr.fromUserId, tr.toUserId)}
+                          className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          Confirm Received
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Net Balances */}
+              <div className="pt-2 border-t border-slate-100 space-y-1">
+                <div className="text-[10.5px] font-bold uppercase text-slate-400">Net Balances</div>
+                {activeTrip.members.map((m) => {
+                  const bal = activeSummary.balances[m.userId] || 0;
+                  return (
+                    <div key={m.userId} className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-700">{m.name}</span>
+                      <span
+                        className={`font-bold ${
+                          bal > 0 ? 'text-emerald-600' : bal < 0 ? 'text-rose-600' : 'text-slate-500'
+                        }`}
+                      >
+                        {bal > 0
+                          ? `+₹${bal.toLocaleString('en-IN')} gets back`
+                          : bal < 0
+                          ? `-₹${Math.abs(bal).toLocaleString('en-IN')} owes`
+                          : '₹0 settled'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

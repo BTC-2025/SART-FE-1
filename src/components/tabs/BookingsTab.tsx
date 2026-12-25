@@ -14,6 +14,7 @@ import { GlobalBookingDetailModal } from './GlobalBookingDetailModal';
 import TrainTicketPdfModal, { TrainTicketModalData } from '../trains/TrainTicketPdfModal';
 import { BookingCardItem } from './BookingCardItem';
 import BerthSwapModal, { SwappedSeatInfo } from './BerthSwapModal';
+import GroupTripsTab from './GroupTripsTab';
 import { TrainPnrStatusEnquiry } from '../trains/TrainPnrStatusEnquiry';
 import { FlightPnrStatusEnquiry } from '../FlightPnrStatusEnquiry';
 import { FlightBoardingPassModal, FlightBoardingPassData } from '../FlightBoardingPassModal';
@@ -256,7 +257,7 @@ export default function BookingsTab() {
   const [trackedBooking, setTrackedBooking] = useState<Booking | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  const [overviewTab, setOverviewTab] = useState<'upcoming' | 'past' | 'cancelled'>('upcoming');
+  const [overviewTab, setOverviewTab] = useState<'upcoming' | 'past' | 'cancelled' | 'groups'>('upcoming');
   const [selectedGlobalBooking, setSelectedGlobalBooking] = useState<Booking | null>(null);
   const [selectedTicketForPdf, setSelectedTicketForPdf] = useState<TrainTicketModalData | null>(null);
   const [selectedFlightTicket, setSelectedFlightTicket] = useState<FlightBoardingPassData | null>(null);
@@ -1433,23 +1434,48 @@ export default function BookingsTab() {
                 >
                   Cancellations
                 </button>
+                <button
+                  onClick={() => { setOverviewTab('groups'); setShowAllBookings(false); }}
+                  style={{ background: 'none', border: 'none', borderBottom: overviewTab === 'groups' ? '2px solid #2A1373' : '2px solid transparent', padding: '12px 24px', cursor: 'pointer', fontWeight: 'bold', color: overviewTab === 'groups' ? '#2A1373' : '#64748b', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <i className="fa-solid fa-users"></i>
+                  <span>Group Trips &amp; Split</span>
+                </button>
               </div>
 
-              <button
-                onClick={() => setShowAllBookings(!showAllBookings)}
-                style={{ padding: '8px 20px', background: 'transparent', border: '1px solid #0ea5e9', color: '#0ea5e9', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s ease' }}
-              >
-                <span>{showAllBookings ? 'Show Less' : 'View All'}</span>
-                <i className={`fa-solid ${showAllBookings ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ fontSize: '11px' }}></i>
-              </button>
+              {overviewTab !== 'groups' && (
+                <button
+                  onClick={() => setShowAllBookings(!showAllBookings)}
+                  style={{ padding: '8px 20px', background: 'transparent', border: '1px solid #0ea5e9', color: '#0ea5e9', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s ease' }}
+                >
+                  <span>{showAllBookings ? 'Show Less' : 'View All'}</span>
+                  <i className={`fa-solid ${showAllBookings ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ fontSize: '11px' }}></i>
+                </button>
+              )}
             </div>
 
+            {overviewTab === 'groups' ? (
+              <GroupTripsTab
+                userId={getCurrentUserId() || 'guest'}
+                userName={(() => {
+                  try {
+                    const s = localStorage.getItem('sart_user_session');
+                    if (s) {
+                      const p = JSON.parse(s);
+                      return p?.name || p?.user?.name || 'Host';
+                    }
+                  } catch {}
+                  return 'Host';
+                })()}
+                userBookings={allBookingsSource}
+              />
+            ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px' }}>
               {displayedOverviewBookings.map((booking, idx) => (
                 <BookingCardItem
                   key={idx}
                   booking={booking}
-                  overviewTab={overviewTab}
+                  overviewTab={overviewTab === 'cancelled' ? 'cancelled' : overviewTab === 'past' ? 'past' : 'upcoming'}
                   onViewDetails={(b) => {
                     if (overviewTab === 'cancelled' || b.isCancelled) {
                       setSelectedGlobalBooking({ ...b, isCancelled: true });
@@ -1597,6 +1623,7 @@ export default function BookingsTab() {
                 />
               ))}
             </div>
+            )}
           </div>
 
           {/* TOP ROUTES */}
