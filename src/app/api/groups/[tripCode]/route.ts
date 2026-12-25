@@ -216,6 +216,27 @@ export async function POST(
       return NextResponse.json({ success: true, trip, summary });
     }
 
+    if (action === 'REMOVE_MEMBER') {
+      const targetMemberId = String(body.memberUserId || '').trim();
+      if (!targetMemberId) {
+        return NextResponse.json({ success: false, error: 'memberUserId is required.' }, { status: 400 });
+      }
+      const target = trip.members.find((m) => m.userId === targetMemberId);
+      if (!target) {
+        return NextResponse.json({ success: false, error: 'Member not found.' }, { status: 404 });
+      }
+      if (target.role === 'HOST') {
+        return NextResponse.json({ success: false, error: 'Cannot remove the trip host.' }, { status: 400 });
+      }
+      trip.members = trip.members.filter((m) => m.userId !== targetMemberId);
+      writeGroupTrips(all);
+      return NextResponse.json({
+        success: true,
+        trip,
+        summary: calculateSettlements(trip.members, trip.expenses),
+      });
+    }
+
     if (action === 'CLOSE_TRIP') {
       trip.status = 'COMPLETED';
       writeGroupTrips(all);

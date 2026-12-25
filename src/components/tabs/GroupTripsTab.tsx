@@ -232,6 +232,21 @@ export default function GroupTripsTab({
     }
   };
 
+  const handleRemoveMember = async (memberUserId: string) => {
+    if (!activeTrip) return;
+    const res = await fetch(`/api/groups/${encodeURIComponent(activeTrip.tripCode)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'REMOVE_MEMBER', memberUserId }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      await fetchTrips();
+    } else {
+      setMsg({ type: 'err', text: data.error || 'Could not remove member.' });
+    }
+  };
+
   const handleCopyInvite = async (code: string) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3005';
     const inviteUrl = `${origin}/group-trip?group=${code}`;
@@ -547,8 +562,18 @@ export default function GroupTripsTab({
                     {m.name.charAt(0).toUpperCase()}
                   </span>
                   <span>{m.name}</span>
-                  {m.role === 'HOST' && (
+                  {m.role === 'HOST' ? (
                     <span className="text-[9px] font-extrabold text-[#FF5201]">HOST</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveMember(m.userId)}
+                      title={`Remove ${m.name}`}
+                      aria-label={`Remove ${m.name}`}
+                      className="w-4 h-4 rounded-full hover:bg-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center text-[11px] font-bold cursor-pointer"
+                    >
+                      ×
+                    </button>
                   )}
                 </span>
               ))}
