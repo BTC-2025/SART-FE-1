@@ -43,6 +43,13 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
     booking.bookingId?.startsWith('FLT') ||
     (Boolean(booking.pnr) && (booking.pnr?.startsWith('UK') || booking.pnr?.startsWith('6E') || booking.pnr?.startsWith('IX')));
 
+  const isPass =
+    booking.type?.toLowerCase().includes('pass') ||
+    booking.title?.toLowerCase().includes('pass') ||
+    Boolean(booking.number?.toUpperCase().startsWith('PASS')) ||
+    Boolean(booking.bookingId?.toUpperCase().startsWith('PASS')) ||
+    (booking.sourceCode || '').toUpperCase() === 'PASS';
+
   const isMetro =
     booking.coach === 'METRO' ||
     booking.type?.toLowerCase() === 'metro' ||
@@ -190,7 +197,7 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
           >
             Cancel
           </button>
-          {(isTrain || isBus || isFlight || isShip) && !isMetro && !isTour && onSwapBerth && (
+          {(isTrain || isBus || isFlight || isShip) && !isMetro && !isTour && !isPass && onSwapBerth && (
             <button
               type="button"
               onClick={() => onSwapBerth(booking)}
