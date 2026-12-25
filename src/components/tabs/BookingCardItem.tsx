@@ -192,13 +192,6 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
           <button onClick={() => onViewDetails(booking)} style={{ flex: 1, padding: '10px 4px', fontSize: '13px', whiteSpace: 'nowrap', background: '#8b5cf6', color: 'white', border: 'none', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}>
             View Details
           </button>
-          <button
-            onClick={() => onCancelBooking(booking.id || booking.bookingId || booking.pnr || '')}
-            style={{ padding: '10px 8px', fontSize: '12px', whiteSpace: 'nowrap', background: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
-            title="Cancel this booking"
-          >
-            Cancel
-          </button>
           {(isTrain || isBus || isFlight || isShip) && !isMetro && !isTour && !isPass && onSwapBerth && (
             <button
               type="button"
@@ -227,6 +220,13 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
               )}
             </button>
           )}
+          <button
+            onClick={() => onCancelBooking(booking.id || booking.bookingId || booking.pnr || '')}
+            style={{ padding: '10px 8px', fontSize: '12px', whiteSpace: 'nowrap', background: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
+            title="Cancel this booking"
+          >
+            Cancel
+          </button>
         </div>
       )}
     </div>
