@@ -1168,7 +1168,10 @@ export default function TrainBookingView() {
           </div>
 
           {trainSubMode === 'tracker' ? (
-            <AllIndiaTrainTracker />
+            <AllIndiaTrainTracker
+              initialFrom={formatStationName(source)}
+              initialTo={formatStationName(destination)}
+            />
           ) : trainSubMode === 'tatkal' ? (
             <TatkalLockSimulator />
           ) : (

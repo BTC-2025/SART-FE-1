@@ -19,14 +19,30 @@ interface SearchTrainItem {
   live: RouteMapLive;
 }
 
-export default function AllIndiaTrainTracker() {
+interface AllIndiaTrainTrackerProps {
+  initialFrom?: string;
+  initialTo?: string;
+}
+
+export default function AllIndiaTrainTracker({
+  initialFrom = '',
+  initialTo = '',
+}: AllIndiaTrainTrackerProps) {
   const [query, setQuery] = useState('');
-  const [fromLocation, setFromLocation] = useState('');
-  const [toLocation, setToLocation] = useState('');
+  const [fromLocation, setFromLocation] = useState(initialFrom);
+  const [toLocation, setToLocation] = useState(initialTo);
   const [runningTodayOnly, setRunningTodayOnly] = useState(false);
   const [trains, setTrains] = useState<SearchTrainItem[]>([]);
   const [selectedTrain, setSelectedTrain] = useState<SearchTrainItem | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (initialFrom) setFromLocation(initialFrom);
+  }, [initialFrom]);
+
+  useEffect(() => {
+    if (initialTo) setToLocation(initialTo);
+  }, [initialTo]);
 
   const hasSearchInput = Boolean(query.trim() || (fromLocation.trim() && toLocation.trim()));
 
