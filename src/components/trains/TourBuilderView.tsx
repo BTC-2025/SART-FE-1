@@ -942,7 +942,7 @@ export default function TourBuilderView({
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '18px 20px' }}>
             {legs.length === 0 ? (
               <div style={{ padding: '32px', textAlign: 'center', color: '#64748b', fontSize: '13px', border: '1px dashed #cbd5e1', borderRadius: '12px' }}>
-                Add your first leg above (Train, Bike, Auto, Car, Bus, Metro, Flight, Ship, or Stop / Landmark) to build your itinerary.
+                Add your first leg above (Train, Bike, Auto, Car, Bus, Metro, Flight, Ship, or Stop / Landmark) to build your travel route.
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

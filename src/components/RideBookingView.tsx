@@ -1387,7 +1387,7 @@ export default function RideBookingView({
           disabled={routeState.distanceKm === null}
           onClick={() => setShowConfirmModal(true)}
         >
-          <span>Continue Booking &amp; View Itinerary (₹ {finalRideFare})</span>
+          <span>Continue Booking &amp; View Travel route (₹ {finalRideFare})</span>
         </button>
       </div>
       )}
@@ -1400,7 +1400,7 @@ export default function RideBookingView({
               <div>
                 <h3 className="rb-modal-title">
                   <i className="fa-solid fa-route" style={{ color: '#ea580c' }}></i>
-                  <span>Confirmed Itinerary & Live Route</span>
+                  <span>Confirmed Travel route & Live Route</span>
                 </h3>
                 <span className="rb-modal-sub">
                   Vehicle: <strong>{currentVehicleData.title} (₹{finalRideFare})</strong>
