@@ -1,8 +1,20 @@
 'use client';
 
 import React, { useState } from 'react';
-import { TrainFront, Clock, MapPin, ChevronDown, ChevronUp } from 'lucide-react';
+import { TrainFront, MapPin } from 'lucide-react';
 import { RouteMapLive, RouteMapStop } from './TrainLiveRouteMap';
+
+function addMinutesToHhMm(hhmm: string, delayMins: number): string {
+  if (!hhmm || hhmm === '--' || hhmm === 'Start' || hhmm === 'End' || delayMins <= 0) {
+    return hhmm;
+  }
+  const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return hhmm;
+  const total = (Number(m[1]) * 60 + Number(m[2]) + delayMins) % 1440;
+  const hh = String(Math.floor(total / 60)).padStart(2, '0');
+  const mm = String(total % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
 
 interface SubStationItem {
   code: string;
@@ -110,6 +122,7 @@ export default function WhereIsMyTrainTimeline({
           const isPassed = idx < currentIdx;
           const isCurrentStation = idx === currentIdx && !isBetween;
           const isDepartedSegment = idx === currentIdx && isBetween;
+          const delayMins = Number(live?.delayMinutes || 0);
 
           return (
             <div key={stop.stationCode} className="relative">
@@ -120,9 +133,24 @@ export default function WhereIsMyTrainTimeline({
               >
                 {/* Arrival Time */}
                 <div className="col-span-3 font-semibold text-slate-700">
-                  <div className={isPassed || isCurrentStation ? 'text-emerald-700 font-bold' : ''}>
-                    {stop.arrivalTime === '--' ? 'Start' : stop.arrivalTime}
-                  </div>
+                  {stop.arrivalTime === '--' ? (
+                    <div className={isPassed || isCurrentStation ? 'text-emerald-700 font-bold' : ''}>
+                      Start
+                    </div>
+                  ) : delayMins > 0 ? (
+                    <div className="flex flex-col leading-tight">
+                      <span className="line-through text-slate-400 text-[10px] font-medium">
+                        {stop.arrivalTime}
+                      </span>
+                      <span className="text-rose-600 font-bold">
+                        {addMinutesToHhMm(stop.arrivalTime, delayMins)}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className={isPassed || isCurrentStation ? 'text-emerald-700 font-bold' : ''}>
+                      {stop.arrivalTime}
+                    </div>
+                  )}
                   <div className="text-[10px] text-slate-400">{stop.distanceKm} km</div>
                 </div>
 
@@ -171,19 +199,35 @@ export default function WhereIsMyTrainTimeline({
 
                 {/* Departure Time */}
                 <div className="col-span-3 text-right font-semibold text-slate-700">
-                  <div className={isPassed || isDepartedSegment ? 'text-emerald-700 font-bold' : ''}>
-                    {stop.departureTime === '--' ? 'End' : stop.departureTime}
-                  </div>
+                  {stop.departureTime === '--' ? (
+                    <div className={isPassed || isDepartedSegment ? 'text-emerald-700 font-bold' : ''}>
+                      End
+                    </div>
+                  ) : delayMins > 0 ? (
+                    <div className="flex flex-col items-end leading-tight">
+                      <span className="line-through text-slate-400 text-[10px] font-medium">
+                        {stop.departureTime}
+                      </span>
+                      <span className="text-rose-600 font-bold">
+                        {addMinutesToHhMm(stop.departureTime, delayMins)}
+                      </span>
+                      <span className="text-[9.5px] text-rose-500 font-semibold">
+                        +{delayMins}m delay
+                      </span>
+                    </div>
+                  ) : (
+                    <div className={isPassed || isDepartedSegment ? 'text-emerald-700 font-bold' : ''}>
+                      {stop.departureTime}
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Moving Train Indicator BETWEEN two stations */}
               {isDepartedSegment && idx < stops.length - 1 && (
-                <div className="bg-blue-50/90 border-y border-blue-100 px-4 py-2 flex items-center gap-3">
-                  <div className="w-3/12 text-[10px] font-bold text-blue-700">
-                    {Math.round((live?.segmentProgress || 0.5) * 100)}% way
-                  </div>
-                  <div className="w-6/12 flex items-center gap-2.5">
+                <div className="bg-blue-50/90 border-y border-blue-100 px-4 py-2 grid grid-cols-12 items-center">
+                  <div className="col-span-3" />
+                  <div className="col-span-6 flex items-center gap-2.5">
                     <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md animate-pulse shrink-0">
                       <TrainFront className="w-3.5 h-3.5" />
                     </div>
@@ -191,45 +235,35 @@ export default function WhereIsMyTrainTimeline({
                       Traveling to {stops[idx + 1].stationName}
                     </div>
                   </div>
-                  <div className="w-3/12 text-right text-[10px] font-bold text-emerald-700 flex items-center justify-end gap-1">
-                    <Clock className="w-3 h-3" />
-                    {live?.etaNextMins ? `${live.etaNextMins}m` : ''}
-                  </div>
+                  <div className="col-span-3" />
                 </div>
               )}
 
-              {/* Clickable Between-Stations Row to Expand Intermediate Sub-Stations */}
+              {/* Blank Clickable Between-Stations Row to Expand Intermediate Sub-Stations */}
               {idx < stops.length - 1 && (() => {
                 const segKey = `${stop.stationCode}-${stops[idx + 1].stationCode}-${idx}`;
                 const isOpen = Boolean(expandedSegments[segKey]);
                 const isLoading = Boolean(loadingSeg[segKey]);
                 const subs = subStationsBySeg[segKey];
                 return (
-                  <div className="bg-slate-50/60 border-t border-slate-100">
+                  <div className="bg-slate-50/40 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={() => toggleSegmentSubStations(idx)}
-                      className="w-full grid grid-cols-12 items-center px-4 py-1.5 text-[10.5px] text-slate-500 hover:bg-indigo-50/60 hover:text-[#2A1373] transition cursor-pointer"
+                      title="Click to show sub-stations"
+                      aria-label={`Toggle sub-stations between ${stop.stationName} and ${stops[idx + 1].stationName}`}
+                      className="w-full grid grid-cols-12 items-center px-4 py-1 hover:bg-slate-100/80 transition cursor-pointer"
                     >
-                      <div className="col-span-3 text-left font-medium">
-                        {Math.max(0, (stops[idx + 1].distanceKm || 0) - (stop.distanceKm || 0))} km
-                      </div>
+                      <div className="col-span-3" />
                       <div className="col-span-6 flex items-center gap-3">
                         <div className="w-6 flex justify-center shrink-0">
-                          <div className={`w-1 h-4 ${idx < currentIdx ? 'bg-blue-600' : 'bg-slate-300'}`} />
+                          <div className={`w-1 h-4 ${idx < currentIdx ? 'bg-blue-600' : 'bg-slate-200'}`} />
                         </div>
-                        <span className="inline-flex items-center gap-1 font-semibold">
-                          {isOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                          {isLoading
-                            ? 'Loading sub-stations...'
-                            : subs
-                              ? `${subs.length} intermediate sub-stations`
-                              : 'Show sub-stations'}
-                        </span>
+                        {isLoading && (
+                          <span className="text-[10px] text-slate-400">Loading...</span>
+                        )}
                       </div>
-                      <div className="col-span-3 text-right text-[10px] text-slate-400">
-                        {isOpen ? 'Hide' : 'View'}
-                      </div>
+                      <div className="col-span-3" />
                     </button>
 
                     {isOpen && !isLoading && (
