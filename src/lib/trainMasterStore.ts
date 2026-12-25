@@ -6,6 +6,7 @@ import {
   INITIAL_TRAINS,
   TrainItem,
 } from '@/components/trainData';
+import { getAllIndiaTrainRoute, searchAllIndiaTrains } from './allIndiaRailwaysLoader';
 
 export interface StateRecord {
   _id: string;
@@ -537,7 +538,9 @@ export function searchStations(_params: { state?: string; search?: string }) {
 export async function getTrainRouteWithCoordsAsync(trainNumber: string) {
   const num = String(trainNumber || '').trim();
   const match = getAllKnownTrainsCatalog().find((t) => t.number === num);
-  if (!match) return { train: null, stops: [] };
+  if (!match) {
+    return getAllIndiaTrainRoute(num);
+  }
 
   const train: TrainMasterRecord = {
     trainNumber: match.number,
@@ -659,6 +662,14 @@ export async function searchTrainsByQueryAsync(params: {
     return true;
   });
 
+  const allIndiaMatches = await searchAllIndiaTrains({ q, from: fromQ, to: toQ });
+  const mergedNumbers = Array.from(
+    new Set([
+      ...matches.map((m) => m.number),
+      ...allIndiaMatches.map((a) => String(a.properties.number)),
+    ])
+  ).slice(0, 12);
+
   const todayIdx = new Date().getDay(); // 0=SUN..6=SAT
   const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   const todayCode = dayNames[todayIdx];
@@ -666,16 +677,17 @@ export async function searchTrainsByQueryAsync(params: {
   const monFirstIdx = todayIdx === 0 ? 6 : todayIdx - 1;
 
   const results = await Promise.all(
-    matches.slice(0, 12).map(async (m) => {
-      const { train, stops } = await getTrainRouteWithCoordsAsync(m.number);
-      const live = getTrainLiveStatus(m.number);
+    mergedNumbers.map(async (trainNum) => {
+      const { train, stops } = await getTrainRouteWithCoordsAsync(trainNum);
+      if (!train) return null;
+      const live = computeTrainLiveStatusFromStops(trainNum, stops);
       const daysArr = (train?.runningDays || []).map((d) => d.trim().toUpperCase());
       const runsToday =
         daysArr.length === 7
           ? daysArr[monFirstIdx] !== '-' && daysArr[monFirstIdx] !== 'N'
           : daysArr.includes(todayCode) || daysArr.length === 0;
       return {
-        ...train!,
+        ...train,
         runsToday,
         todayCode,
         stopsCount: stops.length,
@@ -685,7 +697,7 @@ export async function searchTrainsByQueryAsync(params: {
     })
   );
 
-  return results;
+  return results.filter(Boolean);
 }
 
 export function searchTrainsBetweenStations(params: { from?: string; to?: string; state?: string }) {
