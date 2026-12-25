@@ -403,22 +403,6 @@ export default function GroupTripsTab({
             </button>
           ))}
         </div>
-
-        <form onSubmit={handleJoinTrip} className="flex items-center gap-2">
-          <input
-            type="text"
-            value={joinCodeInput}
-            onChange={(e) => setJoinCodeInput(e.target.value)}
-            placeholder="Join Code (e.g. GRP-8492)"
-            className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 w-44"
-          />
-          <button
-            type="submit"
-            className="px-3 py-2 rounded-lg bg-[#FF5201] hover:bg-[#e04800] text-white text-xs font-bold cursor-pointer"
-          >
-            Join Group
-          </button>
-        </form>
       </div>
 
       {msg && (
