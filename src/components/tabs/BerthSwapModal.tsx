@@ -135,13 +135,46 @@ export default function BerthSwapModal({
   const bookingKey = String(booking.id || booking.bookingId || booking.pnr || '');
   const pnr = String(booking.pnr || booking.bookingId || bookingKey);
 
-  const defaultCoach = booking.coach || (isFlight ? 'Seat' : isShip ? 'Deck-2' : isBus ? 'Deck-L' : 'B2');
-  const defaultSeatNo = String(booking.berthNo || (isFlight ? '14A' : isShip ? 'C-12' : isBus ? 'L4' : '32'));
+  let parsedExtra: Record<string, any> = {};
+  try {
+    if (booking.extraData) {
+      parsedExtra =
+        typeof booking.extraData === 'string'
+          ? JSON.parse(booking.extraData)
+          : (booking.extraData as Record<string, any>);
+    }
+  } catch {}
+
+  const paxArr: any[] =
+    (booking as any).passengers ||
+    parsedExtra.passengers ||
+    parsedExtra.allPassengers ||
+    [];
+  const rawBookedBerthType =
+    (booking as any).berthType ||
+    (booking as any).berthPreference ||
+    (booking as any).seatType ||
+    parsedExtra.berthType ||
+    parsedExtra.berthPreference ||
+    parsedExtra.seatType ||
+    paxArr[0]?.berthPreference ||
+    paxArr[0]?.berthType ||
+    paxArr[0]?.seatType ||
+    '';
+  const actualBerthType =
+    String(rawBookedBerthType || '').trim() ||
+    (isFlight ? 'Window' : isShip ? 'Cabin' : isBus ? 'Sleeper' : 'Lower');
+
+  const defaultCoach = booking.coach || parsedExtra.coach || (isFlight ? 'Seat' : isShip ? 'Deck-2' : isBus ? 'Deck-L' : 'B2');
+  const defaultSeatNo = String(
+    booking.berthNo ||
+      parsedExtra.berthNo ||
+      parsedExtra.seatNumber ||
+      (isFlight ? '14A' : isShip ? 'C-12' : isBus ? 'L4' : '32')
+  );
   const defaultBerthDisplay =
     currentBerthOverride ||
-    `${defaultCoach} - ${defaultSeatNo} (${
-      isFlight ? 'Window' : isShip ? 'Cabin' : isBus ? 'Upper Sleeper' : 'Upper Berth'
-    })`;
+    `${defaultCoach} - ${defaultSeatNo} (${actualBerthType})`;
 
   const options = isFlight
     ? FLIGHT_SEAT_OPTIONS
@@ -209,7 +242,7 @@ export default function BerthSwapModal({
           travelClass: booking.classCode || booking.subType || '',
           coachOrDeck: defaultCoach,
           seatNumber: defaultSeatNo,
-          currentBerthType: isFlight ? 'Window' : isShip ? 'Cabin' : isBus ? 'Upper Sleeper' : 'Upper Berth',
+          currentBerthType: actualBerthType,
           desiredBerth,
           desiredSeatNumber,
           note,
@@ -250,7 +283,7 @@ export default function BerthSwapModal({
           acceptorReferenceId: pnr,
           acceptorCoach: defaultCoach,
           acceptorSeatNumber: defaultSeatNo,
-          acceptorBerthType: isFlight ? 'Window' : isShip ? 'Cabin' : isBus ? 'Upper Sleeper' : 'Upper Berth',
+          acceptorBerthType: actualBerthType,
           acceptorName: booking.passengerName || 'Co-Passenger',
         }),
       });
