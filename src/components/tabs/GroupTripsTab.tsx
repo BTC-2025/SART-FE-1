@@ -87,16 +87,13 @@ export default function GroupTripsTab({
   const [expCustomValues, setExpCustomValues] = useState<Record<string, string>>({});
   const [linkedBookingId, setLinkedBookingId] = useState('');
 
-  // Multi-Leg Group Route Planner (Katpadi -> Chennai -> Rameswaram -> Kanyakumari -> Chennai)
+  // Multi-Leg Group Route Planner
   const [showRoutePlanner, setShowRoutePlanner] = useState(false);
   const [vanOption, setVanOption] = useState<'8-Seater Car' | '12-Seater Van'>('8-Seater Car');
   const [routeLegs, setRouteLegs] = useState<
     { id: string; from: string; to: string; vehicle: string; category: GroupExpense['category']; amount: string }[]
   >([
-    { id: 'leg1', from: 'Katpadi', to: 'Chennai', vehicle: 'Train', category: 'TRAIN', amount: '1600' },
-    { id: 'leg2', from: 'Chennai', to: 'Rameswaram', vehicle: '8-Seater Car', category: 'CAB', amount: '8800' },
-    { id: 'leg3', from: 'Rameswaram', to: 'Kanyakumari', vehicle: 'Bike', category: 'FUEL', amount: '2400' },
-    { id: 'leg4', from: 'Kanyakumari', to: 'Chennai', vehicle: 'Flight', category: 'FLIGHT', amount: '16000' },
+    { id: 'leg1', from: '', to: '', vehicle: '', category: 'OTHER', amount: '' },
   ]);
   const [routePaidBy, setRoutePaidBy] = useState(userId);
   const [savingRoute, setSavingRoute] = useState(false);
@@ -342,12 +339,28 @@ export default function GroupTripsTab({
   const handleVanOptionChange = (nextVan: '8-Seater Car' | '12-Seater Van') => {
     setVanOption(nextVan);
     setRouteLegs((prev) =>
-      prev.map((l) =>
-        l.id === 'leg2'
-          ? { ...l, vehicle: nextVan, amount: nextVan === '12-Seater Van' ? '12000' : '8800' }
-          : l
+      prev.map((l, i) =>
+        i === prev.length - 1 ? { ...l, vehicle: nextVan, category: 'CAB' } : l
       )
     );
+  };
+
+  const handleAddRouteLeg = () => {
+    setRouteLegs((prev) => [
+      ...prev,
+      {
+        id: `leg-${Date.now()}-${prev.length + 1}`,
+        from: prev[prev.length - 1]?.to || '',
+        to: '',
+        vehicle: '',
+        category: 'OTHER',
+        amount: '',
+      },
+    ]);
+  };
+
+  const handleRemoveRouteLeg = (legId: string) => {
+    setRouteLegs((prev) => (prev.length > 1 ? prev.filter((l) => l.id !== legId) : prev));
   };
 
   const handleBookAllRouteLegs = async () => {
@@ -605,7 +618,7 @@ export default function GroupTripsTab({
                     Multi-Leg Group Trip Route (Auto-Split After Trip)
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    Katpadi → Chennai (Train) → Rameswaram (8-Seat Car / 12-Seat Van) → Kanyakumari (Bike) → Chennai (Flight)
+                    Add each leg of your group journey (Train, 8-Seater Car / 12-Seater Van, Bike, Flight) and split among all members.
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -623,6 +636,13 @@ export default function GroupTripsTab({
                       {opt}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    onClick={handleAddRouteLeg}
+                    className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                  >
+                    + Add Leg
+                  </button>
                 </div>
               </div>
 
@@ -632,10 +652,23 @@ export default function GroupTripsTab({
                     key={leg.id}
                     className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs"
                   >
-                    <div className="md:col-span-1 font-extrabold text-[#2A1373]">#{idx + 1}</div>
+                    <div className="md:col-span-1 font-extrabold text-[#2A1373] flex items-center justify-between">
+                      <span>#{idx + 1}</span>
+                      {routeLegs.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveRouteLeg(leg.id)}
+                          className="text-slate-400 hover:text-rose-600 font-bold cursor-pointer"
+                          title="Remove leg"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
                     <input
                       type="text"
                       value={leg.from}
+                      placeholder="From..."
                       onChange={(e) =>
                         setRouteLegs((prev) =>
                           prev.map((l) => (l.id === leg.id ? { ...l, from: e.target.value } : l))
@@ -646,6 +679,7 @@ export default function GroupTripsTab({
                     <input
                       type="text"
                       value={leg.to}
+                      placeholder="To..."
                       onChange={(e) =>
                         setRouteLegs((prev) =>
                           prev.map((l) => (l.id === leg.id ? { ...l, to: e.target.value } : l))
@@ -656,6 +690,7 @@ export default function GroupTripsTab({
                     <input
                       type="text"
                       value={leg.vehicle}
+                      placeholder="Vehicle (Train, 8-Seater Car, Bike, Flight)..."
                       onChange={(e) =>
                         setRouteLegs((prev) =>
                           prev.map((l) => (l.id === leg.id ? { ...l, vehicle: e.target.value } : l))
