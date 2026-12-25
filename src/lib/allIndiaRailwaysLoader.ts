@@ -102,6 +102,30 @@ function minsToHhMm(totalMins: number): string {
   return `${h}:${m}`;
 }
 
+export async function searchAllIndiaStations(query: string, limit = 15): Promise<StationPoint[]> {
+  const q = (query || '').trim().toLowerCase();
+  if (!q) return [];
+  const stations = await loadAllIndiaStations();
+  const exactCode: StationPoint[] = [];
+  const prefixMatch: StationPoint[] = [];
+  const partialMatch: StationPoint[] = [];
+
+  for (const st of stations) {
+    const code = st.code.toLowerCase();
+    const name = st.name.toLowerCase();
+    if (code === q) {
+      exactCode.push(st);
+    } else if (code.startsWith(q) || name.startsWith(q)) {
+      prefixMatch.push(st);
+    } else if (code.includes(q) || name.includes(q) || st.state.toLowerCase().includes(q)) {
+      partialMatch.push(st);
+    }
+    if (exactCode.length + prefixMatch.length + partialMatch.length >= limit * 2) break;
+  }
+
+  return [...exactCode, ...prefixMatch, ...partialMatch].slice(0, limit);
+}
+
 export async function searchAllIndiaTrains(params: {
   q?: string;
   from?: string;

@@ -1,9 +1,34 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Search, TrainFront, MapPin } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Search, TrainFront, MapPin, Calendar, ChevronDown } from 'lucide-react';
 import type { RouteMapLive, RouteMapStop } from './TrainLiveRouteMap';
 import TrainJourneyView from './TrainJourneyView';
+
+interface StationSuggestion {
+  code: string;
+  name: string;
+  state: string;
+  lat: number;
+  lng: number;
+}
+
+type DateFilterMode = 'ALL' | 'TODAY' | 'TOMORROW' | 'CALENDAR';
+const DAY_CODES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const;
+
+function getTodayIso(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatDateLabel(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
 
 interface SearchTrainItem {
   trainNumber: string;
@@ -31,7 +56,13 @@ export default function AllIndiaTrainTracker({
   const [query, setQuery] = useState('');
   const [fromLocation, setFromLocation] = useState(initialFrom);
   const [toLocation, setToLocation] = useState(initialTo);
-  const [runningTodayOnly, setRunningTodayOnly] = useState(false);
+  const [dateFilterMode, setDateFilterMode] = useState<DateFilterMode>('ALL');
+  const [customDate, setCustomDate] = useState<string>(() => getTodayIso());
+  const [showDateModal, setShowDateModal] = useState(false);
+  const [fromSuggestions, setFromSuggestions] = useState<StationSuggestion[]>([]);
+  const [toSuggestions, setToSuggestions] = useState<StationSuggestion[]>([]);
+  const [activeField, setActiveField] = useState<'from' | 'to' | null>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
   const [trains, setTrains] = useState<SearchTrainItem[]>([]);
   const [selectedTrain, setSelectedTrain] = useState<SearchTrainItem | null>(null);
   const [loading, setLoading] = useState(false);
@@ -43,6 +74,58 @@ export default function AllIndiaTrainTracker({
   useEffect(() => {
     if (initialTo) setToLocation(initialTo);
   }, [initialTo]);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setActiveField(null);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  useEffect(() => {
+    if (activeField !== 'from') return;
+    const q = fromLocation.trim();
+    if (!q) {
+      setFromSuggestions([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/trains/stations?q=${encodeURIComponent(q)}`);
+        const d = await res.json();
+        if (d.success && Array.isArray(d.stations)) {
+          setFromSuggestions(d.stations);
+        }
+      } catch {
+        setFromSuggestions([]);
+      }
+    }, 180);
+    return () => clearTimeout(t);
+  }, [fromLocation, activeField]);
+
+  useEffect(() => {
+    if (activeField !== 'to') return;
+    const q = toLocation.trim();
+    if (!q) {
+      setToSuggestions([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/trains/stations?q=${encodeURIComponent(q)}`);
+        const d = await res.json();
+        if (d.success && Array.isArray(d.stations)) {
+          setToSuggestions(d.stations);
+        }
+      } catch {
+        setToSuggestions([]);
+      }
+    }, 180);
+    return () => clearTimeout(t);
+  }, [toLocation, activeField]);
 
   const hasSearchInput = Boolean(query.trim() || (fromLocation.trim() && toLocation.trim()));
 
@@ -195,24 +278,46 @@ export default function AllIndiaTrainTracker({
     return () => clearTimeout(timer);
   }, [query, fromLocation, toLocation]);
 
+  const dateButtonLabel =
+    dateFilterMode === 'ALL'
+      ? 'All Dates'
+      : dateFilterMode === 'TODAY'
+      ? 'Today'
+      : dateFilterMode === 'TOMORROW'
+      ? 'Tomorrow'
+      : formatDateLabel(customDate);
+
+  const originStationTitle =
+    fromLocation.trim() || selectedTrain?.sourceStation || 'Origin Station';
+
+  const targetDayCode = (() => {
+    if (dateFilterMode === 'ALL') return null;
+    if (dateFilterMode === 'TODAY') return DAY_CODES[new Date().getDay()];
+    if (dateFilterMode === 'TOMORROW') return DAY_CODES[(new Date().getDay() + 1) % 7];
+    const parsed = new Date(`${customDate}T00:00:00`);
+    return Number.isNaN(parsed.getTime()) ? null : DAY_CODES[parsed.getDay()];
+  })();
+
   return (
     <div className="space-y-4">
       {/* Search Header: From / To (Google Maps Rail) + Train Number / Name */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <div ref={searchBoxRef} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-sm font-extrabold text-[#2A1373]">
             Live Train Tracker on Google Maps (All India)
           </div>
           <button
             type="button"
-            onClick={() => setRunningTodayOnly((v) => !v)}
-            className={`px-3 py-1 rounded-full text-xs font-bold border cursor-pointer transition ${
-              runningTodayOnly
-                ? 'bg-emerald-600 text-white border-emerald-600'
+            onClick={() => setShowDateModal(true)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition inline-flex items-center gap-1.5 ${
+              dateFilterMode !== 'ALL'
+                ? 'bg-[#2A1373] text-white border-[#2A1373]'
                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
-            {runningTodayOnly ? 'Showing Running Today Only' : 'Filter: Running Today'}
+            <Calendar className="w-3.5 h-3.5" />
+            <span>{dateButtonLabel}</span>
+            <ChevronDown className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -222,20 +327,80 @@ export default function AllIndiaTrainTracker({
             <input
               type="text"
               value={fromLocation}
-              onChange={(e) => setFromLocation(e.target.value)}
+              onFocus={() => setActiveField('from')}
+              onChange={(e) => {
+                setFromLocation(e.target.value);
+                setActiveField('from');
+              }}
               placeholder="From Station / City (e.g. Vellore, Delhi)..."
               className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A1373]"
             />
+            {activeField === 'from' && fromSuggestions.length > 0 && (
+              <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-slate-200 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100">
+                {fromSuggestions.map((st) => (
+                  <button
+                    key={`${st.code}-${st.name}`}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setFromLocation(st.name);
+                      setActiveField(null);
+                    }}
+                    className="w-full px-3 py-2 text-left hover:bg-indigo-50/70 flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 truncate">{st.name}</div>
+                      {st.state && (
+                        <div className="text-[10px] text-slate-500 truncate">{st.state}</div>
+                      )}
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-[#2A1373] text-[10px] font-extrabold shrink-0">
+                      {st.code}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="relative">
             <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={toLocation}
-              onChange={(e) => setToLocation(e.target.value)}
+              onFocus={() => setActiveField('to')}
+              onChange={(e) => {
+                setToLocation(e.target.value);
+                setActiveField('to');
+              }}
               placeholder="To Station / City (e.g. Chennai, Mumbai)..."
               className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A1373]"
             />
+            {activeField === 'to' && toSuggestions.length > 0 && (
+              <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-slate-200 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100">
+                {toSuggestions.map((st) => (
+                  <button
+                    key={`${st.code}-${st.name}`}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setToLocation(st.name);
+                      setActiveField(null);
+                    }}
+                    className="w-full px-3 py-2 text-left hover:bg-indigo-50/70 flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 truncate">{st.name}</div>
+                      {st.state && (
+                        <div className="text-[10px] text-slate-500 truncate">{st.state}</div>
+                      )}
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-[#2A1373] text-[10px] font-extrabold shrink-0">
+                      {st.code}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -249,6 +414,89 @@ export default function AllIndiaTrainTracker({
           </div>
         </div>
       </div>
+
+      {/* Choose Date Modal (Image 3 style) */}
+      {showDateModal && (
+        <div
+          className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-4"
+          onClick={() => setShowDateModal(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl overflow-hidden bg-[#1e2533] text-white shadow-2xl border border-slate-700"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-[#273247] px-5 py-4 text-center space-y-1 border-b border-slate-700">
+              <div className="text-xs text-slate-300 font-medium">
+                Choose the date when the train starts from
+              </div>
+              <div className="text-sm font-bold text-white truncate">
+                {originStationTitle}
+              </div>
+            </div>
+
+            <div className="p-4 space-y-2.5">
+              {(
+                [
+                  { id: 'ALL', label: 'All Dates' },
+                  { id: 'TODAY', label: 'Today' },
+                  { id: 'TOMORROW', label: 'Tomorrow' },
+                  { id: 'CALENDAR', label: 'Choose from Calendar' },
+                ] as { id: DateFilterMode; label: string }[]
+              ).map((opt) => {
+                const checked = dateFilterMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setDateFilterMode(opt.id);
+                      if (opt.id !== 'CALENDAR') {
+                        setShowDateModal(false);
+                      }
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 text-left transition cursor-pointer"
+                  >
+                    <span
+                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        checked ? 'border-sky-400' : 'border-slate-400'
+                      }`}
+                    >
+                      {checked && <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-100">{opt.label}</span>
+                  </button>
+                );
+              })}
+
+              {dateFilterMode === 'CALENDAR' && (
+                <div className="px-3 pt-1 pb-2 flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={customDate}
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setCustomDate(e.target.value);
+                        setShowDateModal(false);
+                      }
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-[#141923] border border-slate-600 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-slate-700 px-5 py-3 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowDateModal(false)}
+                className="text-sm font-bold text-slate-200 hover:text-white px-6 py-1 cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Empty State when no search entered (No default trains shown) */}
       {!hasSearchInput ? (
@@ -272,11 +520,37 @@ export default function AllIndiaTrainTracker({
       ) : (
         <div className="space-y-4">
           {(() => {
-            const visibleTrains = runningTodayOnly ? trains.filter((t) => t.runsToday !== false) : trains;
+            const visibleTrains = targetDayCode
+              ? trains.filter((t) => {
+                  if (dateFilterMode === 'TODAY' && t.runsToday === false) return false;
+                  if (Array.isArray(t.runningDays) && t.runningDays.length > 0) {
+                    return t.runningDays.some((d) =>
+                      String(d).toUpperCase().startsWith(targetDayCode)
+                    );
+                  }
+                  return true;
+                })
+              : trains;
             const activeTrain =
               visibleTrains.find((t) => t.trainNumber === selectedTrain?.trainNumber) ||
               visibleTrains[0] ||
               null;
+            if (visibleTrains.length === 0) {
+              return (
+                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
+                  <div className="text-xs font-semibold text-slate-600">
+                    No trains running on <span className="font-bold text-[#2A1373]">{dateButtonLabel}</span> for this route.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDateFilterMode('ALL')}
+                    className="px-4 py-1.5 rounded-full bg-[#2A1373] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Show All Dates
+                  </button>
+                </div>
+              );
+            }
             return (
               <>
                 <div className="flex flex-wrap gap-2">
