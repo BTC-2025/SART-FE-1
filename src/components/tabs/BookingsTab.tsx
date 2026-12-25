@@ -1394,7 +1394,7 @@ export default function BookingsTab() {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px' }}>
               {displayedOverviewBookings.map((booking, idx) => (
                 <BookingCardItem
                   key={idx}
