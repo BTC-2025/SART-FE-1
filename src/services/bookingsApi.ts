@@ -3,7 +3,11 @@
  * and live Transit/Government Gateways (IRCTC, DGCA, SRTC)
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000/api';
+const API_BASE =
+  process.env.NEXT_PUBLIC_BACKEND_URL ||
+  (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1'
+    ? ''
+    : 'http://localhost:5000/api');
 
 export interface BackendBooking {
   id: string;
@@ -34,6 +38,7 @@ export const bookingsApiClient = {
       if (type) params.append('type', type);
       if (status) params.append('status', status);
 
+      if (!API_BASE) return [];
       const res = await fetch(`${API_BASE}/bookings?${params.toString()}`, {
         headers: getAuthHeaders(),
         cache: 'no-store',
@@ -42,8 +47,7 @@ export const bookingsApiClient = {
       const json = await res.json();
       const rows = Array.isArray(json.data) ? json.data : [];
       return rows.filter((r: any) => !r.userId || String(r.userId) === String(uid));
-    } catch (e) {
-      console.warn('[bookingsApiClient] Could not reach backend, returning empty list:', e);
+    } catch {
       return [];
     }
   },
