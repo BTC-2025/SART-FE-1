@@ -2,7 +2,7 @@ import {
   ALL_STATIONS,
   ALL_TRAIN_ROUTES,
   ALL_TRAINS,
-  getTrainLiveStatus,
+  getTrainLiveStatusAsync,
   getTrainRouteWithCoordsAsync,
   searchTrainsBetweenStations,
 } from './trainMasterStore';
@@ -32,7 +32,7 @@ export const RailwayAdapter = {
         /* fallback to local store */
       }
     }
-    return getTrainLiveStatus(trainNo);
+    return getTrainLiveStatusAsync(trainNo);
   },
 
   async getTrainRoute(trainNo: string) {

@@ -723,11 +723,24 @@ export function searchTrainsBetweenStations(params: { from?: string; to?: string
     });
 }
 
+export async function getTrainLiveStatusAsync(trainNumber: string): Promise<TrainLiveState> {
+  const num = String(trainNumber || '').trim();
+  const { stops } = await getTrainRouteWithCoordsAsync(num);
+  return computeTrainLiveStatusFromStops(num, stops);
+}
+
 export function getTrainLiveStatus(trainNumber: string): TrainLiveState {
   const num = String(trainNumber || '').trim();
   const { stops } = getTrainRouteWithCoords(num);
+  return computeTrainLiveStatusFromStops(num, stops);
+}
+
+function computeTrainLiveStatusFromStops(num: string, stops: any[]): TrainLiveState {
   const map = readTelemetryMap();
-  if (map[num]) return map[num];
+  const cachedTelemetry = map[num];
+  if (cachedTelemetry && Date.now() - Number(cachedTelemetry.updatedAt || 0) < 5 * 60 * 1000) {
+    return cachedTelemetry;
+  }
 
   // Timetables are in Indian time, whatever zone the server runs in.
   const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
