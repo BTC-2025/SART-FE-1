@@ -9,7 +9,7 @@ interface BerthSwapItem {
   pnr: string;
   userId: string;
   passengerName: string;
-  mode: 'TRAIN' | 'BUS';
+  mode: 'TRAIN' | 'BUS' | 'FLIGHT' | 'SHIP';
   vehicleNumber: string;
   vehicleName: string;
   travelDate: string;
@@ -53,6 +53,24 @@ const BUS_SEAT_OPTIONS = [
   'Adjacent Seat (Together)',
 ];
 
+const FLIGHT_SEAT_OPTIONS = [
+  'Window Seat',
+  'Aisle Seat',
+  'Middle Seat',
+  'Extra Legroom / Exit Row',
+  'Front Row Seat',
+  'Adjacent Seat (Together)',
+];
+
+const SHIP_CABIN_OPTIONS = [
+  'Ocean View Cabin',
+  'Balcony Cabin',
+  'Lower Deck Berth',
+  'Upper Deck Berth',
+  'Window Lounge Seat',
+  'Adjacent Cabin / Berth',
+];
+
 export default function BerthSwapModal({
   booking,
   userId,
@@ -60,29 +78,69 @@ export default function BerthSwapModal({
   onClose,
   onSwapCompleted,
 }: BerthSwapModalProps) {
-  const isBus =
-    booking.type === 'bus' ||
-    booking.title?.toLowerCase().includes('bus') ||
-    booking.title?.toLowerCase().includes('volvo') ||
-    booking.title?.toLowerCase().includes('travels') ||
-    booking.number?.startsWith('BUS');
+  const isFlight =
+    booking.type?.toLowerCase() === 'flight' ||
+    booking.type?.toLowerCase() === 'aeroplane' ||
+    booking.type?.toLowerCase() === 'air' ||
+    Boolean((booking as unknown as Record<string, unknown>).airline) ||
+    booking.title?.toLowerCase().includes('flight') ||
+    booking.title?.toLowerCase().includes('air') ||
+    booking.bookingId?.startsWith('FLT');
 
-  const mode: 'TRAIN' | 'BUS' = isBus ? 'BUS' : 'TRAIN';
-  const vehicleNumber = String(booking.number || booking.bookingId || 'TRAIN');
-  const vehicleName = String(booking.title || (isBus ? 'Bus Service' : 'Express Train'));
+  const isShip =
+    !isFlight &&
+    (booking.type?.toLowerCase() === 'ship' ||
+      booking.type?.toLowerCase() === 'cruise' ||
+      booking.title?.toLowerCase().includes('cruise') ||
+      booking.title?.toLowerCase().includes('ship') ||
+      booking.title?.toLowerCase().includes('ferry') ||
+      booking.bookingId?.startsWith('SHP'));
+
+  const isBus =
+    !isFlight &&
+    !isShip &&
+    (booking.type === 'bus' ||
+      booking.title?.toLowerCase().includes('bus') ||
+      booking.title?.toLowerCase().includes('volvo') ||
+      booking.title?.toLowerCase().includes('travels') ||
+      booking.title?.toLowerCase().includes('scania') ||
+      booking.number?.startsWith('BUS'));
+
+  const mode: 'TRAIN' | 'BUS' | 'FLIGHT' | 'SHIP' = isFlight
+    ? 'FLIGHT'
+    : isShip
+    ? 'SHIP'
+    : isBus
+    ? 'BUS'
+    : 'TRAIN';
+  const vehicleNumber = String(booking.number || booking.bookingId || mode);
+  const vehicleName = String(
+    booking.title ||
+      (isFlight ? 'Flight' : isShip ? 'Ship / Cruise' : isBus ? 'Bus Service' : 'Express Train')
+  );
   const travelDate = String(booking.sourceDate || '');
   const bookingKey = String(booking.id || booking.bookingId || booking.pnr || '');
   const pnr = String(booking.pnr || booking.bookingId || bookingKey);
 
   let defaultBerth = currentBerthOverride || '';
   if (!defaultBerth) {
-    const coach = booking.coach || (isBus ? 'Deck-L' : 'B2');
-    const berthNo = booking.berthNo || (isBus ? 'L4' : '32');
-    defaultBerth = `${coach} - ${berthNo} (${isBus ? 'Upper Sleeper' : 'Upper Berth'})`;
+    const coach = booking.coach || (isFlight ? 'Seat' : isShip ? 'Deck-2' : isBus ? 'Deck-L' : 'B2');
+    const berthNo = booking.berthNo || (isFlight ? '14A' : isShip ? 'C-12' : isBus ? 'L4' : '32');
+    defaultBerth = `${coach} - ${berthNo} (${
+      isFlight ? 'Window' : isShip ? 'Cabin' : isBus ? 'Upper Sleeper' : 'Upper Berth'
+    })`;
   }
 
+  const options = isFlight
+    ? FLIGHT_SEAT_OPTIONS
+    : isShip
+    ? SHIP_CABIN_OPTIONS
+    : isBus
+    ? BUS_SEAT_OPTIONS
+    : TRAIN_BERTH_OPTIONS;
+
   const [currentBerth, setCurrentBerth] = useState(defaultBerth);
-  const [desiredBerth, setDesiredBerth] = useState(isBus ? BUS_SEAT_OPTIONS[0] : TRAIN_BERTH_OPTIONS[0]);
+  const [desiredBerth, setDesiredBerth] = useState(options[0]);
   const [notes, setNotes] = useState('');
   const [swaps, setSwaps] = useState<BerthSwapItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -199,7 +257,7 @@ export default function BerthSwapModal({
     }
   };
 
-  const options = isBus ? BUS_SEAT_OPTIONS : TRAIN_BERTH_OPTIONS;
+  const unitLabel = isFlight || isBus ? 'Seat' : isShip ? 'Cabin / Berth' : 'Berth';
   const openOthers = swaps.filter((s) => s.status === 'OPEN' && s.bookingId !== bookingKey);
   const myRequests = swaps.filter((s) => s.bookingId === bookingKey);
 
@@ -216,7 +274,7 @@ export default function BerthSwapModal({
         <div className="bg-[#2A1373] text-white px-5 py-4 flex items-center justify-between">
           <div>
             <div className="text-sm font-extrabold flex items-center gap-2">
-              <span>⇄ {isBus ? 'Bus Seat Swap' : 'Train Berth Swap'}</span>
+              <span>⇄ {mode === 'FLIGHT' ? 'Flight Seat Swap' : mode === 'SHIP' ? 'Ship Cabin / Berth Swap' : mode === 'BUS' ? 'Bus Seat Swap' : 'Train Berth Swap'}</span>
             </div>
             <div className="text-xs text-indigo-200 mt-0.5">
               {vehicleNumber} • {vehicleName} • {travelDate || 'Upcoming'}
@@ -236,13 +294,13 @@ export default function BerthSwapModal({
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
             <div>
               <div className="text-[11px] font-bold uppercase text-slate-500">
-                Your Current {isBus ? 'Seat' : 'Berth'}
+                Your Current {unitLabel}
               </div>
               <div className="text-sm font-extrabold text-slate-900 mt-0.5">{currentBerth}</div>
               <div className="text-[11px] text-slate-500">PNR / ID: {pnr}</div>
             </div>
             <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">
-              {isBus ? 'BUS' : 'TRAIN'}
+              {mode}
             </span>
           </div>
 

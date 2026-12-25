@@ -10,7 +10,7 @@ export interface BerthSwapRequest {
   pnr: string;
   userId: string;
   passengerName: string;
-  mode: 'TRAIN' | 'BUS';
+  mode: 'TRAIN' | 'BUS' | 'FLIGHT' | 'SHIP';
   vehicleNumber: string;
   vehicleName: string;
   travelDate: string;
@@ -77,13 +77,16 @@ export async function POST(req: NextRequest) {
     const all = readSwaps();
 
     if (action === 'POST_REQUEST') {
+      const reqMode = String(body.mode || 'TRAIN').toUpperCase();
+      const validMode: 'TRAIN' | 'BUS' | 'FLIGHT' | 'SHIP' =
+        reqMode === 'BUS' || reqMode === 'FLIGHT' || reqMode === 'SHIP' ? reqMode : 'TRAIN';
       const swap: BerthSwapRequest = {
         swapId: `SWP-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`,
         bookingId: String(body.bookingId || ''),
         pnr: String(body.pnr || ''),
         userId: String(body.userId || 'guest'),
         passengerName: String(body.passengerName || 'Passenger'),
-        mode: body.mode === 'BUS' ? 'BUS' : 'TRAIN',
+        mode: validMode,
         vehicleNumber: String(body.vehicleNumber || ''),
         vehicleName: String(body.vehicleName || ''),
         travelDate: String(body.travelDate || ''),

@@ -43,8 +43,27 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
     booking.bookingId?.startsWith('FLT') ||
     (Boolean(booking.pnr) && (booking.pnr?.startsWith('UK') || booking.pnr?.startsWith('6E') || booking.pnr?.startsWith('IX')));
 
+  const isMetro =
+    booking.coach === 'METRO' ||
+    booking.type?.toLowerCase() === 'metro' ||
+    booking.title?.toLowerCase().includes('metro') ||
+    Boolean(booking.bookingId?.startsWith('SART-HYD-')) ||
+    Boolean(booking.pnr?.startsWith('SART-HYD-'));
+
+  const isShip =
+    !isFlight &&
+    !isMetro &&
+    (booking.type?.toLowerCase() === 'ship' ||
+      booking.type?.toLowerCase() === 'cruise' ||
+      booking.title?.toLowerCase().includes('cruise') ||
+      booking.title?.toLowerCase().includes('ship') ||
+      booking.title?.toLowerCase().includes('ferry') ||
+      Boolean(booking.bookingId?.startsWith('SHP')));
+
   const isTrain =
     !isFlight &&
+    !isMetro &&
+    !isShip &&
     (booking.type === 'train' ||
       booking.title?.toLowerCase().includes('shatabdi') ||
       booking.title?.toLowerCase().includes('vande bharat') ||
@@ -171,14 +190,14 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
           >
             Cancel
           </button>
-          {(isTrain || isBus) && onSwapBerth && (
+          {(isTrain || isBus || isFlight || isShip) && !isMetro && !isTour && onSwapBerth && (
             <button
               type="button"
               onClick={() => onSwapBerth(booking)}
               style={{ padding: '10px 8px', fontSize: '12px', whiteSpace: 'nowrap', background: '#f5f3ff', color: '#2A1373', border: '1px solid #ddd6fe', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
-              title={isBus ? 'Swap Seat with co-passenger' : 'Swap Berth with co-passenger'}
+              title="Swap Berth / Seat with co-passenger"
             >
-              ⇄ {isBus ? 'Swap Seat' : 'Swap Berth'}
+              ⇄ {isBus || isFlight ? 'Swap Seat' : isShip ? 'Swap Cabin' : 'Swap Berth'}
             </button>
           )}
         </div>
