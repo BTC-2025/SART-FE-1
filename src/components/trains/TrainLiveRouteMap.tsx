@@ -56,6 +56,31 @@ function computeBearingDeg(lat1: number, lng1: number, lat2: number, lng2: numbe
   return (brng + 360) % 360;
 }
 
+function snapToTrack(lat: number, lng: number, track: [number, number][]): [number, number] {
+  if (!Array.isArray(track) || track.length < 2) return [lat, lng];
+  let bestLat = lat;
+  let bestLng = lng;
+  let bestDistSq = Infinity;
+  for (let i = 0; i < track.length - 1; i += 1) {
+    const [aLat, aLng] = track[i];
+    const [bLat, bLng] = track[i + 1];
+    const dLat = bLat - aLat;
+    const dLng = bLng - aLng;
+    const lenSq = dLat * dLat + dLng * dLng;
+    const t = lenSq > 1e-10 ? Math.max(0, Math.min(1, ((lat - aLat) * dLat + (lng - aLng) * dLng) / lenSq)) : 0;
+    const pLat = aLat + t * dLat;
+    const pLng = aLng + t * dLng;
+    const distSq = (lat - pLat) ** 2 + (lng - pLng) ** 2;
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      bestLat = pLat;
+      bestLng = pLng;
+    }
+  }
+  // Snap if within ~15km (0.15 deg) of the railway track line
+  return bestDistSq <= 0.15 * 0.15 ? [bestLat, bestLng] : [lat, lng];
+}
+
 export default function TrainLiveRouteMap({
   trainNumber,
   trainName,
@@ -242,7 +267,10 @@ export default function TrainLiveRouteMap({
           iconAnchor: isCurrentStationPin ? [19, 42] : [11, 11],
         });
 
-        L.marker([stop.lat, stop.lng], { icon: markerIcon, zIndexOffset: isCurrentStationPin ? 500 : 0 })
+        const [snappedLat, snappedLng] =
+          activeTrackPath.length > 2 ? snapToTrack(stop.lat, stop.lng, activeTrackPath) : [stop.lat, stop.lng];
+
+        L.marker([snappedLat, snappedLng], { icon: markerIcon, zIndexOffset: isCurrentStationPin ? 500 : 0 })
           .bindTooltip(
             `<div style="background: rgba(15,23,42,0.88); color: #ffffff; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; border: 1px solid rgba(255,255,255,0.25); white-space: nowrap;">${stop.stationName} (${stop.stationCode})</div>`,
             {
@@ -268,7 +296,11 @@ export default function TrainLiveRouteMap({
           iconSize: [40, 46],
           iconAnchor: [20, 44],
         });
-        L.marker([live.liveLat, live.liveLng], { icon: movingIcon, zIndexOffset: 700 })
+        const [liveSnappedLat, liveSnappedLng] =
+          activeTrackPath.length > 2
+            ? snapToTrack(live.liveLat, live.liveLng, activeTrackPath)
+            : [live.liveLat, live.liveLng];
+        L.marker([liveSnappedLat, liveSnappedLng], { icon: movingIcon, zIndexOffset: 700 })
           .bindTooltip(live.statusHeadline || `${trainNumber} Live`, { direction: 'top', offset: [0, -42] })
           .addTo(group);
       }
