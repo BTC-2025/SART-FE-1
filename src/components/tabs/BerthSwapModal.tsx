@@ -1,29 +1,40 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { X, ArrowLeftRight, CheckCircle2, Clock, ShieldCheck, Trash2, User } from 'lucide-react';
 import type { Booking } from '../../data/mockBookings';
+import { normalizeDate } from '@/lib/swapValidation';
 
-interface BerthSwapItem {
-  swapId: string;
-  bookingId: string;
-  pnr: string;
+interface SwapParty {
   userId: string;
+  bookingId: string;
+  referenceId?: string;
+  coachOrDeck?: string;
+  seatNumber: string;
+  berthType: string;
   passengerName: string;
+  age: number;
+  gender: string;
+  otpVerified?: boolean;
+}
+
+interface SwapRecord {
+  swapId: string;
   mode: 'TRAIN' | 'BUS' | 'FLIGHT' | 'SHIP';
-  vehicleNumber: string;
-  vehicleName: string;
-  travelDate: string;
-  currentBerth: string;
-  desiredBerth: string;
-  notes?: string;
-  status: 'OPEN' | 'SWAPPED' | 'CANCELLED';
-  swappedWith?: {
-    bookingId: string;
-    passengerName: string;
-    newBerth: string;
-    swappedAt: string;
+  vehicleId: string;
+  vehicleName?: string;
+  journeyDate: string;
+  travelClass?: string;
+  status: 'OPEN' | 'PENDING_REQUESTER_APPROVAL' | 'OTP_PENDING' | 'COMPLETED' | 'REJECTED' | 'EXPIRED';
+  desiredSeat: {
+    coachOrDeck?: string;
+    seatNumber?: string;
+    berthType: string;
+    note?: string;
   };
-  createdAt: string;
+  requester: SwapParty;
+  acceptor?: SwapParty | null;
+  otpExpiresAt?: string | null;
 }
 
 interface BerthSwapModalProps {
@@ -113,23 +124,24 @@ export default function BerthSwapModal({
     : isBus
     ? 'BUS'
     : 'TRAIN';
-  const vehicleNumber = String(booking.number || booking.bookingId || mode);
+
+  const vehicleId = String(booking.number || booking.bookingId || mode).trim();
   const vehicleName = String(
     booking.title ||
       (isFlight ? 'Flight' : isShip ? 'Ship / Cruise' : isBus ? 'Bus Service' : 'Express Train')
   );
   const travelDate = String(booking.sourceDate || '');
+  const normalizedJourneyDate = normalizeDate(travelDate);
   const bookingKey = String(booking.id || booking.bookingId || booking.pnr || '');
   const pnr = String(booking.pnr || booking.bookingId || bookingKey);
 
-  let defaultBerth = currentBerthOverride || '';
-  if (!defaultBerth) {
-    const coach = booking.coach || (isFlight ? 'Seat' : isShip ? 'Deck-2' : isBus ? 'Deck-L' : 'B2');
-    const berthNo = booking.berthNo || (isFlight ? '14A' : isShip ? 'C-12' : isBus ? 'L4' : '32');
-    defaultBerth = `${coach} - ${berthNo} (${
+  const defaultCoach = booking.coach || (isFlight ? 'Seat' : isShip ? 'Deck-2' : isBus ? 'Deck-L' : 'B2');
+  const defaultSeatNo = String(booking.berthNo || (isFlight ? '14A' : isShip ? 'C-12' : isBus ? 'L4' : '32'));
+  const defaultBerthDisplay =
+    currentBerthOverride ||
+    `${defaultCoach} - ${defaultSeatNo} (${
       isFlight ? 'Window' : isShip ? 'Cabin' : isBus ? 'Upper Sleeper' : 'Upper Berth'
     })`;
-  }
 
   const options = isFlight
     ? FLIGHT_SEAT_OPTIONS
@@ -139,42 +151,47 @@ export default function BerthSwapModal({
     ? BUS_SEAT_OPTIONS
     : TRAIN_BERTH_OPTIONS;
 
-  const [currentBerth, setCurrentBerth] = useState(defaultBerth);
   const [desiredBerth, setDesiredBerth] = useState(options[0]);
-  const [notes, setNotes] = useState('');
-  const [swaps, setSwaps] = useState<BerthSwapItem[]>([]);
+  const [desiredSeatNumber, setDesiredSeatNumber] = useState('');
+  const [note, setNote] = useState('');
+  const [mySwaps, setMySwaps] = useState<SwapRecord[]>([]);
+  const [offers, setOffers] = useState<SwapRecord[]>([]);
+  const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
+  const [devOtpsBySwap, setDevOtpsBySwap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const loadSwaps = useCallback(async () => {
-    setLoading(true);
+  const fetchBoard = useCallback(async () => {
     try {
       const qs = new URLSearchParams({
-        vehicleNumber,
+        vehicleId,
         mode,
+        userId,
       });
-      if (travelDate) qs.set('travelDate', travelDate);
+      if (normalizedJourneyDate) qs.set('journeyDate', normalizedJourneyDate);
       const res = await fetch(`/api/bookings/berth-swap?${qs.toString()}`, { cache: 'no-store' });
+      if (!res.ok) return;
       const data = await res.json();
-      if (data.success && Array.isArray(data.swaps)) {
-        setSwaps(data.swaps);
-      }
+      setMySwaps(Array.isArray(data.mySwaps) ? data.mySwaps : []);
+      setOffers(Array.isArray(data.coPassengerOffers) ? data.coPassengerOffers : []);
     } catch {
-      // ignore
+      // ignore polling error
     } finally {
       setLoading(false);
     }
-  }, [vehicleNumber, travelDate, mode]);
+  }, [vehicleId, normalizedJourneyDate, mode, userId]);
 
   useEffect(() => {
-    loadSwaps();
-  }, [loadSwaps]);
+    fetchBoard();
+    const timer = setInterval(fetchBoard, 10000);
+    return () => clearInterval(timer);
+  }, [fetchBoard]);
 
   const handlePostRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    setFeedback(null);
+    setStatusMsg(null);
     try {
       const res = await fetch('/api/bookings/berth-swap', {
         method: 'POST',
@@ -186,162 +203,223 @@ export default function BerthSwapModal({
           userId,
           passengerName: booking.passengerName || 'Passenger',
           mode,
-          vehicleNumber,
+          vehicleId,
           vehicleName,
-          travelDate,
-          currentBerth,
+          journeyDate: normalizedJourneyDate || travelDate,
+          travelClass: booking.classCode || booking.subType || '',
+          coachOrDeck: defaultCoach,
+          seatNumber: defaultSeatNo,
+          currentBerthType: isFlight ? 'Window' : isShip ? 'Cabin' : isBus ? 'Upper Sleeper' : 'Upper Berth',
           desiredBerth,
-          notes,
+          desiredSeatNumber,
+          note,
         }),
       });
       const data = await res.json();
-      if (data.success) {
-        setFeedback({ type: 'ok', text: `Swap request ${data.swap?.swapId} posted for ${vehicleNumber}!` });
-        setNotes('');
-        await loadSwaps();
+      if (!res.ok || !data.success) {
+        setStatusMsg({ type: 'err', text: data.error || 'Failed to post swap request.' });
       } else {
-        setFeedback({ type: 'err', text: data.message || 'Could not post swap request.' });
+        setNote('');
+        setDesiredSeatNumber('');
+        setStatusMsg({ type: 'ok', text: `Swap request ${data.swap?.swapId} posted for ${vehicleId}!` });
+        await fetchBoard();
       }
     } catch {
-      setFeedback({ type: 'err', text: 'Network error while posting swap request.' });
+      setStatusMsg({ type: 'err', text: 'Network error while posting swap request.' });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleAcceptSwap = async (item: BerthSwapItem) => {
+  const handleAcceptOffer = async (swapId: string) => {
     setSubmitting(true);
-    setFeedback(null);
+    setStatusMsg(null);
     try {
       const res = await fetch('/api/bookings/berth-swap', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'ACCEPT_SWAP',
-          swapId: item.swapId,
-          accepterBookingId: bookingKey,
-          accepterName: booking.passengerName || 'Co-Passenger',
-          accepterCurrentBerth: currentBerth,
+          action: 'ACCEPT_OFFER',
+          swapId,
+          userId,
+          mode,
+          vehicleId,
+          journeyDate: normalizedJourneyDate || travelDate,
+          travelClass: booking.classCode || booking.subType || '',
+          acceptorBookingId: bookingKey,
+          acceptorReferenceId: pnr,
+          acceptorCoach: defaultCoach,
+          acceptorSeatNumber: defaultSeatNo,
+          acceptorBerthType: isFlight ? 'Window' : isShip ? 'Cabin' : isBus ? 'Upper Sleeper' : 'Upper Berth',
+          acceptorName: booking.passengerName || 'Co-Passenger',
         }),
       });
       const data = await res.json();
-      if (data.success && data.yourNewBerth) {
-        setCurrentBerth(data.yourNewBerth);
-        onSwapCompleted(bookingKey, data.yourNewBerth);
-        setFeedback({
-          type: 'ok',
-          text: `Swapped! Your new ${isBus ? 'seat' : 'berth'} is ${data.yourNewBerth}.`,
-        });
-        await loadSwaps();
+      if (!res.ok || !data.success) {
+        setStatusMsg({ type: 'err', text: data.error || 'Unable to accept swap offer.' });
       } else {
-        setFeedback({ type: 'err', text: data.message || 'Could not complete swap.' });
+        setStatusMsg({ type: 'ok', text: 'Your details & PNR were sent to the requester for approval.' });
+        await fetchBoard();
       }
-    } catch {
-      setFeedback({ type: 'err', text: 'Network error while accepting swap.' });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleCancelSwap = async (swapId: string) => {
+  const handleApprove = async (swapId: string) => {
+    setSubmitting(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch('/api/bookings/berth-swap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'APPROVE', swapId, userId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setStatusMsg({ type: 'err', text: data.error || 'Approval failed.' });
+      } else {
+        if (data.devOtp) {
+          setDevOtpsBySwap((prev) => ({ ...prev, [swapId]: data.devOtp }));
+        }
+        setStatusMsg({ type: 'ok', text: 'Approved! Dual OTPs generated (valid for 10 min).' });
+        await fetchBoard();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReject = async (swapId: string) => {
     setSubmitting(true);
     try {
       await fetch('/api/bookings/berth-swap', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'CANCEL_REQUEST', swapId }),
+        body: JSON.stringify({ action: 'REJECT', swapId, userId }),
       });
-      await loadSwaps();
+      setStatusMsg({ type: 'ok', text: 'Offer rejected and reopened.' });
+      await fetchBoard();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async (swapId: string) => {
+    setSubmitting(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch('/api/bookings/berth-swap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'VERIFY_OTP', swapId, userId, otp: otpInputs[swapId] || '' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setStatusMsg({ type: 'err', text: data.error || 'Invalid OTP.' });
+      } else {
+        setStatusMsg({ type: 'ok', text: data.message });
+        if (data.status === 'COMPLETED' && data.yourNewBerth) {
+          onSwapCompleted(bookingKey, data.yourNewBerth);
+        }
+        await fetchBoard();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRemove = async (swapId: string) => {
+    setSubmitting(true);
+    try {
+      await fetch('/api/bookings/berth-swap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'CANCEL_REQUEST', swapId, userId }),
+      });
+      await fetchBoard();
     } finally {
       setSubmitting(false);
     }
   };
 
   const unitLabel = isFlight || isBus ? 'Seat' : isShip ? 'Cabin / Berth' : 'Berth';
-  const openOthers = swaps.filter((s) => s.status === 'OPEN' && s.bookingId !== bookingKey);
-  const myRequests = swaps.filter((s) => s.bookingId === bookingKey);
 
   return (
     <div
-      className="fixed inset-0 z-[10000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#2A1373] text-white px-5 py-4 flex items-center justify-between">
+        <div className="flex items-center justify-between bg-[#2A1373] px-5 py-4 text-white">
           <div>
-            <div className="text-sm font-extrabold flex items-center gap-2">
-              <span>⇄ {mode === 'FLIGHT' ? 'Flight Seat Swap' : mode === 'SHIP' ? 'Ship Cabin / Berth Swap' : mode === 'BUS' ? 'Bus Seat Swap' : 'Train Berth Swap'}</span>
-            </div>
-            <div className="text-xs text-indigo-200 mt-0.5">
-              {vehicleNumber} • {vehicleName} • {travelDate || 'Upcoming'}
-            </div>
+            <h2 className="flex items-center gap-2 text-base font-bold">
+              <ArrowLeftRight className="h-4 w-4 text-[#FF5201]" />
+              {mode === 'FLIGHT'
+                ? 'Flight Seat Swap'
+                : mode === 'SHIP'
+                ? 'Ship Cabin / Berth Swap'
+                : mode === 'BUS'
+                ? 'Bus Seat Swap'
+                : 'Train Berth Swap'}
+            </h2>
+            <p className="text-xs text-white/80">
+              {vehicleId} • {vehicleName} • {travelDate || normalizedJourneyDate}
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer font-bold"
+            className="rounded-full bg-white/15 p-1.5 hover:bg-white/25 cursor-pointer"
           >
-            ✕
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4">
-          {/* Current Assignment */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
-            <div>
-              <div className="text-[11px] font-bold uppercase text-slate-500">
-                Your Current {unitLabel}
-              </div>
-              <div className="text-sm font-extrabold text-slate-900 mt-0.5">{currentBerth}</div>
-              <div className="text-[11px] text-slate-500">PNR / ID: {pnr}</div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">
-              {mode}
-            </span>
-          </div>
-
-          {feedback && (
+        <div className="max-h-[80vh] space-y-5 overflow-y-auto p-5">
+          {statusMsg && (
             <div
-              className={`px-3 py-2.5 rounded-xl text-xs font-bold ${
-                feedback.type === 'ok'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-rose-50 text-rose-700 border border-rose-200'
+              className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                statusMsg.type === 'ok'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-rose-200 bg-rose-50 text-rose-700'
               }`}
             >
-              {feedback.text}
+              {statusMsg.text}
             </div>
           )}
 
-          {/* Post a Swap Request */}
-          <form onSubmit={handlePostRequest} className="border border-slate-200 rounded-xl p-3.5 space-y-3">
-            <div className="text-xs font-extrabold text-slate-800">
-              Post a {isBus ? 'Seat' : 'Berth'} Swap Request
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {/* Post Form */}
+          <form
+            onSubmit={handlePostRequest}
+            className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <h3 className="text-sm font-bold text-slate-900">
+              Post a {unitLabel} Swap Request
+            </h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Your {isBus ? 'Seat' : 'Coach / Berth'}
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Your {unitLabel}
                 </label>
                 <input
-                  type="text"
-                  value={currentBerth}
-                  onChange={(e) => setCurrentBerth(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900"
+                  readOnly
+                  value={defaultBerthDisplay}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Preferred {isBus ? 'Seat' : 'Berth'}
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Preferred {unitLabel}
                 </label>
                 <select
                   value={desiredBerth}
                   onChange={(e) => setDesiredBerth(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 bg-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                 >
                   {options.map((opt) => (
                     <option key={opt} value={opt}>
@@ -351,92 +429,202 @@ export default function BerthSwapModal({
                 </select>
               </div>
             </div>
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional note (e.g. Traveling with senior citizen)..."
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-800"
-            />
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                placeholder="Specific seat wanted (optional, e.g. B2-19)"
+                value={desiredSeatNumber}
+                onChange={(e) => setDesiredSeatNumber(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+              />
+              <input
+                placeholder="Optional note (e.g. Senior citizen)"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+              />
+            </div>
+
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 rounded-xl bg-[#2A1373] hover:bg-[#1f0d59] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+              className="w-full rounded-xl bg-[#2A1373] py-2.5 text-xs font-bold text-white hover:bg-[#1e0d54] cursor-pointer disabled:opacity-60"
             >
-              {submitting ? 'Posting...' : `Post ${isBus ? 'Seat' : 'Berth'} Swap Request`}
+              {submitting ? 'Posting...' : `Post ${unitLabel} Swap Request`}
             </button>
           </form>
 
-          {/* My Swap Requests */}
-          {myRequests.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-xs font-extrabold text-slate-800">Your Swap Requests</div>
-              {myRequests.map((reqItem) => (
-                <div
-                  key={reqItem.swapId}
-                  className="border border-indigo-200 bg-indigo-50/50 rounded-xl p-3 flex items-center justify-between gap-2 text-xs"
-                >
-                  <div>
-                    <div className="font-bold text-slate-900">
-                      {reqItem.currentBerth} → {reqItem.desiredBerth}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      {reqItem.swapId} • Status:{' '}
-                      <strong className={reqItem.status === 'SWAPPED' ? 'text-emerald-700' : 'text-[#2A1373]'}>
-                        {reqItem.status}
-                      </strong>
-                    </div>
-                  </div>
-                  {reqItem.status === 'OPEN' && (
-                    <button
-                      type="button"
-                      onClick={() => handleCancelSwap(reqItem.swapId)}
-                      className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold text-[11px] cursor-pointer"
+          {/* Your Swap Requests */}
+          <div>
+            <h3 className="mb-2 text-xs font-bold text-slate-800">Your Swap Requests</h3>
+            <div className="space-y-2.5">
+              {mySwaps.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-slate-200 p-3 text-center text-xs text-slate-500">
+                  No active requests yet.
+                </p>
+              ) : (
+                mySwaps.map((s) => {
+                  const isRequester = s.requester.userId === userId;
+                  return (
+                    <div
+                      key={s.swapId}
+                      className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5"
                     >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">
+                            {s.requester.coachOrDeck ? `${s.requester.coachOrDeck} - ` : ''}
+                            {s.requester.seatNumber} ({s.requester.berthType}) → {s.desiredSeat.berthType}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {s.swapId} • Status:{' '}
+                            <strong className="text-[#2A1373]">{s.status}</strong>
+                          </p>
+                        </div>
+                        {s.status === 'OPEN' && isRequester && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemove(s.swapId)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-100 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" /> Remove
+                          </button>
+                        )}
+                      </div>
 
-          {/* Available Co-Passenger Swap Offers */}
-          <div className="space-y-2">
-            <div className="text-xs font-extrabold text-slate-800">
-              Co-Passenger Swap Offers ({openOthers.length})
+                      {s.status === 'PENDING_REQUESTER_APPROVAL' && s.acceptor && isRequester && (
+                        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs">
+                          <p className="font-semibold text-amber-900">
+                            Match Request Received — Review Passenger Details:
+                          </p>
+                          <p className="text-slate-700">
+                            <strong>{s.acceptor.passengerName}</strong> • {s.acceptor.age} yrs •{' '}
+                            {s.acceptor.gender} • {mode === 'TRAIN' ? 'PNR' : 'ID'}:{' '}
+                            <strong>{s.acceptor.referenceId || 'Verified'}</strong> • Seat:{' '}
+                            <strong>
+                              {s.acceptor.coachOrDeck ? `${s.acceptor.coachOrDeck}-` : ''}
+                              {s.acceptor.seatNumber}
+                            </strong>
+                          </p>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleApprove(s.swapId)}
+                              className="rounded-lg bg-[#2A1373] px-3 py-1.5 font-semibold text-white cursor-pointer"
+                            >
+                              Approve &amp; Generate OTP
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleReject(s.swapId)}
+                              className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-semibold text-rose-600 cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {s.status === 'OTP_PENDING' && (
+                        <div className="space-y-2 rounded-lg border border-indigo-200 bg-white p-3 text-xs">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="flex items-center gap-1 font-semibold text-[#2A1373]">
+                              <ShieldCheck className="h-3.5 w-3.5" /> Dual-OTP Verification
+                            </span>
+                            <span className="flex items-center gap-1 text-slate-500">
+                              <Clock className="h-3 w-3" /> Expires in 10 min
+                            </span>
+                          </div>
+                          {devOtpsBySwap[s.swapId] && (
+                            <div className="rounded bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-[#2A1373]">
+                              Your OTP: <span className="font-mono">{devOtpsBySwap[s.swapId]}</span>
+                            </div>
+                          )}
+                          <div className="flex gap-2">
+                            <input
+                              maxLength={4}
+                              placeholder="Enter 4-digit OTP"
+                              value={otpInputs[s.swapId] || ''}
+                              onChange={(e) =>
+                                setOtpInputs((prev) => ({ ...prev, [s.swapId]: e.target.value }))
+                              }
+                              className="w-36 rounded-lg border border-slate-300 px-3 py-1.5 text-center font-mono text-sm tracking-widest"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleVerifyOtp(s.swapId)}
+                              className="rounded-lg bg-[#FF5201] px-4 py-1.5 font-bold text-white hover:bg-[#e04800] cursor-pointer"
+                            >
+                              Verify OTP
+                            </button>
+                          </div>
+                          <div className="flex gap-3 text-[11px]">
+                            <span className={s.requester.otpVerified ? 'font-semibold text-emerald-600' : 'text-slate-500'}>
+                              Requester OTP: {s.requester.otpVerified ? 'Verified ✓' : 'Waiting...'}
+                            </span>
+                            <span className={s.acceptor?.otpVerified ? 'font-semibold text-emerald-600' : 'text-slate-500'}>
+                              Partner OTP: {s.acceptor?.otpVerified ? 'Verified ✓' : 'Waiting...'}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {s.status === 'COMPLETED' && (
+                        <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-800">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          Seats swapped successfully!
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
+          </div>
+
+          {/* Co-Passenger Swap Offers */}
+          <div>
+            <h3 className="mb-2 text-xs font-bold text-slate-800">
+              Co-Passenger Swap Offers ({offers.length})
+            </h3>
             {loading ? (
-              <div className="text-xs text-slate-500 py-3 text-center">Checking swap offers...</div>
-            ) : openOthers.length === 0 ? (
-              <div className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-xl p-4 text-center">
-                No co-passenger swap offers yet for {vehicleNumber}. Post your request above so co-passengers can match with you.
+              <div className="py-3 text-center text-xs text-slate-500">Checking swap offers...</div>
+            ) : offers.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500">
+                No co-passenger swap offers yet for {vehicleId}. Post your request above so co-passengers can match with you.
               </div>
             ) : (
-              openOthers.map((item) => (
-                <div
-                  key={item.swapId}
-                  className="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-900">
-                      Offering: <span className="text-[#2A1373]">{item.currentBerth}</span>
-                    </div>
-                    <div className="text-[11px] text-slate-600">
-                      Wants: <strong>{item.desiredBerth}</strong> • {item.passengerName}
-                    </div>
-                    {item.notes && <div className="text-[10.5px] text-slate-400 mt-0.5">{item.notes}</div>}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => handleAcceptSwap(item)}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer"
+              <div className="space-y-2">
+                {offers.map((offer) => (
+                  <div
+                    key={offer.swapId}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5"
                   >
-                    ⇄ Accept Swap
-                  </button>
-                </div>
-              ))
+                    <div className="space-y-0.5">
+                      <span className="rounded bg-[#0A3161] px-2 py-0.5 text-[11px] font-bold text-white">
+                        {offer.requester.coachOrDeck ? `${offer.requester.coachOrDeck} - ` : ''}
+                        {offer.requester.seatNumber} ({offer.requester.berthType})
+                      </span>
+                      <p className="flex items-center gap-1 pt-1 text-xs text-slate-600">
+                        <User className="h-3 w-3 text-slate-400" />
+                        {offer.requester.passengerName} • {offer.requester.age} yrs •{' '}
+                        {offer.requester.gender}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Wants: {offer.desiredSeat.berthType}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleAcceptOffer(offer.swapId)}
+                      className="rounded-lg bg-[#2A1373] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1e0d54] cursor-pointer"
+                    >
+                      Accept Swap
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         </div>
