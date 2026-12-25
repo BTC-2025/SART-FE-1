@@ -348,28 +348,6 @@ export default function BookingsTab() {
   };
 
   useEffect(() => {
-    try {
-      const uid = getCurrentUserId() || 'guest';
-      const raw = localStorage.getItem(`sart_swapped_berths_${uid}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') setSwappedBerthsByKey(parsed);
-      }
-    } catch {}
-  }, []);
-
-  const handleSwapCompleted = (bookingKey: string, newBerth: string) => {
-    setSwappedBerthsByKey((prev) => {
-      const next = { ...prev, [bookingKey]: newBerth };
-      try {
-        const uid = getCurrentUserId() || 'guest';
-        localStorage.setItem(`sart_swapped_berths_${uid}`, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  };
-
-  useEffect(() => {
     const bump = () => setUserSyncTick((n) => n + 1);
     window.addEventListener('storage', bump);
     window.addEventListener('focus', bump);
@@ -752,7 +730,12 @@ export default function BookingsTab() {
       if (!swapped) return b;
       let nextExtra = b.extraData;
       try {
-        const parsed = typeof b.extraData === 'string' ? JSON.parse(b.extraData) : { ...(b.extraData || {}) };
+        const parsed =
+          typeof b.extraData === 'string'
+            ? JSON.parse(b.extraData)
+            : b.extraData && typeof b.extraData === 'object'
+            ? { ...(b.extraData as Record<string, any>) }
+            : {};
         parsed.coach = swapped.coachOrDeck || parsed.coach;
         parsed.berthNo = swapped.seatNumber || parsed.berthNo;
         parsed.berthType = swapped.berthType || parsed.berthType;
