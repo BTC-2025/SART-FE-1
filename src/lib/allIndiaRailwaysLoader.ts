@@ -236,3 +236,52 @@ export async function getAllIndiaTrainRoute(trainNumber: string) {
 
   return { train, stops };
 }
+
+export async function getSubStationsBetweenCoords(params: {
+  fromLat: number;
+  fromLng: number;
+  toLat: number;
+  toLng: number;
+  fromCode?: string;
+  toCode?: string;
+  fromDistKm?: number;
+  toDistKm?: number;
+}) {
+  const { fromLat, fromLng, toLat, toLng, fromCode = '', toCode = '', fromDistKm = 0, toDistKm = 0 } = params;
+  const stations = await loadAllIndiaStations();
+  const dx = toLng - fromLng;
+  const dy = toLat - fromLat;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq < 1e-8) return [];
+
+  const segLen = Math.sqrt(lenSq);
+  // Corridor width scales slightly with segment length (min ~6km, max ~18km)
+  const maxPerp = Math.min(0.16, Math.max(0.05, segLen * 0.14));
+  const fCode = fromCode.trim().toUpperCase();
+  const tCode = toCode.trim().toUpperCase();
+
+  const candidates: { code: string; name: string; state: string; lat: number; lng: number; t: number; distanceKm: number }[] = [];
+
+  for (const st of stations) {
+    if (st.code === fCode || st.code === tCode) continue;
+    const px = st.lng - fromLng;
+    const py = st.lat - fromLat;
+    const t = (px * dx + py * dy) / lenSq;
+    if (t <= 0.04 || t >= 0.96) continue;
+
+    // Perpendicular distance in degrees
+    const projX = fromLng + t * dx;
+    const projY = fromLat + t * dy;
+    const perp = Math.sqrt((st.lng - projX) ** 2 + (st.lat - projY) ** 2);
+    if (perp <= maxPerp) {
+      candidates.push({
+        ...st,
+        t,
+        distanceKm: Math.round(fromDistKm + t * Math.max(0, toDistKm - fromDistKm)),
+      });
+    }
+  }
+
+  candidates.sort((a, b) => a.t - b.t);
+  return candidates.slice(0, 20);
+}
