@@ -4,6 +4,20 @@ import React, { useState } from 'react';
 import { TrainFront, MapPin } from 'lucide-react';
 import { RouteMapLive, RouteMapStop } from './TrainLiveRouteMap';
 
+function parseHhMmToMins(hhmm?: string): number | null {
+  if (!hhmm || hhmm === '--' || hhmm === 'Start' || hhmm === 'End') return null;
+  const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function formatMinsToHhMm(totalMins: number): string {
+  const wrapped = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(wrapped / 60)).padStart(2, '0');
+  const mm = String(wrapped % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
 function addMinutesToHhMm(hhmm: string, delayMins: number): string {
   if (!hhmm || hhmm === '--' || hhmm === 'Start' || hhmm === 'End' || delayMins <= 0) {
     return hhmm;
@@ -273,25 +287,66 @@ export default function WhereIsMyTrainTimeline({
                             No intermediate sub-stations found between {stop.stationCode} and {stops[idx + 1].stationCode}.
                           </div>
                         ) : (
-                          subs.map((sub) => (
-                            <div key={sub.code} className="grid grid-cols-12 items-center px-4 py-2 text-[11px] text-slate-600">
-                              <div className="col-span-3 text-[10px] text-slate-400 font-medium">
-                                {sub.distanceKm} km
-                              </div>
-                              <div className="col-span-6 flex items-center gap-3">
-                                <div className="w-6 flex justify-center shrink-0">
-                                  <div className={`w-2 h-2 rounded-full ${idx < currentIdx ? 'bg-blue-400' : 'bg-slate-300'}`} />
+                          subs.map((sub) => {
+                            const nextStop = stops[idx + 1];
+                            const depA = parseHhMmToMins(stop.departureTime) ?? parseHhMmToMins(stop.arrivalTime);
+                            let arrB = parseHhMmToMins(nextStop?.arrivalTime) ?? parseHhMmToMins(nextStop?.departureTime);
+                            if (depA !== null && arrB !== null && arrB < depA) arrB += 1440;
+                            const segSpanKm = Math.max(1, (nextStop?.distanceKm || 0) - (stop.distanceKm || 0));
+                            const frac = Math.min(1, Math.max(0, ((sub.distanceKm || 0) - (stop.distanceKm || 0)) / segSpanKm));
+                            const subSchedMins = depA !== null && arrB !== null ? depA + (arrB - depA) * frac : null;
+                            const subEffMins = subSchedMins !== null ? subSchedMins + delayMins : null;
+
+                            const curStop = stops[currentIdx];
+                            const nextCurStop = stops[Math.min(currentIdx + 1, stops.length - 1)];
+                            const curA = parseHhMmToMins(curStop?.departureTime) ?? parseHhMmToMins(curStop?.arrivalTime);
+                            let curB = parseHhMmToMins(nextCurStop?.arrivalTime) ?? parseHhMmToMins(nextCurStop?.departureTime);
+                            if (curA !== null && curB !== null && curB < curA) curB += 1440;
+                            let trainEffMins =
+                              curA !== null
+                                ? (isBetween && curB !== null
+                                    ? curA + (curB - curA) * (live?.segmentProgress ?? 0.5)
+                                    : curA) + delayMins
+                                : null;
+                            if (trainEffMins !== null && subEffMins !== null && idx < currentIdx && trainEffMins < subEffMins) {
+                              trainEffMins += 1440;
+                            }
+
+                            const isPassedSub =
+                              idx < currentIdx ||
+                              (idx === currentIdx && isBetween && frac <= (live?.segmentProgress ?? 0.5));
+                            const isPast10Mins =
+                              isPassedSub &&
+                              trainEffMins !== null &&
+                              subEffMins !== null &&
+                              trainEffMins - subEffMins >= 10;
+
+                            return (
+                              <div key={sub.code} className="grid grid-cols-12 items-center px-4 py-2 text-[11px] text-slate-600">
+                                <div className="col-span-3 text-[10px] text-slate-400 font-medium">
+                                  {sub.distanceKm} km
                                 </div>
-                                <div className="min-w-0">
-                                  <div className="font-semibold text-slate-700 truncate">{sub.name}</div>
-                                  <div className="text-[9.5px] text-slate-400">{sub.code} • Non-stop / Sub-station</div>
+                                <div className="col-span-6 flex items-center gap-3">
+                                  <div className="w-6 flex justify-center shrink-0">
+                                    <div className={`w-2 h-2 rounded-full ${isPassedSub ? 'bg-blue-400' : 'bg-slate-300'}`} />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-slate-700 truncate">{sub.name}</div>
+                                    <div className="text-[9.5px] text-slate-400">{sub.code}</div>
+                                  </div>
+                                </div>
+                                <div className="col-span-3 text-right text-[11px] font-semibold">
+                                  {isPast10Mins || subEffMins === null ? (
+                                    <span className="text-slate-400">-- --</span>
+                                  ) : (
+                                    <span className={delayMins > 0 ? 'text-rose-600 font-bold' : isPassedSub ? 'text-emerald-700 font-bold' : 'text-slate-700'}>
+                                      {formatMinsToHhMm(subEffMins)}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
-                              <div className="col-span-3 text-right text-[10px] text-slate-400">
-                                Passes
-                              </div>
-                            </div>
-                          ))
+                            );
+                          })
                         )}
                       </div>
                     )}
