@@ -95,23 +95,39 @@ function doesTrainRunOnDay(
   return Boolean(mask[dayIndex0Sun]);
 }
 
+function parseTimeTo24hMins(val?: string): number | null {
+  if (!val || val === '--') return null;
+  const s = val.trim();
+  const m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (m12) {
+    let h = Number(m12[1]);
+    const mins = Number(m12[2]);
+    const ap = m12[3].toUpperCase();
+    if (ap === 'PM' && h < 12) h += 12;
+    if (ap === 'AM' && h === 12) h = 0;
+    return h * 60 + mins;
+  }
+  const m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (m24) {
+    return Number(m24[1]) * 60 + Number(m24[2]);
+  }
+  return null;
+}
+
 function format12hShort(hhmm?: string): string {
-  if (!hhmm || hhmm === '--') return '--';
-  const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
-  if (!m) return hhmm;
-  const h24 = Number(m[1]);
-  const mins = m[2];
+  const total = parseTimeTo24hMins(hhmm);
+  if (total === null) return hhmm && hhmm !== '--' ? hhmm : '--';
+  const h24 = Math.floor(total / 60) % 24;
+  const mins = String(total % 60).padStart(2, '0');
   const suffix = h24 >= 12 ? 'PM' : 'AM';
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   return `${h12}:${mins} ${suffix}`;
 }
 
 function computeDurationText(dep?: string, arr?: string): string {
-  const m1 = dep?.trim().match(/^(\d{1,2}):(\d{2})$/);
-  const m2 = arr?.trim().match(/^(\d{1,2}):(\d{2})$/);
-  if (!m1 || !m2) return '—';
-  const t1 = Number(m1[1]) * 60 + Number(m1[2]);
-  let t2 = Number(m2[1]) * 60 + Number(m2[2]);
+  const t1 = parseTimeTo24hMins(dep);
+  let t2 = parseTimeTo24hMins(arr);
+  if (t1 === null || t2 === null) return '—';
   if (t2 <= t1) t2 += 1440;
   const diff = t2 - t1;
   const h = Math.floor(diff / 60);
