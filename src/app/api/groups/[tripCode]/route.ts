@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { calculateSettlements, GroupExpense, SplitEntry } from '@/lib/billSplit';
-import { readGroupTrips, writeGroupTrips } from '../route';
+import { readGroupTrips, writeGroupTrips } from '@/lib/groupTripsStore';
 
 export const dynamic = 'force-dynamic';
 
