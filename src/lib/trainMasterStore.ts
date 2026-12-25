@@ -223,8 +223,6 @@ const STATION_COORDS_GAZETTEER: Record<string, { lat: number; lng: number }> = {
   KMU: { lat: 10.9554, lng: 79.3834 },
   TJ: { lat: 10.7796, lng: 79.1378 },
   CHZ: { lat: 17.4561, lng: 78.6095 },
-  BZA: { lat: 16.5186, lng: 80.6200 },
-  GDR: { lat: 14.1487, lng: 79.8504 },
   VKI: { lat: 13.9585, lng: 79.5833 },
   KHT: { lat: 13.7498, lng: 79.6996 },
   RU: { lat: 13.6354, lng: 79.5122 },
