@@ -275,27 +275,33 @@ export default function WhereIsMyTrainTimeline({
                 const subs = subStationsBySeg[segKey];
                 return (
                   <div className="bg-slate-50/40 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => toggleSegmentSubStations(idx)}
-                      title="Click to show sub-stations"
-                      aria-label={`Toggle sub-stations between ${stop.stationName} and ${stops[idx + 1].stationName}`}
-                      className="w-full grid grid-cols-12 items-center px-4 py-1 hover:bg-slate-100/80 transition cursor-pointer"
-                    >
-                      <div className="col-span-3" />
-                      <div className="col-span-6 flex items-center gap-3">
-                        <div className="w-6 flex justify-center shrink-0">
-                          <div className={`w-1 h-4 ${idx < currentIdx ? 'bg-blue-600' : 'bg-slate-200'}`} />
+                    {(!isOpen || isLoading) && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSegmentSubStations(idx)}
+                        title="Click to show sub-stations"
+                        aria-label={`Toggle sub-stations between ${stop.stationName} and ${stops[idx + 1].stationName}`}
+                        className="w-full grid grid-cols-12 items-center px-4 py-1 hover:bg-slate-100/80 transition cursor-pointer"
+                      >
+                        <div className="col-span-3" />
+                        <div className="col-span-6 flex items-center gap-3">
+                          <div className="w-6 flex justify-center shrink-0">
+                            <div className={`w-1 h-4 ${idx < currentIdx ? 'bg-blue-600' : 'bg-slate-200'}`} />
+                          </div>
+                          {isLoading && (
+                            <span className="text-[10px] text-slate-400">Loading...</span>
+                          )}
                         </div>
-                        {isLoading && (
-                          <span className="text-[10px] text-slate-400">Loading...</span>
-                        )}
-                      </div>
-                      <div className="col-span-3" />
-                    </button>
+                        <div className="col-span-3" />
+                      </button>
+                    )}
 
                     {isOpen && !isLoading && (
-                      <div className="divide-y divide-slate-100/80 bg-white/80">
+                      <div
+                        onClick={() => toggleSegmentSubStations(idx)}
+                        title="Click to hide sub-stations"
+                        className="divide-y divide-slate-100/80 bg-white/80 cursor-pointer"
+                      >
                         {(!subs || subs.length === 0) ? (
                           <div className="px-4 py-2 text-[10.5px] text-slate-400 text-center">
                             No intermediate sub-stations found between {stop.stationCode} and {stops[idx + 1].stationCode}.
