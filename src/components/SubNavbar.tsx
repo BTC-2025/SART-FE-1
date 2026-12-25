@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useSartStore } from '../store/useSartStore';
 import './SubNavbar.css';
 import CustomizeDockModal, {
@@ -60,6 +60,8 @@ const MY_SERVE_OPTIONS = [
 export default function SubNavbar() {
   const { activeTab, setActiveTab, activeRideMode, setActiveRideMode, isBitToolOpen } = useSartStore();
   const router = useRouter();
+  const pathname = usePathname();
+  const isBookingPage = pathname === '/booking' || pathname?.startsWith('/booking/');
 
   // State for customize shortcuts modal
   const [isDockModalOpen, setIsDockModalOpen] = useState(false);
@@ -67,10 +69,6 @@ export default function SubNavbar() {
   // State for My Serve dropdown menu
   const [isMyServeOpen, setIsMyServeOpen] = useState(false);
   const myServeRef = useRef<HTMLDivElement>(null);
-
-  // State for Truck dropdown menu
-  const [isTruckMenuOpen, setIsTruckMenuOpen] = useState(false);
-  const truckMenuRef = useRef<HTMLDivElement>(null);
 
   // Authentication requirement modal & pending target
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -97,14 +95,11 @@ export default function SubNavbar() {
     } catch (e) { }
   }, []);
 
-  // Click outside listener for My Serve & Truck dropdowns
+  // Click outside listener for My Serve dropdown
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (myServeRef.current && !myServeRef.current.contains(event.target as Node)) {
         setIsMyServeOpen(false);
-      }
-      if (truckMenuRef.current && !truckMenuRef.current.contains(event.target as Node)) {
-        setIsTruckMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -217,104 +212,10 @@ export default function SubNavbar() {
           {activeShortcuts.map((shortcut) => {
             const normalizedShortcutMode = shortcut.id === 'train_ride' ? 'train' : shortcut.id === 'flight_ride' ? 'flight' : shortcut.id;
             const currentMode = activeRideMode || 'bike';
-            const isTruck = shortcut.type === 'carrier' || shortcut.name === 'Truck';
             const isActive =
               shortcut.type === 'ride'
                 ? activeTab === 'ride' && (currentMode === normalizedShortcutMode || currentMode === shortcut.id)
                 : activeTab === shortcut.type;
-
-            if (isTruck) {
-              return (
-                <div key={shortcut.id} ref={truckMenuRef} style={{ position: 'relative', display: 'inline-block' }}>
-                  <button
-                    type="button"
-                    className={`subnav-quick-btn ${isActive || isTruckMenuOpen ? 'active' : ''}`}
-                    onClick={() => setIsTruckMenuOpen((prev) => !prev)}
-                    title={shortcut.name}
-                    aria-expanded={isTruckMenuOpen}
-                  >
-                    <i className={`fa-solid ${shortcut.icon}`}></i>
-                    <span>{shortcut.name}</span>
-                    <i
-                      className={`fa-solid fa-chevron-${isTruckMenuOpen ? 'up' : 'down'}`}
-                      style={{ fontSize: '10px', marginLeft: '4px', opacity: 0.75 }}
-                    ></i>
-                  </button>
-
-                  {isTruckMenuOpen && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: 'calc(100% + 6px)',
-                        left: 0,
-                        minWidth: '190px',
-                        background: '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '12px',
-                        boxShadow: '0 14px 30px rgba(15, 23, 42, 0.16)',
-                        padding: '6px',
-                        zIndex: 9999,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '4px',
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsTruckMenuOpen(false);
-                          router.push('/tracks/findvehicle');
-                        }}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          width: '100%',
-                          padding: '8px 12px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          background: 'transparent',
-                          color: '#0f172a',
-                          fontSize: '13px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                        }}
-                      >
-                        <i className="fa-solid fa-magnifying-glass" style={{ color: '#2A1373' }}></i>
-                        <span>Find Vehicle</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsTruckMenuOpen(false);
-                          setActiveTab('carrier');
-                          router.push('/booking');
-                        }}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          width: '100%',
-                          padding: '8px 12px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          background: 'transparent',
-                          color: '#475569',
-                          fontSize: '13px',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                        }}
-                      >
-                        <i className="fa-solid fa-clock-rotate-left" style={{ color: '#64748b' }}></i>
-                        <span>Booking History</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            }
 
             return (
               <button
@@ -341,6 +242,26 @@ export default function SubNavbar() {
             <i className="fa-solid fa-plus subnav-customize-plus-icon"></i>
             <span className="subnav-customize-text">Shortcut</span>
           </button>
+
+          {/* Find Vehicle Button — shown ONLY on /booking page */}
+          {isBookingPage && (
+            <button
+              type="button"
+              className="subnav-quick-btn"
+              onClick={() => router.push('/tracks/findvehicle')}
+              title="Find Vehicle"
+              style={{
+                background: '#2A1373',
+                color: '#ffffff',
+                borderRadius: '9999px',
+                padding: '6px 14px',
+                fontWeight: 700,
+              }}
+            >
+              <i className="fa-solid fa-magnifying-glass"></i>
+              <span>Find Vehicle</span>
+            </button>
+          )}
         </div>
 
         {/* 2. Center: Empty or Spacing for balanced layout */}
