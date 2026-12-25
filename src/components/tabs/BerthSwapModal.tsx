@@ -35,6 +35,7 @@ interface SwapRecord {
   requester: SwapParty;
   acceptor?: SwapParty | null;
   otpExpiresAt?: string | null;
+  myOtp?: string | null;
 }
 
 interface BerthSwapModalProps {
@@ -568,9 +569,9 @@ export default function BerthSwapModal({
                               <Clock className="h-3 w-3" /> Expires in 10 min
                             </span>
                           </div>
-                          {devOtpsBySwap[s.swapId] && (
+                          {(s.myOtp || devOtpsBySwap[s.swapId]) && (
                             <div className="rounded bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-[#2A1373]">
-                              Your OTP: <span className="font-mono">{devOtpsBySwap[s.swapId]}</span>
+                              Your OTP: <span className="font-mono">{s.myOtp || devOtpsBySwap[s.swapId]}</span>
                             </div>
                           )}
                           <div className="flex gap-2">

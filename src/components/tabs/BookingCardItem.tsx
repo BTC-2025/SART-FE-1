@@ -11,6 +11,7 @@ interface BookingCardProps {
   onDownloadTicket: (b: Booking) => void;
   onCancelBooking: (id: string) => void;
   onSwapBerth?: (b: Booking) => void;
+  swapBadgeText?: string | null;
 }
 
 export const BookingCardItem: React.FC<BookingCardProps> = ({
@@ -19,7 +20,8 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
   onViewDetails,
   onDownloadTicket,
   onCancelBooking,
-  onSwapBerth
+  onSwapBerth,
+  swapBadgeText
 }) => {
   const isFlight =
     booking.type === 'flight' ||
@@ -201,10 +203,28 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
             <button
               type="button"
               onClick={() => onSwapBerth(booking)}
-              style={{ padding: '10px 8px', fontSize: '12px', whiteSpace: 'nowrap', background: '#f5f3ff', color: '#2A1373', border: '1px solid #ddd6fe', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
+              style={{
+                padding: '10px 8px',
+                fontSize: '12px',
+                whiteSpace: 'nowrap',
+                background: swapBadgeText ? '#FF5201' : '#f5f3ff',
+                color: swapBadgeText ? '#ffffff' : '#2A1373',
+                border: swapBadgeText ? '1px solid #FF5201' : '1px solid #ddd6fe',
+                borderRadius: '6px',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px'
+              }}
               title="Swap Berth / Seat with co-passenger"
             >
-              ⇄ {isBus || isFlight ? 'Swap Seat' : isShip ? 'Swap Cabin' : 'Swap Berth'}
+              <span>⇄ {isBus || isFlight ? 'Swap Seat' : isShip ? 'Swap Cabin' : 'Swap Berth'}</span>
+              {swapBadgeText && (
+                <span style={{ background: '#ffffff', color: '#FF5201', borderRadius: '9999px', padding: '1px 6px', fontSize: '10px', fontWeight: 800 }}>
+                  {swapBadgeText}
+                </span>
+              )}
             </button>
           )}
         </div>

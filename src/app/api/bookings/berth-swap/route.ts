@@ -28,6 +28,7 @@ export interface SwapParty {
   gender: 'Male' | 'Female' | 'Other';
   travelClass?: string;
   otpHash?: string | null;
+  devOtp?: string | null;
   otpVerified?: boolean;
   otpAttempts?: number;
 }
@@ -85,13 +86,20 @@ function sanitizeParty(party: SwapParty | null, hideReference = false): SwapPart
   if (!party) return null;
   const copy = { ...party };
   delete copy.otpHash;
+  delete copy.devOtp;
   if (hideReference) copy.referenceId = '';
   return copy;
 }
 
-function sanitizeSwap(s: BerthSwapRecord, hideRequesterRef = false) {
+function sanitizeSwap(s: BerthSwapRecord, hideRequesterRef = false, viewerUserId = '') {
+  let myOtp: string | null = null;
+  if (s.status === 'OTP_PENDING' && viewerUserId) {
+    if (s.requester?.userId === viewerUserId) myOtp = s.requester.devOtp || null;
+    else if (s.acceptor?.userId === viewerUserId) myOtp = s.acceptor.devOtp || null;
+  }
   return {
     ...s,
+    myOtp,
     requester: sanitizeParty(s.requester, hideRequesterRef),
     acceptor: sanitizeParty(s.acceptor, false),
   };
@@ -121,17 +129,17 @@ export async function GET(req: NextRequest) {
 
   const mySwaps = matching
     .filter((s) => !userId || s.requester?.userId === userId || s.acceptor?.userId === userId)
-    .map((s) => sanitizeSwap(s, false));
+    .map((s) => sanitizeSwap(s, false, userId));
 
   const coPassengerOffers = matching
     .filter((s) => s.status === 'OPEN' && (!userId || s.requester?.userId !== userId))
-    .map((s) => sanitizeSwap(s, true));
+    .map((s) => sanitizeSwap(s, true, userId));
 
   return NextResponse.json({
     success: true,
     mySwaps,
     coPassengerOffers,
-    swaps: matching.map((s) => sanitizeSwap(s, false)),
+    swaps: matching.map((s) => sanitizeSwap(s, false, userId)),
   });
 }
 
@@ -267,8 +275,8 @@ export async function POST(req: NextRequest) {
         ...target,
         status: 'OTP_PENDING',
         otpExpiresAt: expiresAt,
-        requester: { ...target.requester, otpHash: hashOtp(otpA), otpVerified: false, otpAttempts: 0 },
-        acceptor: { ...target.acceptor, otpHash: hashOtp(otpB), otpVerified: false, otpAttempts: 0 },
+        requester: { ...target.requester, otpHash: hashOtp(otpA), devOtp: otpA, otpVerified: false, otpAttempts: 0 },
+        acceptor: { ...target.acceptor, otpHash: hashOtp(otpB), devOtp: otpB, otpVerified: false, otpAttempts: 0 },
       };
       writeSwaps(all);
       return NextResponse.json({
@@ -276,8 +284,7 @@ export async function POST(req: NextRequest) {
         status: 'OTP_PENDING',
         otpExpiresAt: expiresAt,
         devOtp: userId === target.requester.userId ? otpA : otpB,
-        devOtps: { requester: otpA, acceptor: otpB },
-        swap: sanitizeSwap(all[idx], false),
+        swap: sanitizeSwap(all[idx], false, userId),
         message: 'Approval confirmed. Dual OTPs generated (valid 10 min).',
       });
     }

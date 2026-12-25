@@ -272,6 +272,40 @@ export default function BookingsTab() {
   const [metroQrIndex, setMetroQrIndex] = useState(0);
   const [swapTargetBooking, setSwapTargetBooking] = useState<Booking | null>(null);
   const [swappedBerthsByKey, setSwappedBerthsByKey] = useState<Record<string, string>>({});
+  const [activeSwapsForUser, setActiveSwapsForUser] = useState<any[]>([]);
+
+  useEffect(() => {
+    const uid = getCurrentUserId() || 'guest';
+    const pollUserSwaps = async () => {
+      try {
+        const res = await fetch(`/api/bookings/berth-swap?userId=${encodeURIComponent(uid)}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.mySwaps)) {
+          setActiveSwapsForUser(data.mySwaps);
+        }
+      } catch {}
+    };
+    pollUserSwaps();
+    const timer = setInterval(pollUserSwaps, 10000);
+    return () => clearInterval(timer);
+  }, [userSyncTick]);
+
+  const getSwapBadgeForBooking = (b: Booking): string | null => {
+    const bKey = String(b.id || b.bookingId || b.pnr || '');
+    const vId = String(b.number || b.bookingId || '').trim().toLowerCase();
+    const hit = activeSwapsForUser.find(
+      (s) =>
+        (s.status === 'PENDING_REQUESTER_APPROVAL' || s.status === 'OTP_PENDING') &&
+        (s.requester?.bookingId === bKey ||
+          s.acceptor?.bookingId === bKey ||
+          (vId && String(s.vehicleId || '').toLowerCase() === vId))
+    );
+    if (!hit) return null;
+    if (hit.status === 'PENDING_REQUESTER_APPROVAL') return '1 Request';
+    if (hit.status === 'OTP_PENDING') return 'Enter OTP';
+    return null;
+  };
 
   useEffect(() => {
     try {
@@ -1509,6 +1543,7 @@ export default function BookingsTab() {
                   }}
                   onCancelBooking={handleCancelBooking}
                   onSwapBerth={(b) => setSwapTargetBooking(b)}
+                  swapBadgeText={getSwapBadgeForBooking(booking)}
                 />
               ))}
             </div>
