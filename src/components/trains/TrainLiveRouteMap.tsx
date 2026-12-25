@@ -345,6 +345,16 @@ export default function TrainLiveRouteMap({
     stops.findIndex((s) => s.stationCode === (live?.currentStationCode || stops[0]?.stationCode))
   );
   const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [isSheetCollapsed, setIsSheetCollapsed] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (mapInstanceRef.current && typeof mapInstanceRef.current.invalidateSize === 'function') {
+        mapInstanceRef.current.invalidateSize();
+      }
+    }, 60);
+    return () => clearTimeout(t);
+  }, [isSheetCollapsed]);
 
   const minsAgo = live?.updatedAt
     ? Math.max(0, Math.round((Date.now() - live.updatedAt) / 60000))
@@ -406,7 +416,11 @@ export default function TrainLiveRouteMap({
   return (
     <div className="rounded-2xl overflow-hidden border border-slate-700 bg-[#0b1320] text-white shadow-xl">
       {/* Map Area: Google Maps Satellite + Transit Direction Overlay */}
-      <div className="relative w-full h-[220px] sm:h-[250px]">
+      <div
+        className={`relative w-full transition-all duration-200 ${
+          isSheetCollapsed ? 'h-[380px] sm:h-[420px]' : 'h-[220px] sm:h-[250px]'
+        }`}
+      >
         <div ref={mapContainerRef} className="w-full h-full z-0" />
 
         {/* Left Satellite / Road Layer Toggle */}
@@ -449,10 +463,24 @@ export default function TrainLiveRouteMap({
       </div>
 
       {/* Bottom Live Status & Transit Timeline Sheet */}
-      <div className="bg-[#1b2232] px-4 pt-2.5 pb-4 space-y-3 border-t border-slate-800">
-        <div className="w-10 h-1 bg-slate-500/70 rounded-full mx-auto" />
+      <div
+        className={`bg-[#1b2232] px-4 border-t border-slate-800 transition-all duration-200 ${
+          isSheetCollapsed ? 'py-2' : 'pt-2 pb-4 space-y-3'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setIsSheetCollapsed((v) => !v)}
+          title={isSheetCollapsed ? 'Show live status card' : 'Hide live status card (map only)'}
+          aria-label={isSheetCollapsed ? 'Expand live status card' : 'Collapse live status card'}
+          className="w-full py-1.5 flex items-center justify-center cursor-pointer group"
+        >
+          <span className="w-12 h-1.5 bg-slate-500/80 group-hover:bg-slate-300 rounded-full transition-colors" />
+        </button>
 
-        <div className="flex items-start justify-between gap-3">
+        {!isSheetCollapsed && (
+          <>
+            <div className="flex items-start justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
             <div
               className={`text-sm sm:text-base font-bold truncate ${
@@ -560,6 +588,8 @@ export default function TrainLiveRouteMap({
           <div className="text-center text-[11px] text-sky-300 font-medium">
             {actionMsg}
           </div>
+        )}
+          </>
         )}
       </div>
     </div>
