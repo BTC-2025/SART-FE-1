@@ -15,19 +15,108 @@ interface StationSuggestion {
 
 type DateFilterMode = 'ALL' | 'TODAY' | 'TOMORROW' | 'CALENDAR';
 const DAY_CODES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const;
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const DISPLAY_DAYS_SUN_FIRST = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
 
-function getTodayIso(): string {
-  const d = new Date();
+function toIsoDate(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
 
+function getTodayIso(): string {
+  return toIsoDate(new Date());
+}
+
+function getTomorrowIso(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return toIsoDate(d);
+}
+
+function formatIsoToDisplayDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${String(d.getDate()).padStart(2, '0')} ${MONTH_NAMES[d.getMonth()]}, ${d.getFullYear()}`;
+}
+
+function parseDisplayDateToIso(display?: string): string | null {
+  if (!display) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(display.trim())) return display.trim();
+  const m = display.trim().match(/^(\d{1,2})\s+([A-Za-z]{3}),?\s+(\d{4})$/);
+  if (!m) return null;
+  const monIdx = MONTH_NAMES.findIndex((x) => x.toLowerCase() === m[2].toLowerCase());
+  if (monIdx < 0) return null;
+  return `${m[3]}-${String(monIdx + 1).padStart(2, '0')}-${String(Number(m[1])).padStart(2, '0')}`;
+}
+
 function formatDateLabel(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function getRunDaysMask(runningDays?: string[] | string): boolean[] {
+  // Returns [SUN, MON, TUE, WED, THU, FRI, SAT]
+  const raw = Array.isArray(runningDays)
+    ? runningDays
+    : typeof runningDays === 'string'
+    ? String(runningDays).trim().split(/\s+/)
+    : [];
+  if (raw.length === 0) return [true, true, true, true, true, true, true];
+  if (raw.some((d) => String(d).toUpperCase().includes('DAILY'))) {
+    return [true, true, true, true, true, true, true];
+  }
+  if (raw.some((d) => String(d).trim().length >= 2)) {
+    return DAY_CODES.map((code) => raw.some((d) => String(d).toUpperCase().startsWith(code)));
+  }
+  // Positional 7-char Mon..Sun (e.g. ['M','T','W','T','F','S','S'])
+  if (raw.length === 7) {
+    const monToSun = raw.map((t) => {
+      const s = String(t).trim();
+      return s !== '' && s !== '-' && s !== '0';
+    });
+    return [monToSun[6], monToSun[0], monToSun[1], monToSun[2], monToSun[3], monToSun[4], monToSun[5]];
+  }
+  return [true, true, true, true, true, true, true];
+}
+
+function doesTrainRunOnDay(
+  train: { runningDays?: string[] | string; runsToday?: boolean },
+  dayIndex0Sun: number | null,
+  mode: DateFilterMode
+): boolean {
+  if (dayIndex0Sun === null) return true;
+  if (mode === 'TODAY' && typeof train.runsToday === 'boolean') {
+    return train.runsToday;
+  }
+  const mask = getRunDaysMask(train.runningDays);
+  return Boolean(mask[dayIndex0Sun]);
+}
+
+function format12hShort(hhmm?: string): string {
+  if (!hhmm || hhmm === '--') return '--';
+  const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return hhmm;
+  const h24 = Number(m[1]);
+  const mins = m[2];
+  const suffix = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${mins} ${suffix}`;
+}
+
+function computeDurationText(dep?: string, arr?: string): string {
+  const m1 = dep?.trim().match(/^(\d{1,2}):(\d{2})$/);
+  const m2 = arr?.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m1 || !m2) return '—';
+  const t1 = Number(m1[1]) * 60 + Number(m1[2]);
+  let t2 = Number(m2[1]) * 60 + Number(m2[2]);
+  if (t2 <= t1) t2 += 1440;
+  const diff = t2 - t1;
+  const h = Math.floor(diff / 60);
+  const mins = diff % 60;
+  return `${h}hr ${String(mins).padStart(2, '0')}min`;
 }
 
 interface SearchTrainItem {
@@ -47,17 +136,22 @@ interface SearchTrainItem {
 interface AllIndiaTrainTrackerProps {
   initialFrom?: string;
   initialTo?: string;
+  selectedDate?: string;
+  onDateChange?: (displayDate: string) => void;
 }
 
 export default function AllIndiaTrainTracker({
   initialFrom = '',
   initialTo = '',
+  selectedDate,
+  onDateChange,
 }: AllIndiaTrainTrackerProps) {
   const [query, setQuery] = useState('');
   const [fromLocation, setFromLocation] = useState(initialFrom);
   const [toLocation, setToLocation] = useState(initialTo);
   const [dateFilterMode, setDateFilterMode] = useState<DateFilterMode>('ALL');
-  const [customDate, setCustomDate] = useState<string>(() => getTodayIso());
+  const [customDate, setCustomDate] = useState<string>(() => parseDisplayDateToIso(selectedDate) || getTodayIso());
+  const prevSelectedDateRef = useRef<string | undefined>(selectedDate);
   const [showDateModal, setShowDateModal] = useState(false);
   const [fromSuggestions, setFromSuggestions] = useState<StationSuggestion[]>([]);
   const [toSuggestions, setToSuggestions] = useState<StationSuggestion[]>([]);
@@ -74,6 +168,19 @@ export default function AllIndiaTrainTracker({
   useEffect(() => {
     if (initialTo) setToLocation(initialTo);
   }, [initialTo]);
+
+  useEffect(() => {
+    if (selectedDate && selectedDate !== prevSelectedDateRef.current) {
+      prevSelectedDateRef.current = selectedDate;
+      const iso = parseDisplayDateToIso(selectedDate);
+      if (iso) {
+        setCustomDate(iso);
+        if (iso === getTodayIso()) setDateFilterMode('TODAY');
+        else if (iso === getTomorrowIso()) setDateFilterMode('TOMORROW');
+        else setDateFilterMode('CALENDAR');
+      }
+    }
+  }, [selectedDate]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -290,12 +397,12 @@ export default function AllIndiaTrainTracker({
   const originStationTitle =
     fromLocation.trim() || selectedTrain?.sourceStation || 'Origin Station';
 
-  const targetDayCode = (() => {
+  const targetDayIndex0Sun = (() => {
     if (dateFilterMode === 'ALL') return null;
-    if (dateFilterMode === 'TODAY') return DAY_CODES[new Date().getDay()];
-    if (dateFilterMode === 'TOMORROW') return DAY_CODES[(new Date().getDay() + 1) % 7];
+    if (dateFilterMode === 'TODAY') return new Date().getDay();
+    if (dateFilterMode === 'TOMORROW') return (new Date().getDay() + 1) % 7;
     const parsed = new Date(`${customDate}T00:00:00`);
-    return Number.isNaN(parsed.getTime()) ? null : DAY_CODES[parsed.getDay()];
+    return Number.isNaN(parsed.getTime()) ? null : parsed.getDay();
   })();
 
   return (
@@ -450,7 +557,21 @@ export default function AllIndiaTrainTracker({
                     type="button"
                     onClick={() => {
                       setDateFilterMode(opt.id);
-                      if (opt.id !== 'CALENDAR') {
+                      if (opt.id === 'TODAY') {
+                        const iso = getTodayIso();
+                        setCustomDate(iso);
+                        const disp = formatIsoToDisplayDate(iso);
+                        prevSelectedDateRef.current = disp;
+                        onDateChange?.(disp);
+                        setShowDateModal(false);
+                      } else if (opt.id === 'TOMORROW') {
+                        const iso = getTomorrowIso();
+                        setCustomDate(iso);
+                        const disp = formatIsoToDisplayDate(iso);
+                        prevSelectedDateRef.current = disp;
+                        onDateChange?.(disp);
+                        setShowDateModal(false);
+                      } else if (opt.id === 'ALL') {
                         setShowDateModal(false);
                       }
                     }}
@@ -469,18 +590,31 @@ export default function AllIndiaTrainTracker({
               })}
 
               {dateFilterMode === 'CALENDAR' && (
-                <div className="px-3 pt-1 pb-2 flex items-center gap-2">
-                  <input
-                    type="date"
-                    value={customDate}
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setCustomDate(e.target.value);
-                        setShowDateModal(false);
-                      }
-                    }}
-                    className="w-full px-3 py-2 rounded-xl bg-[#141923] border border-slate-600 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-sky-400"
-                  />
+                <div className="px-3 pt-1 pb-2 space-y-2">
+                  <div className="relative">
+                    <input
+                      type="date"
+                      value={customDate}
+                      onClick={(e) => {
+                        try {
+                          (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.();
+                        } catch {}
+                      }}
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          setCustomDate(e.target.value);
+                          const disp = formatIsoToDisplayDate(e.target.value);
+                          prevSelectedDateRef.current = disp;
+                          onDateChange?.(disp);
+                          setShowDateModal(false);
+                        }
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#141923] border border-slate-600 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer [color-scheme:dark]"
+                    />
+                  </div>
+                  <div className="text-[11px] text-slate-300 text-center">
+                    Selected: <span className="font-bold text-sky-300">{formatDateLabel(customDate)}</span>
+                  </div>
                 </div>
               )}
             </div>
@@ -520,17 +654,9 @@ export default function AllIndiaTrainTracker({
       ) : (
         <div className="space-y-4">
           {(() => {
-            const visibleTrains = targetDayCode
-              ? trains.filter((t) => {
-                  if (dateFilterMode === 'TODAY' && t.runsToday === false) return false;
-                  if (Array.isArray(t.runningDays) && t.runningDays.length > 0) {
-                    return t.runningDays.some((d) =>
-                      String(d).toUpperCase().startsWith(targetDayCode)
-                    );
-                  }
-                  return true;
-                })
-              : trains;
+            const visibleTrains = trains.filter((t) =>
+              doesTrainRunOnDay(t, targetDayIndex0Sun, dateFilterMode)
+            );
             const activeTrain =
               visibleTrains.find((t) => t.trainNumber === selectedTrain?.trainNumber) ||
               visibleTrains[0] ||
@@ -553,37 +679,104 @@ export default function AllIndiaTrainTracker({
             }
             return (
               <>
-                <div className="flex flex-wrap gap-2">
-                  {visibleTrains.map((t) => {
-                    const active = activeTrain?.trainNumber === t.trainNumber;
-                    return (
-                      <button
-                        key={t.trainNumber}
-                        type="button"
-                        onClick={() => setSelectedTrain(t)}
-                        className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition flex items-center gap-2 ${
-                          active
-                            ? 'bg-[#2A1373] text-white border-[#2A1373]'
-                            : 'bg-white text-slate-800 border-slate-200 hover:border-[#2A1373]'
-                        }`}
-                      >
-                        <span>
-                          {t.trainNumber} • {t.trainName} ({t.sourceStation} → {t.destinationStation})
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                            t.runsToday === false
-                              ? 'bg-amber-500 text-white'
-                              : active
-                              ? 'bg-emerald-400 text-slate-900'
-                              : 'bg-emerald-600 text-white'
+                {/* 1-Row-Per-Train Table Layout (Image 5 UI) */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="hidden md:grid grid-cols-12 px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <div className="col-span-4">Train Information</div>
+                    <div className="col-span-2">Departure</div>
+                    <div className="col-span-2 text-center">Duration</div>
+                    <div className="col-span-2">Arrival</div>
+                    <div className="col-span-2">Days of Run</div>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {visibleTrains.map((t) => {
+                      const active = activeTrain?.trainNumber === t.trainNumber;
+                      const firstStop = t.stops?.[0];
+                      const lastStop = t.stops?.[t.stops.length - 1];
+                      const depText = format12hShort(firstStop?.departureTime);
+                      const arrText = format12hShort(lastStop?.arrivalTime);
+                      const durText = computeDurationText(firstStop?.departureTime, lastStop?.arrivalTime);
+                      const mask = getRunDaysMask(t.runningDays);
+                      const isDaily = mask.every(Boolean);
+
+                      return (
+                        <div
+                          key={t.trainNumber}
+                          onClick={() => setSelectedTrain(t)}
+                          className={`grid grid-cols-1 md:grid-cols-12 items-center gap-2 px-4 py-3 cursor-pointer transition ${
+                            active ? 'bg-indigo-50/70' : 'hover:bg-slate-50/80'
                           }`}
                         >
-                          {t.runsToday === false ? 'Not Today' : 'Running Today'}
-                        </span>
-                      </button>
-                    );
-                  })}
+                          <div className="md:col-span-4 min-w-0">
+                            <span className="inline-block px-2 py-0.5 rounded-md bg-[#1d4ed8] text-white text-[11px] font-extrabold">
+                              {t.trainNumber}
+                            </span>
+                            <div className="text-xs font-bold text-slate-900 truncate mt-1">
+                              {t.trainName}
+                            </div>
+                          </div>
+
+                          <div className="md:col-span-2 flex md:block items-center justify-between">
+                            <div className="text-xs font-extrabold text-slate-900">{depText}</div>
+                            <div className="text-[11px] text-slate-500 font-medium">{t.sourceStation}</div>
+                          </div>
+
+                          <div className="md:col-span-2 flex flex-col items-center justify-center">
+                            <div className="text-[10.5px] font-semibold text-slate-600">{durText}</div>
+                            <div className="w-24 flex items-center gap-1 mt-0.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
+                              <span className="h-[1px] flex-1 bg-slate-300" />
+                              <TrainFront className="w-3 h-3 text-slate-500 shrink-0" />
+                              <span className="h-[1px] flex-1 bg-slate-300" />
+                              <span className="text-[9px] text-slate-400 leading-none">›</span>
+                            </div>
+                          </div>
+
+                          <div className="md:col-span-2 flex md:block items-center justify-between">
+                            <div className="text-xs font-extrabold text-slate-900">{arrText}</div>
+                            <div className="text-[11px] text-slate-500 font-medium">{t.destinationStation}</div>
+                          </div>
+
+                          <div className="md:col-span-2 flex items-center justify-between gap-2">
+                            {isDaily ? (
+                              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-bold whitespace-nowrap">
+                                Runs Daily
+                              </span>
+                            ) : (
+                              <div className="flex items-center gap-1 text-[10.5px]">
+                                {DISPLAY_DAYS_SUN_FIRST.map((letter, dIdx) => (
+                                  <span
+                                    key={dIdx}
+                                    className={
+                                      mask[dIdx]
+                                        ? 'font-extrabold text-[#2A1373] underline underline-offset-2'
+                                        : 'text-slate-300 font-medium'
+                                    }
+                                  >
+                                    {letter}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedTrain(t);
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer ${
+                                active
+                                  ? 'bg-[#2A1373] text-white'
+                                  : 'bg-slate-100 text-[#2A1373] hover:bg-[#2A1373] hover:text-white'
+                              }`}
+                            >
+                              {active ? 'Tracking' : 'Track Live'}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
                 {activeTrain ? (
                   <TrainJourneyView

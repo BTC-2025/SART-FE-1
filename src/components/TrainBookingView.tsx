@@ -1171,6 +1171,8 @@ export default function TrainBookingView() {
             <AllIndiaTrainTracker
               initialFrom={formatStationName(source)}
               initialTo={formatStationName(destination)}
+              selectedDate={dateOfJourney}
+              onDateChange={(newDate) => setDateOfJourney(newDate)}
             />
           ) : trainSubMode === 'tatkal' ? (
             <TatkalLockSimulator />
