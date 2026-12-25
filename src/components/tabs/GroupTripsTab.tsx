@@ -122,6 +122,32 @@ export default function GroupTripsTab({
     fetchTrips();
   }, [fetchTrips]);
 
+  // Auto-join group trip when opened via ?group=GRP-XXXX invite link
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    const inviteCode = (sp.get('group') || '').trim().toUpperCase();
+    if (!inviteCode) return;
+    (async () => {
+      try {
+        const res = await fetch(`/api/groups/${encodeURIComponent(inviteCode)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'JOIN', userId, userName }),
+        });
+        const data = await res.json();
+        if (res.ok && data.success && data.trip) {
+          setSelectedCode(data.trip.tripCode);
+          setMsg({
+            type: 'ok',
+            text: `Joined ${data.trip.title} (${data.trip.tripCode}) via invite link!`,
+          });
+          await fetchTrips();
+        }
+      } catch {}
+    })();
+  }, [userId, userName, fetchTrips]);
+
   const activeEntry = trips.find((t) => t.trip.tripCode === selectedCode) || trips[0] || null;
   const activeTrip = activeEntry?.trip || null;
   const activeSummary = activeEntry?.summary || null;
@@ -207,11 +233,13 @@ export default function GroupTripsTab({
   };
 
   const handleCopyInvite = async (code: string) => {
-    const shareText = `Join my SART Group Trip! Code: ${code} (${typeof window !== 'undefined' ? window.location.origin : ''}/booking?group=${code})`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3005';
+    const inviteUrl = `${origin}/group-trip?group=${code}`;
     try {
-      await navigator.clipboard.writeText(shareText);
+      await navigator.clipboard.writeText(inviteUrl);
       setCopiedCode(code);
-      setTimeout(() => setCopiedCode(null), 2000);
+      setMsg({ type: 'ok', text: `Invite link copied: ${inviteUrl}` });
+      setTimeout(() => setCopiedCode(null), 2500);
     } catch {}
   };
 

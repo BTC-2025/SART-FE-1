@@ -257,7 +257,13 @@ export default function BookingsTab() {
   const [trackedBooking, setTrackedBooking] = useState<Booking | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  const [overviewTab, setOverviewTab] = useState<'upcoming' | 'past' | 'cancelled' | 'groups'>('upcoming');
+  const [overviewTab, setOverviewTab] = useState<'upcoming' | 'past' | 'cancelled' | 'groups'>(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('group')) return 'groups';
+    }
+    return 'upcoming';
+  });
   const [selectedGlobalBooking, setSelectedGlobalBooking] = useState<Booking | null>(null);
   const [selectedTicketForPdf, setSelectedTicketForPdf] = useState<TrainTicketModalData | null>(null);
   const [selectedFlightTicket, setSelectedFlightTicket] = useState<FlightBoardingPassData | null>(null);
