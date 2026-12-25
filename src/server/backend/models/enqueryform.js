@@ -19,6 +19,6 @@ const enquerySchema = new mongoose.Schema({
     }
 })
 
-const Enquery = mongoose.model("enqueryForm" , enquerySchema);
+const Enquery = (mongoose.models['enqueryForm'] || mongoose.model('enqueryForm', enquerySchema));
 
 module.exports = Enquery 

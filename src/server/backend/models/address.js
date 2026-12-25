@@ -12,5 +12,5 @@ const AddressSchema = new mongoose.Schema({
   pincode: { type: String, required: true }
 }, { timestamps: true });
 
-const Address = mongoose.model("Address", AddressSchema);
+const Address = (mongoose.models['Address'] || mongoose.model('Address', AddressSchema));
 module.exports = Address;

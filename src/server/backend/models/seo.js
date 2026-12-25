@@ -19,6 +19,6 @@ const seoSchema = new mongoose.Schema({
     }
 })
 
-const Seo = mongoose.model("seo" , seoSchema);
+const Seo = (mongoose.models['seo'] || mongoose.model('seo', seoSchema));
 
 module.exports = Seo 

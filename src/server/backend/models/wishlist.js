@@ -14,4 +14,4 @@ const wishListSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
-module.exports = mongoose.model('Wishlist', wishListSchema);
+module.exports = (mongoose.models['Wishlist'] || mongoose.model('Wishlist', wishListSchema));

@@ -13,9 +13,9 @@ const subCategorySchema = new mongoose.Schema(
     icon: { type: String, default: "" },
     isTrending: { type: Boolean, default: false },
     sortOrder: { type: Number, default: 0 },
-    available: { type: Boolean, default: true }, // ✅ ADDED
+    available: { type: Boolean, default: true }, // âœ… ADDED
   },
   { timestamps: true },
 );
 
-module.exports = mongoose.model("SubCategory", subCategorySchema);
+module.exports = (mongoose.models['SubCategory'] || mongoose.model('SubCategory', subCategorySchema));

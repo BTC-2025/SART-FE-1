@@ -72,5 +72,5 @@ superAdminSchema.methods.comparePassword = async function (plainPassword) {
   return await bcrypt.compare(plainPassword, this.password);
 };
 
-const SuperAdmin = mongoose.model("SuperAdmin", superAdminSchema);
+const SuperAdmin = (mongoose.models['SuperAdmin'] || mongoose.model('SuperAdmin', superAdminSchema));
 module.exports = SuperAdmin;

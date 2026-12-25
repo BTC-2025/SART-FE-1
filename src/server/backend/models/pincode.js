@@ -11,6 +11,6 @@ const pinSchema = new mongoose.Schema({
     }
 })
 
-const  PINcode = mongoose.model('PinCode' , pinSchema);
+const  PINcode = (mongoose.models['PinCode'] || mongoose.model('PinCode', pinSchema));
 
 module.exports = PINcode

@@ -21,5 +21,5 @@ const subSubCategorySchema = new mongoose.Schema({
     sortOrder: { type: Number, default: 0 },
   }, { timestamps: true });
   
-  module.exports = mongoose.model('SubSubCategory', subSubCategorySchema);
+  module.exports = (mongoose.models['SubSubCategory'] || mongoose.model('SubSubCategory', subSubCategorySchema));
   

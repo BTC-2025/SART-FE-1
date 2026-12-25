@@ -18,4 +18,4 @@ const logoSchema = new mongoose.Schema({
     }
 });
 
-module.exports = mongoose.model("logo", logoSchema);
+module.exports = (mongoose.models['logo'] || mongoose.model('logo', logoSchema));

@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 
 /**
  * SpecialCoupon Schema
- * Exclusive to Super Admin — normal admins cannot access these
+ * Exclusive to Super Admin â€” normal admins cannot access these
  */
 const specialCouponSchema = new mongoose.Schema(
   {
@@ -73,5 +73,5 @@ specialCouponSchema.virtual("isExpired").get(function () {
   return this.expiryDate < new Date();
 });
 
-const SpecialCoupon = mongoose.model("SpecialCoupon", specialCouponSchema);
+const SpecialCoupon = (mongoose.models['SpecialCoupon'] || mongoose.model('SpecialCoupon', specialCouponSchema));
 module.exports = SpecialCoupon;

@@ -23,4 +23,4 @@ const offerSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
-module.exports = mongoose.model("offer", offerSchema);
+module.exports = (mongoose.models['offer'] || mongoose.model('offer', offerSchema));

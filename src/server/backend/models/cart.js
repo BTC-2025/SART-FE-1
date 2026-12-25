@@ -35,7 +35,7 @@ const cartSchema = new mongoose.Schema({
   items: [cartItemSchema]
 }, { timestamps: true });
 
-module.exports = mongoose.model('Cart', cartSchema);
+module.exports = (mongoose.models['Cart'] || mongoose.model('Cart', cartSchema));
 
 
 // const mongoose = require('mongoose');
@@ -56,6 +56,6 @@ module.exports = mongoose.model('Cart', cartSchema);
 //   },
 // }, { timestamps: true });
 
-// module.exports = mongoose.model('Cart', cartSchema);
+// module.exports = (mongoose.models['Cart'] || mongoose.model('Cart', cartSchema));
 
 

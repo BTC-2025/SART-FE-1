@@ -29,6 +29,6 @@ const categorySchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // Create the model from the schema,
-const Categories = mongoose.model('categories', categorySchema);
+const Categories = (mongoose.models['categories'] || mongoose.model('categories', categorySchema));
 
 module.exports = Categories;

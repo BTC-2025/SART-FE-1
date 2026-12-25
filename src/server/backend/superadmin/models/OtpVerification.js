@@ -5,7 +5,7 @@ const mongoose = require("mongoose");
  * Stores OTPs for two Super Admin flows, distinguished by `purpose`:
  *   - "register": OTP sent to the phone number during sign-up. `payload`
  *      holds the pending account details (name, username, email, phone,
- *      password) until the OTP is verified — no SuperAdmin document is
+ *      password) until the OTP is verified â€” no SuperAdmin document is
  *      created before that point.
  *   - "reset": OTP sent to the phone number during forgot-password.
  *   - "login": OTP sent to the phone number after username/password are
@@ -35,7 +35,7 @@ const otpVerificationSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
-  // Only used for purpose="register" — the account isn't created until
+  // Only used for purpose="register" â€” the account isn't created until
   // the OTP is verified, so we hold the pending signup data here.
   payload: {
     type: mongoose.Schema.Types.Mixed,
@@ -50,7 +50,7 @@ const otpVerificationSchema = new mongoose.Schema({
     default: 0,
     max: [5, "Maximum OTP attempts exceeded"],
   },
-  // createdAt is used by the TTL index — document auto-deletes after 5 minutes
+  // createdAt is used by the TTL index â€” document auto-deletes after 5 minutes
   createdAt: {
     type: Date,
     default: Date.now,
@@ -61,5 +61,5 @@ const otpVerificationSchema = new mongoose.Schema({
 // One active OTP per phone number per purpose
 otpVerificationSchema.index({ phone: 1, purpose: 1 });
 
-const OtpVerification = mongoose.model("OtpVerification", otpVerificationSchema);
+const OtpVerification = (mongoose.models['OtpVerification'] || mongoose.model('OtpVerification', otpVerificationSchema));
 module.exports = OtpVerification;
