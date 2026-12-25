@@ -45,7 +45,17 @@ interface TrainSearchBarProps {
   setSelectedClassFilter?: (cls: string) => void;
   selectedQuotaFilter?: string;
   setSelectedQuotaFilter?: (quota: string) => void;
+  findVehicleOnly?: boolean;
 }
+
+const FIND_VEHICLE_MODES: { id: string; label: string; icon: string }[] = [
+  { id: 'bus', label: 'Bus', icon: 'fa-bus' },
+  { id: 'train', label: 'Train', icon: 'fa-train' },
+  { id: 'flight', label: 'Flight', icon: 'fa-plane' },
+  { id: 'metro', label: 'Metro', icon: 'fa-train-subway' },
+  { id: 'ship', label: 'Ship', icon: 'fa-ship' },
+  { id: 'helicopter', label: 'Helicopter', icon: 'fa-helicopter' },
+];
 
 export default function TrainSearchBar({
   source,
@@ -87,7 +97,8 @@ export default function TrainSearchBar({
   selectedClassFilter = 'All Classes',
   setSelectedClassFilter,
   selectedQuotaFilter = 'GENERAL',
-  setSelectedQuotaFilter
+  setSelectedQuotaFilter,
+  findVehicleOnly = false
 }: TrainSearchBarProps) {
   const [showClassDropdown, setShowClassDropdown] = React.useState(false);
   const [showQuotaDropdown, setShowQuotaDropdown] = React.useState(false);
@@ -813,7 +824,33 @@ export default function TrainSearchBar({
       </div>
 
       {/* Mode Tabs */}
-      <div className="tb-mode-tabs" style={{ position: 'relative', overflow: 'visible' }}>
+      <div
+        className="tb-mode-tabs"
+        style={{
+          position: 'relative',
+          overflow: 'visible',
+          ...(findVehicleOnly ? { justifyContent: 'center' } : {}),
+        }}
+      >
+        {findVehicleOnly ? (
+          FIND_VEHICLE_MODES.map((m) => {
+            const isSelected = activeMode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                className={`tb-mode-tab ${isSelected ? 'active' : ''}`}
+                onClick={() => {
+                  setShowOtherRidesDropdown(false);
+                  handleModeChange(m.id);
+                }}
+              >
+                <i className={`fa-solid ${m.icon}`}></i> {m.label}
+              </button>
+            );
+          })
+        ) : (
+        <>
         {INITIAL_MODE_ORDER.filter((m) => m.id !== 'ship' && m.id !== 'helicopter').map((m) => {
           const isSelected = activeMode === m.id || (activeMode === 'tour' && tourLegMode === m.id.toUpperCase());
           return (
@@ -1010,6 +1047,8 @@ export default function TrainSearchBar({
           <i className="fa-solid fa-route"></i>
           <span>Plan Full Tour</span>
         </button>
+        </>
+        )}
       </div>
     </div>
   );

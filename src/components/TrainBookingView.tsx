@@ -94,12 +94,15 @@ export const INITIAL_MODE_ORDER: { id: RideMode; label: string; icon: string }[]
   { id: 'ship', label: 'Ship', icon: 'fa-ship' }
 ];
 
-export default function TrainBookingView() {
+export default function TrainBookingView({ findVehicleOnly = false }: { findVehicleOnly?: boolean } = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const { setActiveTab, setActiveRideMode, activeRideMode: storeMode } = useSartStore();
 
-  const [activeMode, setActiveMode] = useState<RideMode>(() => getRideModeFromPath(pathname, (storeMode as RideMode) || undefined));
+  const [activeMode, setActiveMode] = useState<RideMode>(() => {
+    if (findVehicleOnly) return 'train';
+    return getRideModeFromPath(pathname, (storeMode as RideMode) || undefined);
+  });
   const [tourLegMode, setTourLegMode] = useState<'BIKE' | 'AUTO' | 'CAR' | 'BUS' | 'TRAIN' | 'FLIGHT' | 'SHIP' | 'METRO' | 'VISIT_STOP'>('BIKE');
   const [isLoadingMode, setIsLoadingMode] = useState<boolean>(false);
   const activeReqIdRef = useRef<number>(0);
@@ -108,12 +111,13 @@ export default function TrainBookingView() {
   const otherRidesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (findVehicleOnly) return;
     const currentPathMode = getRideModeFromPath(pathname, (storeMode as RideMode) || undefined);
     if (currentPathMode !== activeMode) {
       setActiveMode(currentPathMode);
       if (currentPathMode !== 'tour') setActiveRideMode(currentPathMode);
     }
-  }, [pathname, activeMode, setActiveRideMode, storeMode]);
+  }, [pathname, activeMode, setActiveRideMode, storeMode, findVehicleOnly]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -150,11 +154,13 @@ export default function TrainBookingView() {
       localStorage.setItem('sart_active_ride_mode', mode);
     }
 
-    const targetUrl = `/home/ride/${mode}`;
-    if (typeof window !== 'undefined') {
-      window.history.pushState({ mode }, '', targetUrl);
+    if (!findVehicleOnly) {
+      const targetUrl = `/home/ride/${mode}`;
+      if (typeof window !== 'undefined') {
+        window.history.pushState({ mode }, '', targetUrl);
+      }
+      router.push(targetUrl);
     }
-    router.push(targetUrl);
 
     const reqId = ++activeReqIdRef.current;
     setIsLoadingMode(true);
@@ -1035,6 +1041,7 @@ export default function TrainBookingView() {
         setSelectedClassFilter={setSelectedClassFilter}
         selectedQuotaFilter={selectedQuotaFilter}
         setSelectedQuotaFilter={setSelectedQuotaFilter}
+        findVehicleOnly={findVehicleOnly}
       />
 
       {/* Mode Views or Skeleton */}
