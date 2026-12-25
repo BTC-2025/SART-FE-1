@@ -1,7 +1,19 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshCw, MapPin, Clock, Layers } from 'lucide-react';
+import { RefreshCw, MapPin, Layers, MessageSquareText, Share2 } from 'lucide-react';
+
+function format12hTime(hhmm?: string, delayMins = 0): string {
+  if (!hhmm || hhmm === '--') return '--';
+  const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return hhmm;
+  const total = (Number(m[1]) * 60 + Number(m[2]) + Math.max(0, delayMins)) % 1440;
+  const h24 = Math.floor(total / 60);
+  const mins = String(total % 60).padStart(2, '0');
+  const suffix = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${mins} ${suffix}`;
+}
 
 export interface RouteMapStop {
   stopOrder: number;
@@ -332,12 +344,64 @@ export default function TrainLiveRouteMap({
     0,
     stops.findIndex((s) => s.stationCode === (live?.currentStationCode || stops[0]?.stationCode))
   );
-  const progressPct =
-    stops.length > 1 ? Math.round((currentIdx / (stops.length - 1)) * 100) : 0;
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
 
   const minsAgo = live?.updatedAt
-    ? Math.max(1, Math.round((Date.now() - live.updatedAt) / 60000))
-    : 2;
+    ? Math.max(0, Math.round((Date.now() - live.updatedAt) / 60000))
+    : 0;
+
+  const delayMins = Number(live?.delayMinutes || 0);
+  const curStop = stops[currentIdx];
+  const nextIdx = Math.min(currentIdx + 1, Math.max(0, stops.length - 1));
+  const nextStop = stops[nextIdx];
+  const destStop = stops[stops.length - 1];
+  const segProg = typeof live?.segmentProgress === 'number' ? live.segmentProgress : 0.5;
+  const segDist = Math.max(0, (nextStop?.distanceKm || 0) - (curStop?.distanceKm || 0));
+  const remNextKm = live?.isBetweenStations
+    ? Math.max(1, Math.round(segDist * (1 - segProg)))
+    : segDist;
+  const currentDistKm = live?.isBetweenStations
+    ? Math.round((curStop?.distanceKm || 0) + segDist * segProg)
+    : (curStop?.distanceKm || 0);
+  const remDestKm = Math.max(0, (destStop?.distanceKm || 0) - currentDistKm);
+  const exactProgressPct =
+    stops.length > 1
+      ? Math.min(
+          100,
+          Math.max(
+            2,
+            Math.round(
+              ((currentIdx + (live?.isBetweenStations ? segProg : 0)) / (stops.length - 1)) * 100
+            )
+          )
+        )
+      : 0;
+  const headerHeadline =
+    live?.isBetweenStations && nextStop
+      ? `${remNextKm} km to ${nextStop.stationName}`
+      : live?.statusHeadline || `At ${curStop?.stationName || ''}`;
+
+  const handleShare = async () => {
+    const text = `${trainNumber} ${trainName} - ${headerHeadline} (${delayMins > 0 ? `Delayed by ${delayMins} mins` : 'On Time'})`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: `${trainNumber} Live Status`, text });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+        setActionMsg('Live status copied to clipboard');
+        setTimeout(() => setActionMsg(null), 2500);
+      }
+    } catch {
+      // Ignore user cancel
+    }
+  };
+
+  const handleFeedback = () => {
+    setActionMsg('Thanks for your live train status feedback!');
+    setTimeout(() => setActionMsg(null), 2500);
+  };
 
   return (
     <div className="rounded-2xl overflow-hidden border border-slate-700 bg-[#0b1320] text-white shadow-xl">
@@ -385,26 +449,20 @@ export default function TrainLiveRouteMap({
       </div>
 
       {/* Bottom Live Status & Transit Timeline Sheet */}
-      <div className="bg-[#151d2e] p-4 space-y-3 border-t border-slate-800">
+      <div className="bg-[#1b2232] px-4 pt-2.5 pb-4 space-y-3 border-t border-slate-800">
+        <div className="w-10 h-1 bg-slate-500/70 rounded-full mx-auto" />
+
         <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="text-sm font-bold text-white">
-              {live?.statusHeadline || `Departed ${live?.currentStationName || stops[0]?.stationName}`}
+          <div className="space-y-0.5 min-w-0">
+            <div
+              className={`text-sm sm:text-base font-bold truncate ${
+                delayMins > 0 ? 'text-[#f87171]' : 'text-emerald-400'
+              }`}
+            >
+              {headerHeadline}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                  live?.statusLabel === 'Delayed'
-                    ? 'bg-rose-600 text-white'
-                    : 'bg-emerald-600 text-white'
-                }`}
-              >
-                {live?.source === 'GPS' ? 'Your GPS' : live?.source === 'NTES' || live?.source === 'CROWDSOURCED' ? `${live.statusLabel} • ${live.source}` : 'Timetable estimate'}
-              </span>
-              <span className="text-xs text-slate-400 flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                Updated {minsAgo} {minsAgo === 1 ? 'minute' : 'minutes'} ago
-              </span>
+            <div className="text-xs text-slate-300">
+              {minsAgo <= 1 ? 'Updated few seconds ago' : `Updated ${minsAgo} minutes ago`}
             </div>
           </div>
 
@@ -413,39 +471,94 @@ export default function TrainLiveRouteMap({
             onClick={fetchLive}
             disabled={refreshing}
             title="Refresh Live Train Location"
-            className="w-10 h-10 rounded-full bg-sky-200 hover:bg-sky-300 text-slate-900 flex items-center justify-center shadow-lg cursor-pointer shrink-0 disabled:opacity-60"
+            className="w-10 h-10 rounded-full bg-[#93c5fd] hover:bg-[#60a5fa] text-slate-900 flex items-center justify-center shadow-lg cursor-pointer shrink-0 disabled:opacity-60"
           >
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
         </div>
 
-        {/* Route Progress Bar */}
+        {/* Route Progress Card */}
         {stops.length > 1 && (
-          <div className="bg-[#1f293d] rounded-xl p-3 space-y-2.5">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-200">
-              <span>{stops[0].stationName}</span>
-              <span>{stops[stops.length - 1].stationName}</span>
-            </div>
-            <div className="relative h-2 bg-slate-700 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-emerald-400 rounded-full transition-all duration-300"
-                style={{ width: `${Math.max(8, progressPct)}%` }}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-              <div>
-                <div className="text-slate-400 text-[10px] uppercase font-semibold">Next Stop</div>
-                <div className="font-bold text-white truncate">
-                  {live?.nextStationName || stops[Math.min(currentIdx + 1, stops.length - 1)]?.stationName}
-                </div>
+          <div className="bg-[#1c1f24] rounded-xl overflow-hidden border border-slate-700/70">
+            <div className="p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-100 gap-2">
+                <span className="truncate">{stops[0].stationName}</span>
+                <span className="truncate text-right">{destStop.stationName}</span>
               </div>
-              <div className="text-right">
-                <div className="text-slate-400 text-[10px] uppercase font-semibold">To Reach</div>
-                <div className="font-bold text-white truncate">
-                  {stops[stops.length - 1].stationName}
+
+              <div className="relative h-4 flex items-center">
+                <div className="w-full h-1 bg-slate-200/90 rounded-full relative">
+                  <div
+                    className="h-full bg-[#22c55e] rounded-full transition-all duration-300"
+                    style={{ width: `${exactProgressPct}%` }}
+                  />
                 </div>
+                <div className="absolute left-0 w-3 h-3 rounded-full bg-[#22c55e]" />
+                <div
+                  className="absolute -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#22c55e] ring-[3px] ring-white shadow"
+                  style={{ left: `${exactProgressPct}%` }}
+                />
+                <div className="absolute right-0 w-3 h-3 rounded-full bg-white" />
               </div>
             </div>
+
+            <div className="border-t border-slate-700/70 grid grid-cols-2 divide-x divide-slate-700/70 text-center py-3 px-2">
+              <div className="px-2 min-w-0">
+                <div className="text-[11px] text-slate-300 font-medium">Next Stop</div>
+                <div className="text-xs sm:text-sm font-bold text-white truncate mt-1">
+                  {nextStop?.stationName || live?.nextStationName}
+                </div>
+                <div className="text-[11px] text-slate-200 font-medium mt-1">
+                  {remNextKm}km - {format12hTime(nextStop?.arrivalTime, delayMins)}
+                </div>
+              </div>
+
+              <div className="px-2 min-w-0">
+                <div className="text-[11px] text-slate-300 font-medium">To Reach</div>
+                <div className="text-xs sm:text-sm font-bold text-white truncate mt-1">
+                  {destStop.stationName}
+                </div>
+                <div className="text-[11px] text-slate-200 font-medium mt-1">
+                  {remDestKm}km - {format12hTime(destStop.arrivalTime, delayMins)}
+                </div>
+              </div>
+            </div>
+
+            <div
+              className={`text-white text-center py-2 px-3 text-xs font-semibold ${
+                delayMins > 0 ? 'bg-[#b91c1c]' : 'bg-[#15803d]'
+              }`}
+            >
+              {delayMins > 0
+                ? `Delayed by ${delayMins} ${delayMins === 1 ? 'minute' : 'minutes'} at ${curStop?.stationName || live?.currentStationName}`
+                : `On Time at ${curStop?.stationName || live?.currentStationName}`}
+            </div>
+          </div>
+        )}
+
+        {/* Feedback & Share Pill Buttons */}
+        <div className="grid grid-cols-2 gap-3 pt-0.5">
+          <button
+            type="button"
+            onClick={handleFeedback}
+            className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#2a3242] hover:bg-[#343e52] text-white text-xs font-semibold transition cursor-pointer"
+          >
+            <MessageSquareText className="w-4 h-4 text-slate-200" />
+            <span>Feedback</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleShare}
+            className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#2a3242] hover:bg-[#343e52] text-white text-xs font-semibold transition cursor-pointer"
+          >
+            <Share2 className="w-4 h-4 text-slate-200" />
+            <span>Share</span>
+          </button>
+        </div>
+
+        {actionMsg && (
+          <div className="text-center text-[11px] text-sky-300 font-medium">
+            {actionMsg}
           </div>
         )}
       </div>
