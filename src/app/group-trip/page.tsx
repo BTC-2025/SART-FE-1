@@ -47,7 +47,7 @@ export default function GroupTripPage() {
             <div>
               <h1 className="text-lg font-extrabold text-[#2A1373] flex items-center gap-2">
                 <Users className="w-5 h-5 text-[#FF5201]" />
-                <span>Group Trip Planner &amp; Bill Split</span>
+                <span>Group Trip Planner</span>
               </h1>
               <p className="text-xs text-slate-500">
                 Plan shared trips with 2+ travelers, link bookings or add expenses, and settle balances automatically.

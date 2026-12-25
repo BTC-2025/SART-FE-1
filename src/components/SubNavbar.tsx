@@ -256,7 +256,7 @@ export default function SubNavbar() {
                 type="button"
                 className="subnav-quick-btn"
                 onClick={() => router.push('/group-trip')}
-                title="Group Trip & Bill Split"
+                title="Group Trip"
                 style={{
                   background: '#FF5201',
                   color: '#ffffff',

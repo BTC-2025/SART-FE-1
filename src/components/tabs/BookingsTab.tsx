@@ -1439,7 +1439,7 @@ export default function BookingsTab() {
                   style={{ background: 'none', border: 'none', borderBottom: overviewTab === 'groups' ? '2px solid #2A1373' : '2px solid transparent', padding: '12px 24px', cursor: 'pointer', fontWeight: 'bold', color: overviewTab === 'groups' ? '#2A1373' : '#64748b', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
                   <i className="fa-solid fa-users"></i>
-                  <span>Group Trips &amp; Split</span>
+                  <span>Group Trips</span>
                 </button>
               </div>
 
