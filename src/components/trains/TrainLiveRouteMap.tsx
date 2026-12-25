@@ -418,7 +418,7 @@ export default function TrainLiveRouteMap({
       {/* Map Area: Google Maps Satellite + Transit Direction Overlay */}
       <div
         className={`relative w-full transition-all duration-200 ${
-          isSheetCollapsed ? 'h-[380px] sm:h-[420px]' : 'h-[220px] sm:h-[250px]'
+          isSheetCollapsed ? 'h-[480px] sm:h-[540px]' : 'h-[280px] sm:h-[310px]'
         }`}
       >
         <div ref={mapContainerRef} className="w-full h-full z-0" />
