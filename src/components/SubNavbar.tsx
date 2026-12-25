@@ -242,8 +242,14 @@ export default function SubNavbar() {
             <i className="fa-solid fa-plus subnav-customize-plus-icon"></i>
             <span className="subnav-customize-text">Shortcut</span>
           </button>
+        </div>
 
-          {/* Find Vehicle Button — shown ONLY on /booking page */}
+        {/* 2. Center: Empty or Spacing for balanced layout */}
+        <div className="subnavbar-center-dock"></div>
+
+        {/* 3. Right Side: Find Vehicle (on /booking), My Serve, Help & Support, Settings */}
+        <div className="subnavbar-actions">
+          {/* Find Vehicle Button — shown ONLY on /booking page, right before My Serve */}
           {isBookingPage && (
             <button
               type="button"
@@ -262,13 +268,6 @@ export default function SubNavbar() {
               <span>Find Vehicle</span>
             </button>
           )}
-        </div>
-
-        {/* 2. Center: Empty or Spacing for balanced layout */}
-        <div className="subnavbar-center-dock"></div>
-
-        {/* 3. Right Side: My Serve, Help & Support, Settings matching User's Image */}
-        <div className="subnavbar-actions">
           {/* My Serve Dropdown Button (Placed immediately before Help & Support) */}
           <div className="subnav-dropdown-wrapper" ref={myServeRef}>
             <button
