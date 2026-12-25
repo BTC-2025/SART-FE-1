@@ -633,16 +633,29 @@
 }
 
 /* ============================================================================
-   TABLET & MOBILE RESPONSIVE NAVBAR (NO OVERLAP)
+   TABLET & MOBILE RESPONSIVE NAVBAR (SINGLE ROW, NO WRAP / NO OVERLAP)
    ============================================================================ */
 @media (max-width: 1024px) {
   .web-navbar {
-    flex-wrap: wrap !important;
-    height: auto !important;
-    min-height: 60px;
-    padding: 8px 14px !important;
-    gap: 8px !important;
+    flex-wrap: nowrap !important;
+    height: 58px !important;
+    min-height: 58px;
+    padding: 0 12px !important;
+    gap: 10px !important;
     align-items: center !important;
+    justify-content: space-between !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    scrollbar-width: none;
+  }
+
+  .web-navbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .web-navbar > * {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
   }
 
   .web-navbar .nav-links {
@@ -650,22 +663,25 @@
     left: auto !important;
     top: auto !important;
     transform: none !important;
-    order: 3 !important;
-    width: 100% !important;
-    display: flex !important;
-    justify-content: center !important;
-    margin-top: 2px;
+    order: 0 !important;
+    width: auto !important;
+    display: inline-flex !important;
+    flex-shrink: 0 !important;
+    margin-top: 0 !important;
   }
 
   .web-navbar .nav-controls {
-    margin-left: auto !important;
-    gap: 10px !important;
+    margin-left: 0 !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
   }
 }
 
 @media (max-width: 640px) {
   .web-navbar {
-    padding: 8px 10px !important;
+    height: 54px !important;
+    min-height: 54px;
+    padding: 0 8px !important;
     gap: 6px !important;
   }
 
@@ -674,10 +690,10 @@
   }
 
   .web-navbar .nav-link {
-    padding: 5px 12px !important;
+    padding: 4px 10px !important;
   }
 
   .profile-nav-btn .profile-name {
-    max-width: 72px;
+    max-width: 68px;
   }
 }
