@@ -263,7 +263,7 @@ export default function SubNavbar() {
                         type="button"
                         onClick={() => {
                           setIsTruckMenuOpen(false);
-                          router.push('/trucks/findvehicle');
+                          router.push('/tracks/findvehicle');
                         }}
                         style={{
                           display: 'flex',
