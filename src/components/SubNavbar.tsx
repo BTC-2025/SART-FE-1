@@ -249,24 +249,42 @@ export default function SubNavbar() {
 
         {/* 3. Right Side: Find Vehicle (on /booking), My Serve, Help & Support, Settings */}
         <div className="subnavbar-actions">
-          {/* Find Vehicle Button — shown ONLY on /booking page, right before My Serve */}
+          {/* Group Trip & Find Vehicle Buttons — shown ONLY on /booking page, right before My Serve */}
           {isBookingPage && (
-            <button
-              type="button"
-              className="subnav-quick-btn"
-              onClick={() => router.push('/tracks/findvehicle')}
-              title="Find Vehicle"
-              style={{
-                background: '#2A1373',
-                color: '#ffffff',
-                borderRadius: '9999px',
-                padding: '6px 14px',
-                fontWeight: 700,
-              }}
-            >
-              <i className="fa-solid fa-magnifying-glass" style={{ color: '#ffffff' }}></i>
-              <span>Find Vehicle</span>
-            </button>
+            <>
+              <button
+                type="button"
+                className="subnav-quick-btn"
+                onClick={() => router.push('/group-trip')}
+                title="Group Trip & Bill Split"
+                style={{
+                  background: '#FF5201',
+                  color: '#ffffff',
+                  borderRadius: '9999px',
+                  padding: '6px 14px',
+                  fontWeight: 700,
+                }}
+              >
+                <i className="fa-solid fa-users" style={{ color: '#ffffff' }}></i>
+                <span>Group Trip</span>
+              </button>
+              <button
+                type="button"
+                className="subnav-quick-btn"
+                onClick={() => router.push('/tracks/findvehicle')}
+                title="Find Vehicle"
+                style={{
+                  background: '#2A1373',
+                  color: '#ffffff',
+                  borderRadius: '9999px',
+                  padding: '6px 14px',
+                  fontWeight: 700,
+                }}
+              >
+                <i className="fa-solid fa-magnifying-glass" style={{ color: '#ffffff' }}></i>
+                <span>Find Vehicle</span>
+              </button>
+            </>
           )}
           {/* My Serve Dropdown Button (Placed immediately before Help & Support) */}
           <div className="subnav-dropdown-wrapper" ref={myServeRef}>
