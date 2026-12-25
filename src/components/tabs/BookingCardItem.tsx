@@ -10,6 +10,7 @@ interface BookingCardProps {
   onViewDetails: (b: Booking) => void;
   onDownloadTicket: (b: Booking) => void;
   onCancelBooking: (id: string) => void;
+  onSwapBerth?: (b: Booking) => void;
 }
 
 export const BookingCardItem: React.FC<BookingCardProps> = ({
@@ -17,7 +18,8 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
   overviewTab,
   onViewDetails,
   onDownloadTicket,
-  onCancelBooking
+  onCancelBooking,
+  onSwapBerth
 }) => {
   const isFlight =
     booking.type === 'flight' ||
@@ -169,6 +171,16 @@ export const BookingCardItem: React.FC<BookingCardProps> = ({
           >
             Cancel
           </button>
+          {(isTrain || isBus) && onSwapBerth && (
+            <button
+              type="button"
+              onClick={() => onSwapBerth(booking)}
+              style={{ padding: '10px 8px', fontSize: '12px', whiteSpace: 'nowrap', background: '#f5f3ff', color: '#2A1373', border: '1px solid #ddd6fe', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
+              title={isBus ? 'Swap Seat with co-passenger' : 'Swap Berth with co-passenger'}
+            >
+              ⇄ {isBus ? 'Swap Seat' : 'Swap Berth'}
+            </button>
+          )}
         </div>
       )}
     </div>

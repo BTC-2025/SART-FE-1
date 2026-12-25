@@ -13,6 +13,7 @@ import { bookingsApiClient, governmentTransitApi, BackendBooking } from '../../s
 import { GlobalBookingDetailModal } from './GlobalBookingDetailModal';
 import TrainTicketPdfModal, { TrainTicketModalData } from '../trains/TrainTicketPdfModal';
 import { BookingCardItem } from './BookingCardItem';
+import BerthSwapModal from './BerthSwapModal';
 import { TrainPnrStatusEnquiry } from '../trains/TrainPnrStatusEnquiry';
 import { FlightPnrStatusEnquiry } from '../FlightPnrStatusEnquiry';
 import { FlightBoardingPassModal, FlightBoardingPassData } from '../FlightBoardingPassModal';
@@ -269,6 +270,30 @@ export default function BookingsTab() {
   const [userSyncTick, setUserSyncTick] = useState(0);
   const [selectedMetroTicket, setSelectedMetroTicket] = useState<any | null>(null);
   const [metroQrIndex, setMetroQrIndex] = useState(0);
+  const [swapTargetBooking, setSwapTargetBooking] = useState<Booking | null>(null);
+  const [swappedBerthsByKey, setSwappedBerthsByKey] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    try {
+      const uid = getCurrentUserId() || 'guest';
+      const raw = localStorage.getItem(`sart_swapped_berths_${uid}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') setSwappedBerthsByKey(parsed);
+      }
+    } catch {}
+  }, []);
+
+  const handleSwapCompleted = (bookingKey: string, newBerth: string) => {
+    setSwappedBerthsByKey((prev) => {
+      const next = { ...prev, [bookingKey]: newBerth };
+      try {
+        const uid = getCurrentUserId() || 'guest';
+        localStorage.setItem(`sart_swapped_berths_${uid}`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     const bump = () => setUserSyncTick((n) => n + 1);
@@ -860,6 +885,21 @@ export default function BookingsTab() {
           onClose={() => setSelectedGlobalBooking(null)}
           onCancelBooking={handleCancelBooking}
         />
+
+        {/* Train & Bus Berth / Seat Swap Modal */}
+        {swapTargetBooking && (
+          <BerthSwapModal
+            booking={swapTargetBooking}
+            userId={getCurrentUserId() || 'guest'}
+            currentBerthOverride={
+              swappedBerthsByKey[
+                String(swapTargetBooking.id || swapTargetBooking.bookingId || swapTargetBooking.pnr || '')
+              ]
+            }
+            onClose={() => setSwapTargetBooking(null)}
+            onSwapCompleted={handleSwapCompleted}
+          />
+        )}
 
         {/* Train Electronic Reservation Slip (ERS) Printable & Downloadable Modal */}
         {selectedTicketForPdf && (
@@ -1468,6 +1508,7 @@ export default function BookingsTab() {
                     }
                   }}
                   onCancelBooking={handleCancelBooking}
+                  onSwapBerth={(b) => setSwapTargetBooking(b)}
                 />
               ))}
             </div>
