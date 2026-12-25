@@ -406,7 +406,7 @@ export default function TrainLiveRouteMap({
   return (
     <div className="rounded-2xl overflow-hidden border border-slate-700 bg-[#0b1320] text-white shadow-xl">
       {/* Map Area: Google Maps Satellite + Transit Direction Overlay */}
-      <div className="relative w-full h-[380px] sm:h-[420px]">
+      <div className="relative w-full h-[220px] sm:h-[250px]">
         <div ref={mapContainerRef} className="w-full h-full z-0" />
 
         {/* Left Satellite / Road Layer Toggle */}
