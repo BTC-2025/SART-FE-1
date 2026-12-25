@@ -37,7 +37,7 @@ export default function TrainJourneyView({ trainNumber, trainName, stops, live: 
         <button type="button" onClick={gps.toggle} className="px-4 py-2 rounded-xl bg-[#2A1373] text-white cursor-pointer">
           {gps.enabled ? 'Stop GPS tracking' : 'I am on this train (use GPS)'}
         </button>
-        <span className="text-slate-700">{gps.enabled ? gps.message : 'Without GPS, the position is estimated from the timetable.'}</span>
+        {gps.enabled && <span className="text-slate-700">{gps.message}</span>}
         {!online && <span className="text-amber-700">Offline: station list and GPS still work, map images may not load.</span>}
       </div>
       <TrainMovingStatus stops={stops} live={gps.live || live} />
