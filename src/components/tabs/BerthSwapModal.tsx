@@ -18,6 +18,12 @@ interface SwapParty {
   otpVerified?: boolean;
 }
 
+export interface SwappedSeatInfo {
+  coachOrDeck: string;
+  seatNumber: string;
+  berthType: string;
+}
+
 interface SwapRecord {
   swapId: string;
   mode: 'TRAIN' | 'BUS' | 'FLIGHT' | 'SHIP';
@@ -36,6 +42,7 @@ interface SwapRecord {
   acceptor?: SwapParty | null;
   otpExpiresAt?: string | null;
   myOtp?: string | null;
+  myNewSeat?: SwappedSeatInfo | null;
 }
 
 interface BerthSwapModalProps {
@@ -43,7 +50,7 @@ interface BerthSwapModalProps {
   userId: string;
   currentBerthOverride?: string;
   onClose: () => void;
-  onSwapCompleted: (bookingKey: string, newBerth: string) => void;
+  onSwapCompleted: (bookingKey: string, newSeat: SwappedSeatInfo) => void;
 }
 
 const TRAIN_BERTH_OPTIONS = [
@@ -185,6 +192,7 @@ export default function BerthSwapModal({
     ? BUS_SEAT_OPTIONS
     : TRAIN_BERTH_OPTIONS;
 
+  const [swappedSeatDisplay, setSwappedSeatDisplay] = useState<string | null>(null);
   const [desiredBerth, setDesiredBerth] = useState(options[0]);
   const [desiredSeatNumber, setDesiredSeatNumber] = useState('');
   const [note, setNote] = useState('');
@@ -207,14 +215,28 @@ export default function BerthSwapModal({
       const res = await fetch(`/api/bookings/berth-swap?${qs.toString()}`, { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
-      setMySwaps(Array.isArray(data.mySwaps) ? data.mySwaps : []);
+      const mine: SwapRecord[] = Array.isArray(data.mySwaps) ? data.mySwaps : [];
+      setMySwaps(mine);
       setOffers(Array.isArray(data.coPassengerOffers) ? data.coPassengerOffers : []);
+
+      // If any swap for this booking just completed, update the displayed seat & booking card
+      const completedForThis = mine.find(
+        (s) =>
+          s.status === 'COMPLETED' &&
+          s.myNewSeat &&
+          (s.requester?.bookingId === bookingKey || s.acceptor?.bookingId === bookingKey)
+      );
+      if (completedForThis?.myNewSeat) {
+        const ns = completedForThis.myNewSeat;
+        setSwappedSeatDisplay(`${ns.coachOrDeck ? ns.coachOrDeck + ' - ' : ''}${ns.seatNumber} (${ns.berthType})`);
+        onSwapCompleted(bookingKey, ns);
+      }
     } catch {
       // ignore polling error
     } finally {
       setLoading(false);
     }
-  }, [vehicleId, normalizedJourneyDate, mode, userId]);
+  }, [vehicleId, normalizedJourneyDate, mode, userId, bookingKey, onSwapCompleted]);
 
   useEffect(() => {
     fetchBoard();
@@ -353,8 +375,10 @@ export default function BerthSwapModal({
         setStatusMsg({ type: 'err', text: data.error || 'Invalid OTP.' });
       } else {
         setStatusMsg({ type: 'ok', text: data.message });
-        if (data.status === 'COMPLETED' && data.yourNewBerth) {
-          onSwapCompleted(bookingKey, data.yourNewBerth);
+        if (data.status === 'COMPLETED' && data.yourNewSeat) {
+          const ns: SwappedSeatInfo = data.yourNewSeat;
+          setSwappedSeatDisplay(`${ns.coachOrDeck ? ns.coachOrDeck + ' - ' : ''}${ns.seatNumber} (${ns.berthType})`);
+          onSwapCompleted(bookingKey, ns);
         }
         await fetchBoard();
       }
@@ -442,7 +466,7 @@ export default function BerthSwapModal({
                 </label>
                 <input
                   readOnly
-                  value={defaultBerthDisplay}
+                  value={swappedSeatDisplay || defaultBerthDisplay}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
                 />
               </div>
@@ -605,8 +629,19 @@ export default function BerthSwapModal({
 
                       {s.status === 'COMPLETED' && (
                         <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-800">
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          Seats swapped successfully!
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <span>
+                            Seats swapped successfully!
+                            {s.myNewSeat && (
+                              <>
+                                {' '}New {unitLabel}:{' '}
+                                <strong>
+                                  {s.myNewSeat.coachOrDeck ? `${s.myNewSeat.coachOrDeck} - ` : ''}
+                                  {s.myNewSeat.seatNumber} ({s.myNewSeat.berthType})
+                                </strong>
+                              </>
+                            )}
+                          </span>
                         </div>
                       )}
                     </div>

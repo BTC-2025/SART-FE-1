@@ -13,7 +13,7 @@ import { bookingsApiClient, governmentTransitApi, BackendBooking } from '../../s
 import { GlobalBookingDetailModal } from './GlobalBookingDetailModal';
 import TrainTicketPdfModal, { TrainTicketModalData } from '../trains/TrainTicketPdfModal';
 import { BookingCardItem } from './BookingCardItem';
-import BerthSwapModal from './BerthSwapModal';
+import BerthSwapModal, { SwappedSeatInfo } from './BerthSwapModal';
 import { TrainPnrStatusEnquiry } from '../trains/TrainPnrStatusEnquiry';
 import { FlightPnrStatusEnquiry } from '../FlightPnrStatusEnquiry';
 import { FlightBoardingPassModal, FlightBoardingPassData } from '../FlightBoardingPassModal';
@@ -271,8 +271,39 @@ export default function BookingsTab() {
   const [selectedMetroTicket, setSelectedMetroTicket] = useState<any | null>(null);
   const [metroQrIndex, setMetroQrIndex] = useState(0);
   const [swapTargetBooking, setSwapTargetBooking] = useState<Booking | null>(null);
-  const [swappedBerthsByKey, setSwappedBerthsByKey] = useState<Record<string, string>>({});
+  const [swappedSeatsByKey, setSwappedSeatsByKey] = useState<Record<string, SwappedSeatInfo>>({});
   const [activeSwapsForUser, setActiveSwapsForUser] = useState<any[]>([]);
+
+  useEffect(() => {
+    try {
+      const uid = getCurrentUserId() || 'guest';
+      const raw = localStorage.getItem(`sart_swapped_seats_${uid}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') setSwappedSeatsByKey(parsed);
+      }
+    } catch {}
+  }, []);
+
+  const handleSwapCompleted = React.useCallback((bookingKey: string, newSeat: SwappedSeatInfo) => {
+    setSwappedSeatsByKey((prev) => {
+      const existing = prev[bookingKey];
+      if (
+        existing &&
+        existing.coachOrDeck === newSeat.coachOrDeck &&
+        existing.seatNumber === newSeat.seatNumber &&
+        existing.berthType === newSeat.berthType
+      ) {
+        return prev;
+      }
+      const next = { ...prev, [bookingKey]: newSeat };
+      try {
+        const uid = getCurrentUserId() || 'guest';
+        localStorage.setItem(`sart_swapped_seats_${uid}`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     const uid = getCurrentUserId() || 'guest';
@@ -283,13 +314,22 @@ export default function BookingsTab() {
         const data = await res.json();
         if (Array.isArray(data.mySwaps)) {
           setActiveSwapsForUser(data.mySwaps);
+          data.mySwaps.forEach((s: any) => {
+            if (s.status === 'COMPLETED' && s.myNewSeat) {
+              const myBookingId =
+                s.requester?.userId === uid ? s.requester?.bookingId : s.acceptor?.bookingId;
+              if (myBookingId) {
+                handleSwapCompleted(String(myBookingId), s.myNewSeat);
+              }
+            }
+          });
         }
       } catch {}
     };
     pollUserSwaps();
     const timer = setInterval(pollUserSwaps, 10000);
     return () => clearInterval(timer);
-  }, [userSyncTick]);
+  }, [userSyncTick, handleSwapCompleted]);
 
   const getSwapBadgeForBooking = (b: Booking): string | null => {
     const bKey = String(b.id || b.bookingId || b.pnr || '');
@@ -699,12 +739,39 @@ export default function BookingsTab() {
     setOverviewTab('cancelled');
   };
 
-  const filteredOverviewBookings = allBookingsSource.filter(b => {
-    if (overviewTab === 'upcoming') return b.isActive && !b.isCancelled;
-    if (overviewTab === 'past') return !b.isActive && !b.isCancelled;
-    if (overviewTab === 'cancelled') return b.isCancelled;
-    return false;
-  });
+  const filteredOverviewBookings = allBookingsSource
+    .filter(b => {
+      if (overviewTab === 'upcoming') return b.isActive && !b.isCancelled;
+      if (overviewTab === 'past') return !b.isActive && !b.isCancelled;
+      if (overviewTab === 'cancelled') return b.isCancelled;
+      return false;
+    })
+    .map((b) => {
+      const k = String(b.id || b.bookingId || b.pnr || '');
+      const swapped = swappedSeatsByKey[k];
+      if (!swapped) return b;
+      let nextExtra = b.extraData;
+      try {
+        const parsed = typeof b.extraData === 'string' ? JSON.parse(b.extraData) : { ...(b.extraData || {}) };
+        parsed.coach = swapped.coachOrDeck || parsed.coach;
+        parsed.berthNo = swapped.seatNumber || parsed.berthNo;
+        parsed.berthType = swapped.berthType || parsed.berthType;
+        parsed.berthPreference = swapped.berthType || parsed.berthPreference;
+        if (Array.isArray(parsed.passengers) && parsed.passengers.length > 0) {
+          parsed.passengers = parsed.passengers.map((p: any, idx: number) =>
+            idx === 0 ? { ...p, berthPreference: swapped.berthType || p.berthPreference } : p
+          );
+        }
+        nextExtra = typeof b.extraData === 'string' ? JSON.stringify(parsed) : parsed;
+      } catch {}
+      return {
+        ...b,
+        coach: swapped.coachOrDeck || b.coach,
+        berthNo: swapped.seatNumber || b.berthNo,
+        berthType: swapped.berthType || (b as any).berthType,
+        extraData: nextExtra,
+      };
+    });
   const displayedOverviewBookings = showAllBookings ? filteredOverviewBookings : filteredOverviewBookings.slice(0, 4);
 
   const { activeTab: globalActiveTab, setActiveTab: setGlobalActiveTab } = useSartStore();
@@ -925,11 +992,11 @@ export default function BookingsTab() {
           <BerthSwapModal
             booking={swapTargetBooking}
             userId={getCurrentUserId() || 'guest'}
-            currentBerthOverride={
-              swappedBerthsByKey[
-                String(swapTargetBooking.id || swapTargetBooking.bookingId || swapTargetBooking.pnr || '')
-              ]
-            }
+            currentBerthOverride={(() => {
+              const k = String(swapTargetBooking.id || swapTargetBooking.bookingId || swapTargetBooking.pnr || '');
+              const s = swappedSeatsByKey[k];
+              return s ? `${s.coachOrDeck ? s.coachOrDeck + ' - ' : ''}${s.seatNumber} (${s.berthType})` : undefined;
+            })()}
             onClose={() => setSwapTargetBooking(null)}
             onSwapCompleted={handleSwapCompleted}
           />

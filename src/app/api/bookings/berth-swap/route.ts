@@ -93,13 +93,30 @@ function sanitizeParty(party: SwapParty | null, hideReference = false): SwapPart
 
 function sanitizeSwap(s: BerthSwapRecord, hideRequesterRef = false, viewerUserId = '') {
   let myOtp: string | null = null;
+  let myNewSeat: { coachOrDeck: string; seatNumber: string; berthType: string } | null = null;
   if (s.status === 'OTP_PENDING' && viewerUserId) {
     if (s.requester?.userId === viewerUserId) myOtp = s.requester.devOtp || null;
     else if (s.acceptor?.userId === viewerUserId) myOtp = s.acceptor.devOtp || null;
   }
+  if (s.status === 'COMPLETED' && viewerUserId && s.acceptor) {
+    if (s.requester?.userId === viewerUserId) {
+      myNewSeat = {
+        coachOrDeck: s.acceptor.coachOrDeck || '',
+        seatNumber: s.acceptor.seatNumber || '',
+        berthType: s.acceptor.berthType || '',
+      };
+    } else if (s.acceptor?.userId === viewerUserId) {
+      myNewSeat = {
+        coachOrDeck: s.requester.coachOrDeck || '',
+        seatNumber: s.requester.seatNumber || '',
+        berthType: s.requester.berthType || '',
+      };
+    }
+  }
   return {
     ...s,
     myOtp,
+    myNewSeat,
     requester: sanitizeParty(s.requester, hideRequesterRef),
     acceptor: sanitizeParty(s.acceptor, false),
   };
@@ -333,15 +350,25 @@ export async function POST(req: NextRequest) {
           completedAt: new Date().toISOString(),
         };
         writeSwaps(all);
-        const yourNewBerth = isRequester
-          ? `${target.acceptor.coachOrDeck ? target.acceptor.coachOrDeck + ' - ' : ''}${target.acceptor.seatNumber} (${target.acceptor.berthType})`
-          : `${target.requester.coachOrDeck ? target.requester.coachOrDeck + ' - ' : ''}${target.requester.seatNumber} (${target.requester.berthType})`;
+        const yourNewSeat = isRequester
+          ? {
+              coachOrDeck: target.acceptor.coachOrDeck || '',
+              seatNumber: target.acceptor.seatNumber || '',
+              berthType: target.acceptor.berthType || '',
+            }
+          : {
+              coachOrDeck: target.requester.coachOrDeck || '',
+              seatNumber: target.requester.seatNumber || '',
+              berthType: target.requester.berthType || '',
+            };
+        const yourNewBerth = `${yourNewSeat.coachOrDeck ? yourNewSeat.coachOrDeck + ' - ' : ''}${yourNewSeat.seatNumber} (${yourNewSeat.berthType})`;
         return NextResponse.json({
           success: true,
           status: 'COMPLETED',
           yourNewBerth,
-          swap: sanitizeSwap(all[idx], false),
-          message: 'Both OTPs verified. Seats swapped successfully!',
+          yourNewSeat,
+          swap: sanitizeSwap(all[idx], false, userId),
+          message: `Both OTPs verified. Your new seat is ${yourNewBerth}!`,
         });
       }
 
