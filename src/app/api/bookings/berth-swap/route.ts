@@ -13,6 +13,7 @@ export type SwapStatus =
   | 'OTP_PENDING'
   | 'COMPLETED'
   | 'REJECTED'
+  | 'CANCELLED'
   | 'EXPIRED';
 
 export interface SwapParty {
@@ -103,21 +104,27 @@ export async function GET(req: NextRequest) {
   const mode = (req.nextUrl.searchParams.get('mode') || '').trim().toUpperCase();
   const userId = (req.nextUrl.searchParams.get('userId') || '').trim();
 
-  const all = readSwaps();
+  const all = readSwaps().filter((s) => s && s.swapId && s.requester);
   const matching = all.filter((s) => {
-    if (s.status === 'EXPIRED' || s.status === 'REJECTED') return false;
+    if (s.status === 'EXPIRED' || s.status === 'REJECTED' || s.status === 'CANCELLED') return false;
     if (mode && s.mode !== mode) return false;
-    if (vehicleId && s.vehicleId.toLowerCase() !== vehicleId.toLowerCase()) return false;
-    if (journeyDate && s.journeyDate && s.journeyDate !== journeyDate) return false;
+    const recVehicleId = String(
+      s.vehicleId || (s as unknown as Record<string, unknown>).vehicleNumber || ''
+    ).trim();
+    if (vehicleId && recVehicleId.toLowerCase() !== vehicleId.toLowerCase()) return false;
+    const recDate =
+      s.journeyDate ||
+      normalizeDate(String((s as unknown as Record<string, unknown>).travelDate || ''));
+    if (journeyDate && recDate && recDate !== journeyDate) return false;
     return true;
   });
 
   const mySwaps = matching
-    .filter((s) => !userId || s.requester.userId === userId || s.acceptor?.userId === userId)
+    .filter((s) => !userId || s.requester?.userId === userId || s.acceptor?.userId === userId)
     .map((s) => sanitizeSwap(s, false));
 
   const coPassengerOffers = matching
-    .filter((s) => s.status === 'OPEN' && (!userId || s.requester.userId !== userId))
+    .filter((s) => s.status === 'OPEN' && (!userId || s.requester?.userId !== userId))
     .map((s) => sanitizeSwap(s, true));
 
   return NextResponse.json({
