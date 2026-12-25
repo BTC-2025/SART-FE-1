@@ -371,15 +371,53 @@ body:not(.light-theme) .subnav-icon-btn:hover {
   border-color: #B59CDE;
 }
 
+@media (max-width: 1024px) {
+  .subnavbar-container {
+    padding: 6px 12px !important;
+    height: auto !important;
+    min-height: 42px;
+    top: auto !important;
+    position: relative !important;
+    overflow-x: auto;
+    overflow-y: visible;
+    scrollbar-width: none;
+    gap: 10px;
+    justify-content: space-between;
+  }
+
+  .subnavbar-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .subnavbar-center-actions,
+  .subnavbar-actions {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .subnavbar-center-dock {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   .subnavbar-container {
-    padding: 0 14px;
-    height: 40px;
-    top: 60px;
+    padding: 6px 10px !important;
+    min-height: 40px;
   }
 
   .subnav-quick-btn {
     padding: 4px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .subnav-customize-combined-btn,
+  .subnav-action-pill-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
     font-size: 12px;
   }
 

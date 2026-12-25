@@ -631,3 +631,53 @@
 .web-navbar .expanded-search-input {
   font-size: 13px !important;
 }
+
+/* ============================================================================
+   TABLET & MOBILE RESPONSIVE NAVBAR (NO OVERLAP)
+   ============================================================================ */
+@media (max-width: 1024px) {
+  .web-navbar {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    min-height: 60px;
+    padding: 8px 14px !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+
+  .web-navbar .nav-links {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    order: 3 !important;
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    margin-top: 2px;
+  }
+
+  .web-navbar .nav-controls {
+    margin-left: auto !important;
+    gap: 10px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .web-navbar {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  .web-navbar .nav-controls {
+    gap: 6px !important;
+  }
+
+  .web-navbar .nav-link {
+    padding: 5px 12px !important;
+  }
+
+  .profile-nav-btn .profile-name {
+    max-width: 72px;
+  }
+}
