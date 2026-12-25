@@ -40,6 +40,7 @@ interface TrainLiveRouteMapProps {
   trainNumber: string;
   trainName: string;
   stops: RouteMapStop[];
+  routePath?: [number, number][];
   initialLive?: RouteMapLive | null;
   /** Position from the phone's GPS; wins over the server estimate. */
   gpsLive?: RouteMapLive | null;
@@ -59,6 +60,7 @@ export default function TrainLiveRouteMap({
   trainNumber,
   trainName,
   stops,
+  routePath,
   initialLive = null,
   gpsLive = null,
 }: TrainLiveRouteMapProps) {
@@ -68,8 +70,25 @@ export default function TrainLiveRouteMap({
   const layerGroupRef = useRef<any>(null);
 
   const [serverLive, setLive] = useState<RouteMapLive | null>(initialLive);
+  const [fetchedRoutePath, setFetchedRoutePath] = useState<[number, number][] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const live = gpsLive || serverLive;
+
+  useEffect(() => {
+    if (Array.isArray(routePath) && routePath.length > 2) return;
+    let active = true;
+    fetch(`/api/trains/${encodeURIComponent(trainNumber)}/map-route`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && Array.isArray(d?.routePath) && d.routePath.length > 2) {
+          setFetchedRoutePath(d.routePath);
+        }
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [trainNumber, routePath]);
   const [mapStyle, setMapStyle] = useState<'satellite' | 'roadmap'>('satellite');
 
   const fetchLive = useCallback(async () => {
@@ -154,9 +173,15 @@ export default function TrainLiveRouteMap({
       const group = layerGroupRef.current;
       group.clearLayers();
 
-      const latLngs: [number, number][] = stops.map((s) => [s.lat, s.lng]);
+      const activeTrackPath =
+        Array.isArray(routePath) && routePath.length > 2
+          ? routePath
+          : Array.isArray(fetchedRoutePath) && fetchedRoutePath.length > 2
+            ? fetchedRoutePath
+            : stops.map((s) => [s.lat, s.lng] as [number, number]);
+      const latLngs: [number, number][] = activeTrackPath;
 
-      // Google Maps style blue route polyline (clean thin line matching Image 2)
+      // Google Maps style blue route polyline following exact railway track coordinates
       L.polyline(latLngs, {
         color: '#2563eb',
         weight: 3.5,
@@ -260,7 +285,7 @@ export default function TrainLiveRouteMap({
     return () => {
       cancelled = true;
     };
-  }, [stops, live?.currentStationCode, live?.liveLat, live?.liveLng, mapStyle]);
+  }, [stops, routePath, fetchedRoutePath, live?.currentStationCode, live?.liveLat, live?.liveLng, mapStyle]);
 
   useEffect(() => {
     return () => {

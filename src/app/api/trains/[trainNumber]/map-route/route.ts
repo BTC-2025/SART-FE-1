@@ -9,12 +9,15 @@ export async function GET(
 ) {
   const { trainNumber } = await context.params;
   const date = req.nextUrl.searchParams.get('date') || new Date().toISOString().slice(0, 10);
-  const { train, stops } = await RailwayAdapter.getTrainRoute(trainNumber);
+  const { train, stops, trackPath } = (await RailwayAdapter.getTrainRoute(trainNumber)) as any;
   if (!train) {
     return NextResponse.json({ success: false, message: 'Train not found' }, { status: 404 });
   }
   const live = await RailwayAdapter.getLiveStatus(trainNumber, date);
-  const routePath = stops.map((s: any) => [s.lat, s.lng]);
+  const routePath =
+    Array.isArray(trackPath) && trackPath.length > 2
+      ? trackPath
+      : stops.map((s: any) => [s.lat, s.lng]);
 
   return NextResponse.json(
     {

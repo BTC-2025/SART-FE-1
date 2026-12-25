@@ -285,3 +285,27 @@ export async function getSubStationsBetweenCoords(params: {
   candidates.sort((a, b) => a.t - b.t);
   return candidates.slice(0, 20);
 }
+
+export async function getExactStationCoordsByCode(
+  code: string
+): Promise<{ lat: number; lng: number } | null> {
+  const target = String(code || '').trim().toUpperCase();
+  if (!target) return null;
+  const stations = await loadAllIndiaStations();
+  const match = stations.find((s) => s.code === target);
+  return match ? { lat: match.lat, lng: match.lng } : null;
+}
+
+export async function getAllIndiaTrainTrackPath(
+  trainNumber: string
+): Promise<[number, number][]> {
+  const num = String(trainNumber || '').trim();
+  if (!num) return [];
+  const features = await loadAllIndiaTrains();
+  const feat = features.find((f) => String(f.properties?.number || '').trim() === num);
+  const coords = feat?.geometry?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) return [];
+  return coords
+    .filter((pt) => Array.isArray(pt) && pt.length >= 2)
+    .map(([lng, lat]) => [Number(lat), Number(lng)] as [number, number]);
+}

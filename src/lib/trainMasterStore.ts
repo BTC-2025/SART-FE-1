@@ -6,7 +6,12 @@ import {
   INITIAL_TRAINS,
   TrainItem,
 } from '@/components/trainData';
-import { getAllIndiaTrainRoute, searchAllIndiaTrains } from './allIndiaRailwaysLoader';
+import {
+  getAllIndiaTrainRoute,
+  getAllIndiaTrainTrackPath,
+  getExactStationCoordsByCode,
+  searchAllIndiaTrains,
+} from './allIndiaRailwaysLoader';
 
 export interface StateRecord {
   _id: string;
@@ -539,7 +544,11 @@ export async function getTrainRouteWithCoordsAsync(trainNumber: string) {
   const num = String(trainNumber || '').trim();
   const match = getAllKnownTrainsCatalog().find((t) => t.number === num);
   if (!match) {
-    return getAllIndiaTrainRoute(num);
+    const [res, trackPath] = await Promise.all([
+      getAllIndiaTrainRoute(num),
+      getAllIndiaTrainTrackPath(num),
+    ]);
+    return { ...res, trackPath };
   }
 
   const train: TrainMasterRecord = {
@@ -554,7 +563,8 @@ export async function getTrainRouteWithCoordsAsync(trainNumber: string) {
   const rawStops = [];
   for (let idx = 0; idx < (match.stops || []).length; idx += 1) {
     const s = match.stops[idx];
-    const coords = await geocodeStationName(s.station, s.code);
+    const exactRailwayCoords = await getExactStationCoordsByCode(s.code);
+    const coords = exactRailwayCoords || (await geocodeStationName(s.station, s.code));
     rawStops.push({
       trainNumber: match.number,
       stopOrder: idx + 1,
@@ -572,8 +582,9 @@ export async function getTrainRouteWithCoordsAsync(trainNumber: string) {
   }
 
   const stops = fillMissingCoords(rawStops);
+  const trackPath = await getAllIndiaTrainTrackPath(num);
 
-  return { train, stops };
+  return { train, stops, trackPath };
 }
 
 export function getTrainRouteWithCoords(trainNumber: string) {
