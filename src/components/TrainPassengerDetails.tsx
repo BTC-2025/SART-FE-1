@@ -85,6 +85,23 @@ export default function TrainPassengerDetailsModal({
   const [stateOfResidence, setStateOfResidence] = useState('');
   const [shareWhatsApp, setShareWhatsApp] = useState(true);
 
+  // Pre-fill registered user's email & mobile number (user can still edit them)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const rawSession = localStorage.getItem('sart_user_session');
+      if (rawSession) {
+        const parsed = JSON.parse(rawSession);
+        const userObj = parsed?.user || parsed;
+        const regEmail = String(userObj?.email || '').trim();
+        const rawPhone = String(userObj?.phone || userObj?.mobile || userObj?.phoneNumber || '').replace(/\D/g, '');
+        const regPhone = rawPhone.length > 10 ? rawPhone.slice(-10) : rawPhone;
+        if (regEmail) setEmail((prev) => prev || regEmail);
+        if (regPhone) setPhoneNumber((prev) => prev || regPhone);
+      }
+    } catch {}
+  }, []);
+
   // Close station dropdown on click outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
