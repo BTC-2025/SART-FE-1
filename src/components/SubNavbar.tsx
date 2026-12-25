@@ -258,7 +258,7 @@ export default function SubNavbar() {
                 fontWeight: 700,
               }}
             >
-              <i className="fa-solid fa-magnifying-glass"></i>
+              <i className="fa-solid fa-magnifying-glass" style={{ color: '#ffffff' }}></i>
               <span>Find Vehicle</span>
             </button>
           )}
