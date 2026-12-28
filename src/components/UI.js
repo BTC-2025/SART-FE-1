@@ -65,13 +65,6 @@ export function DataTable({ columns, data, searchPlaceholder = 'Search...', acti
             onChange={e => { setSearch(e.target.value); setPage(0); }}
           />
         </div>
-        <select
-          className="kanchira-input w-auto"
-          value={pageSize}
-          onChange={e => { setPageSize(Number(e.target.value)); setPage(0); }}
-        >
-          {[5, 10, 25, 100].map(s => <option key={s} value={s}>{s} / page</option>)}
-        </select>
       </div>
 
       {/* Table */}
