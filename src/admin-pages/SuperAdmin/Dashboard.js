@@ -32,7 +32,6 @@ const TABS = [
   { key: 'admins', label: 'Admins', icon: 'fa-user-plus' },
   { key: 'users', label: 'Users', icon: 'fa-users' },
   { key: 'orders', label: 'Orders', icon: 'fa-shopping-cart' },
-  { key: 'coupons', label: 'Coupon Usage', icon: 'fa-tags' },
 ];
 
 function money(n) {
@@ -352,14 +351,6 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
               <h1 className="text-sm font-bold text-gray-800 leading-tight">Super Admin</h1>
               <p className="text-[11px] text-gray-500 leading-tight">Full platform overview</p>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button className="btn-secondary" onClick={() => navigate('/superadmin/coupons')}>
-              <i className="fa fa-ticket mr-1.5" /> Special Coupons
-            </button>
-            <button className="btn-secondary" onClick={handleLogout}>
-              <i className="fa fa-sign-out mr-1.5" /> Logout
-            </button>
           </div>
         </div>
         {/* Tabs */}

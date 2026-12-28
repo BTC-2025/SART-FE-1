@@ -37,6 +37,8 @@ const NAV_ITEMS = [
 
 export default function Layout({ isSuperAdmin = false }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [adminMeta, setAdminMeta] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
@@ -49,6 +51,19 @@ export default function Layout({ isSuperAdmin = false }) {
     }
     return user ? { email: user.email, name: user.name, adminRole: user.adminRole || 'ADMIN', role: user.role || 'ADMIN' } : null;
   }, [isSuperAdmin, user]);
+
+  React.useEffect(() => {
+    if (!presenceIdentity?.email || isSuperAdmin) return;
+    fetch('/api/admin/rbac', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const match = (data?.admins || []).find(
+          (a) => String(a.email || '').toLowerCase() === String(presenceIdentity.email).toLowerCase()
+        );
+        if (match) setAdminMeta(match);
+      })
+      .catch(() => null);
+  }, [presenceIdentity?.email, isSuperAdmin]);
 
   useAdminPresence(presenceIdentity);
 
@@ -176,11 +191,71 @@ export default function Layout({ isSuperAdmin = false }) {
             {isSuperAdmin ? 'Welcome back, Super Admin' : 'Welcome back, Admin'}
           </span>
         </div>
-        <div className="flex items-center gap-3">
-          <i className="fa fa-user-circle text-white text-2xl" />
-          <span className="text-white font-semibold text-sm">
-            {isSuperAdmin ? 'Super Admin' : 'Admin'}
-          </span>
+        <div className="flex items-center gap-3 relative">
+          <button
+            type="button"
+            onClick={() => setProfileOpen((v) => !v)}
+            className="flex items-center gap-2 border-0 bg-transparent cursor-pointer px-2 py-1 rounded-full hover:bg-white/10 transition"
+          >
+            <i className="fa fa-user-circle text-white text-2xl" />
+            <span className="text-white font-semibold text-sm">
+              {isSuperAdmin ? 'Super Admin' : 'Admin'}
+            </span>
+            <i className="fa fa-chevron-down text-white/70 text-[10px]" />
+          </button>
+
+          {profileOpen && (
+            <div
+              className="absolute right-0 top-12 w-72 rounded-2xl p-4 shadow-2xl z-50 sart-neon-card"
+              style={{ border: '1.5px solid rgba(168, 85, 247, 0.55)' }}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-300">
+                  {isSuperAdmin ? 'Super Admin Profile' : 'Admin Profile'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(false)}
+                  className="text-purple-200 hover:text-white border-0 bg-transparent cursor-pointer text-sm font-bold"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="space-y-1.5 text-xs">
+                <div>
+                  <span className="text-purple-300 block text-[10.5px]">Person Name</span>
+                  <strong className="text-white text-sm">
+                    {adminMeta?.name || presenceIdentity?.name || (isSuperAdmin ? 'Super Admin' : 'Admin')}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-purple-300 block text-[10.5px]">Person Email</span>
+                  <span className="text-purple-100 font-medium">
+                    {adminMeta?.email || presenceIdentity?.email || '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-purple-300 block text-[10.5px]">Working Purpose / Role</span>
+                  <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40">
+                    {isSuperAdmin
+                      ? 'Full Platform Control (SUPER_ADMIN)'
+                      : adminMeta?.purpose || adminMeta?.adminRole || presenceIdentity?.adminRole || 'General Admin'}
+                  </span>
+                </div>
+                {!isSuperAdmin && (
+                  <div>
+                    <span className="text-purple-300 block text-[10.5px]">Assigned Vehicle Scope</span>
+                    <span className="text-purple-100 font-semibold">
+                      {Array.isArray(adminMeta?.assignedVehicleTypes) && adminMeta.assignedVehicleTypes.length
+                        ? adminMeta.assignedVehicleTypes.join(', ')
+                        : 'ALL'}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           <button
             onClick={handleLogout}
             className="flex items-center gap-1 text-white hover:text-white/80 transition text-sm border-0 bg-transparent cursor-pointer"
