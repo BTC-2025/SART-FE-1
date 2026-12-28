@@ -110,6 +110,22 @@ export async function GET(req: NextRequest) {
   const seenIds = new Set(hubItems.map((h) => h.id));
   let all: HubVehicle[] = [...hubItems, ...userUsed.filter((u) => !seenIds.has(u.id))];
 
+  // User portal view: only APPROVED vehicles, deduplicated by brand + model so duplicates never show twice
+  if (viewer === 'USER') {
+    const seenModelKeys = new Set<string>();
+    const deduped = all.filter((v) => {
+      if (v.status !== 'APPROVED') return false;
+      const key = `${v.brand.trim().toLowerCase()}::${v.model.trim().toLowerCase()}`;
+      if (seenModelKeys.has(key)) return false;
+      seenModelKeys.add(key);
+      return true;
+    });
+    return NextResponse.json(
+      { success: true, count: deduped.length, data: deduped },
+      { headers: corsHeaders }
+    );
+  }
+
   if (sourceFilter && ['USER_USED', 'DEALER_NEW', 'ADMIN_NEW'].includes(sourceFilter)) {
     all = all.filter((v) => v.sourceType === sourceFilter);
   }

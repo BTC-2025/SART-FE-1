@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAdminPresence } from '../hooks/useAdminPresence';
+import { getAllowedSidebarPaths } from '../config/adminPermissions';
 import '../admin-pages/adminNeonTheme.css';
 import logo from '../assets/logo1.png';
 
@@ -80,7 +81,15 @@ export default function Layout({ isSuperAdmin = false }) {
 
     const rbacItem = { label: 'Roles & Presence', icon: 'fa-shield', path: `${basePath}/rbac` };
 
-    if (!isSuperAdmin) return [mappedAdminItems[0], rbacItem, ...mappedAdminItems.slice(1)];
+    if (!isSuperAdmin) {
+      const effectiveRole = adminMeta?.adminRole || user?.adminRole;
+      const effectivePerms = adminMeta?.permissions || user?.permissions || [];
+      const allowed = getAllowedSidebarPaths(effectiveRole, effectivePerms);
+      if (Array.isArray(allowed) && allowed.length > 0) {
+        return mappedAdminItems.filter((item) => allowed.includes(item.path));
+      }
+      return [mappedAdminItems[0], rbacItem, ...mappedAdminItems.slice(1)];
+    }
 
     return [
       mappedAdminItems[0],
@@ -88,7 +97,7 @@ export default function Layout({ isSuperAdmin = false }) {
       rbacItem,
       ...mappedAdminItems.slice(1),
     ];
-  }, [basePath, isSuperAdmin]);
+  }, [basePath, isSuperAdmin, adminMeta, user]);
 
   const handleLogout = () => {
     if (isSuperAdmin) {
