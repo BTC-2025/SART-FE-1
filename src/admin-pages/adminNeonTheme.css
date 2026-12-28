@@ -116,6 +116,12 @@
   color: #64748b !important;
 }
 
+.sart-neon-portal .kanchira-table {
+  width: 100% !important;
+  min-width: 100% !important;
+  table-layout: auto !important;
+}
+
 .sart-neon-portal .bg-white table th {
   color: #3b0764 !important;
   background-color: #f5f3ff !important;
