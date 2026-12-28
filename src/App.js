@@ -58,6 +58,7 @@ import SuperAdminForgotPassword from './admin-pages/SuperAdmin/ForgotPassword';
 import SuperAdminCoupons from './admin-pages/SuperAdmin/Coupons';
 import SuperAdminDashboard from './admin-pages/SuperAdmin/Dashboard';
 import SuperAdminPage from './admin-pages/SuperAdminPanel/SuperAdminPage';
+import RbacRolesConsole from './admin-pages/SuperAdmin/RbacRolesConsole';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -198,6 +199,7 @@ function renderAdminChildRoutes(fallbackPath, portalRole = 'ADMIN') {
         }
       />
       <Route path="communities" element={<Dashboard />} />
+      <Route path="rbac" element={<RbacRolesConsole />} />
       <Route path="user-person-details" element={<AllUsers />} />
       <Route path="bus-passes" element={<BusPassesManager isSuperAdmin={portalRole === 'SUPER_ADMIN'} />} />
       <Route path="local-buses" element={<BusPassesManager isSuperAdmin={portalRole === 'SUPER_ADMIN'} initialTab="localBuses" />} />

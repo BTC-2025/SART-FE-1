@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useAdminPresence } from '../hooks/useAdminPresence';
+import '../admin-pages/adminNeonTheme.css';
 import logo from '../assets/logo1.png';
 
 const NAV_ITEMS = [
@@ -37,7 +39,18 @@ export default function Layout({ isSuperAdmin = false }) {
   const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+
+  const presenceIdentity = React.useMemo(() => {
+    if (isSuperAdmin) {
+      let sa = {};
+      try { sa = JSON.parse(localStorage.getItem('superadmin') || '{}'); } catch {}
+      return { email: sa.email || 'balajiravi@bnxmail.com', name: sa.name || 'Super Admin', adminRole: 'SUPER_ADMIN', role: 'SUPER_ADMIN' };
+    }
+    return user ? { email: user.email, name: user.name, adminRole: user.adminRole || 'ADMIN', role: user.role || 'ADMIN' } : null;
+  }, [isSuperAdmin, user]);
+
+  useAdminPresence(presenceIdentity);
 
   const basePath = isSuperAdmin ? '/superadmin/dashboard' : '/dashboard';
 
@@ -50,11 +63,14 @@ export default function Layout({ isSuperAdmin = false }) {
           : item.path.replace(/^\/dashboard/, basePath),
     }));
 
-    if (!isSuperAdmin) return mappedAdminItems;
+    const rbacItem = { label: 'Roles & Presence', icon: 'fa-shield', path: `${basePath}/rbac` };
+
+    if (!isSuperAdmin) return [mappedAdminItems[0], rbacItem, ...mappedAdminItems.slice(1)];
 
     return [
       mappedAdminItems[0],
       { label: 'Manage Admins', icon: 'fa-user-plus', path: '/superadmin/dashboard/admins' },
+      rbacItem,
       ...mappedAdminItems.slice(1),
     ];
   }, [basePath, isSuperAdmin]);
@@ -73,11 +89,11 @@ export default function Layout({ isSuperAdmin = false }) {
   const sidebarW = collapsed ? 60 : 250;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen sart-neon-portal">
       {/* ── Sidebar ── */}
       <aside
-        className="fixed top-0 left-0 h-screen sidebar-scroll z-50 transition-all duration-300 flex flex-col"
-        style={{ width: sidebarW, backgroundColor: '#52378A' }}
+        className="fixed top-0 left-0 h-screen sidebar-scroll z-50 transition-all duration-300 flex flex-col sart-neon-sidebar"
+        style={{ width: sidebarW }}
         onMouseEnter={() => collapsed && setCollapsed(false)}
         onMouseLeave={() => !collapsed && setCollapsed(true)}
       >
@@ -146,8 +162,8 @@ export default function Layout({ isSuperAdmin = false }) {
 
       {/* ── Top Navbar ── */}
       <header
-        className="fixed top-0 right-0 h-14 z-40 flex items-center justify-between px-4 shadow transition-all duration-300"
-        style={{ left: sidebarW, backgroundColor: '#2A1373' }}
+        className="fixed top-0 right-0 h-14 z-40 flex items-center justify-between px-4 shadow transition-all duration-300 sart-neon-topbar"
+        style={{ left: sidebarW }}
       >
         <div className="flex items-center gap-3">
           <button
