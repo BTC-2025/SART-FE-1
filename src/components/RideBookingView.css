@@ -278,13 +278,16 @@
   background: #f1f5f9;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
-  padding: 3px 8px;
-  font-size: 11px;
+  padding: 3px 7px;
+  font-size: 10.5px;
   font-weight: 700;
   color: #0284c7;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
   gap: 4px;
   transition: all 0.2s ease;
 }
@@ -450,11 +453,14 @@
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   margin-bottom: 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 .rb-box-label.green {
@@ -1791,7 +1797,9 @@
 .rb-box-label-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .rb-input-map-pin-btn.location-btn {
