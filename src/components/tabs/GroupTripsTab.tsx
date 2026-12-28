@@ -632,34 +632,6 @@ export default function GroupTripsTab({
                   <strong className="text-slate-900">₹{activeSummary.totalSpent.toLocaleString('en-IN')}</strong>
                 </span>
               </div>
-
-              <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleCopyInvite(activeTrip.tripCode)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {copiedCode === activeTrip.tripCode ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Copied Invite!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>+ Invite ({activeTrip.tripCode})</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowAddExpense((v) => !v)}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#2A1373] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Receipt className="w-3.5 h-3.5" />
-                  <span>+ Add Expense / Booking</span>
-                </button>
-              </div>
             </div>
 
             {/* Members Bar */}
