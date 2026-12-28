@@ -587,33 +587,24 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                         </option>
                       ))}
                     </select>
-                    <input
-                      type="text"
+                    <select
                       className="kanchira-input text-black"
-                      placeholder="Work Purpose (e.g. KYC Verification, Payouts...)"
-                      value={adminForm.purpose}
-                      onChange={(e) => setAdminForm({ ...adminForm, purpose: e.target.value })}
-                    />
-                    <div className="flex items-center gap-2">
-                      <select
-                        className="kanchira-input text-black flex-1"
-                        value={adminForm.vehicleScope}
-                        onChange={(e) => setAdminForm({ ...adminForm, vehicleScope: e.target.value })}
-                      >
-                        {VEHICLE_SCOPES.map((vt) => (
-                          <option key={vt} value={vt}>
-                            Vehicle: {vt}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="submit"
-                        disabled={creatingAdmin}
-                        className="px-5 py-2 text-xs font-bold cursor-pointer sart-neon-pill-btn shrink-0"
-                      >
-                        {creatingAdmin ? 'Adding...' : 'Add Admin'}
-                      </button>
-                    </div>
+                      value={adminForm.vehicleScope}
+                      onChange={(e) => setAdminForm({ ...adminForm, vehicleScope: e.target.value })}
+                    >
+                      {VEHICLE_SCOPES.map((vt) => (
+                        <option key={vt} value={vt}>
+                          Vehicle: {vt}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      disabled={creatingAdmin}
+                      className="px-5 py-2 text-xs font-bold cursor-pointer sart-neon-pill-btn w-full"
+                    >
+                      {creatingAdmin ? 'Adding...' : 'Add Admin'}
+                    </button>
                   </form>
                   {editingAdmin && (
                     <form
