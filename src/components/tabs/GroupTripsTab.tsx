@@ -597,24 +597,22 @@ export default function GroupTripsTab({
         <div className="space-y-4">
           {/* 1. Trip Header + Members Bar */}
           <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-extrabold text-slate-900">{activeTrip.title}</h3>
-                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-[#2A1373] text-[11px] font-extrabold">
-                    {activeTrip.tripCode}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">
-                    {activeTrip.status}
-                  </span>
-                </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+            <div className="flex items-center justify-between gap-3 flex-nowrap overflow-x-auto">
+              <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
+                <h3 className="text-base font-extrabold text-slate-900">{activeTrip.title}</h3>
+                <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-[#2A1373] text-[11px] font-extrabold">
+                  {activeTrip.tripCode}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">
+                  {activeTrip.status}
+                </span>
+                <span className="text-xs text-slate-500">
                   {activeTrip.startDate} → {activeTrip.endDate} • Total Spent:{' '}
                   <strong className="text-slate-900">₹{activeSummary.totalSpent.toLocaleString('en-IN')}</strong>
-                </div>
+                </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
                 <button
                   type="button"
                   onClick={() => handleCopyInvite(activeTrip.tripCode)}
@@ -631,13 +629,6 @@ export default function GroupTripsTab({
                       <span>+ Invite ({activeTrip.tripCode})</span>
                     </>
                   )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowRoutePlanner((v) => !v)}
-                  className="px-3.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#2A1373] border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span>Multi-Leg Route (8/12-Seat Van)</span>
                 </button>
                 <button
                   type="button"
