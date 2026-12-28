@@ -11,6 +11,7 @@ import { maskMobile } from "../utils/masking";
 export default function Carriers() {
   const [businessPersons, setBusinessPersons] = useState([]);
   const [vehicles, setVehicles] = useState([]);
+  const [carrierBookings, setCarrierBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState(null);
@@ -18,9 +19,12 @@ export default function Carriers() {
   const load = async () => {
     setLoading(true);
     try {
-      const [bizRes, vehRes] = await Promise.allSettled([
+      const [bizRes, vehRes, bkRes] = await Promise.allSettled([
         getAllBusinessUsers(),
         getCarriers(),
+        fetch("/api/carriers/bookings", { cache: "no-store" }).then((r) =>
+          r.ok ? r.json() : { bookings: [] }
+        ),
       ]);
 
       const bizList =
@@ -37,8 +41,14 @@ export default function Carriers() {
               : []
           : [];
 
+      const bkList =
+        bkRes.status === "fulfilled" && Array.isArray(bkRes.value?.bookings)
+          ? bkRes.value.bookings
+          : [];
+
       setBusinessPersons(bizList);
       setVehicles(vehList);
+      setCarrierBookings(bkList);
     } catch {
       toast.error("Failed to load business persons and carriers.");
     } finally {
@@ -328,6 +338,32 @@ export default function Carriers() {
                                           Delete
                                         </button>
                                       </div>
+
+                                      {(() => {
+                                        const vId = String(v.id || v._id || "").toLowerCase();
+                                        const vPlate = String(v.plate || v.regId || v.rcNumber || "").toLowerCase();
+                                        const vModel = `${v.brand || ""} ${v.model || ""}`.trim().toLowerCase();
+                                        const matchedBooking = carrierBookings.find((bk) => {
+                                          const bVid = String(bk.vehicleId || "").toLowerCase();
+                                          const bReg = String(bk.vehicleReg || bk.plate || "").toLowerCase();
+                                          const bName = String(bk.vehicleName || bk.title || "").toLowerCase();
+                                          return (vId && bVid === vId) || (vPlate && bReg === vPlate) || (vModel && bName.includes(vModel));
+                                        });
+                                        if (!matchedBooking) return null;
+                                        return (
+                                          <div className="mt-1 p-2.5 rounded-md bg-indigo-50 border border-indigo-200 text-xs space-y-1">
+                                            <div className="font-bold text-indigo-900">
+                                              Booked by: {matchedBooking.customerName || matchedBooking.userName || "Customer"}
+                                            </div>
+                                            <div className="text-indigo-700">
+                                              {matchedBooking.customerPhone || "—"} • {matchedBooking.pickupLoc || matchedBooking.source || "Pickup"} → {matchedBooking.dropLoc || matchedBooking.destination || "Drop"}
+                                            </div>
+                                            <div className="text-indigo-800 font-semibold">
+                                              Booking ID: {matchedBooking.bookingId || matchedBooking.id} • ₹{Number(matchedBooking.totalAmount || matchedBooking.amount || 0).toLocaleString("en-IN")} ({matchedBooking.status || "Active"})
+                                            </div>
+                                          </div>
+                                        );
+                                      })()}
                                     </div>
                                   );
                                 })}
@@ -339,6 +375,79 @@ export default function Carriers() {
                     </React.Fragment>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* All User Carrier & Truck Bookings (Vehicle + Booked User) */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 mt-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-lg font-bold text-gray-900">
+              User Carrier &amp; Truck Bookings ({carrierBookings.length})
+            </h2>
+            <p className="text-xs text-gray-500">
+              Every user-booked carrier vehicle and the user who booked it
+            </p>
+          </div>
+        </div>
+        {carrierBookings.length === 0 ? (
+          <div className="text-sm text-gray-500 py-4 text-center">
+            No user carrier bookings yet.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 text-sm">
+              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                <tr>
+                  <th className="px-4 py-2.5 text-left">Booking ID</th>
+                  <th className="px-4 py-2.5 text-left">Vehicle</th>
+                  <th className="px-4 py-2.5 text-left">Booked By (User)</th>
+                  <th className="px-4 py-2.5 text-left">Route</th>
+                  <th className="px-4 py-2.5 text-left">Amount</th>
+                  <th className="px-4 py-2.5 text-left">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {carrierBookings.map((bk, idx) => (
+                  <tr key={bk.bookingId || bk.id || idx} className="hover:bg-gray-50">
+                    <td className="px-4 py-2.5 font-semibold text-indigo-700">
+                      {bk.bookingId || bk.id || `CRG-${idx + 1}`}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="font-semibold text-gray-900">
+                        {bk.vehicleName || bk.title || "Carrier Truck"}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {bk.vehicleReg || bk.plate || bk.vehicleId || "—"}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="font-semibold text-gray-900">
+                        {bk.customerName || bk.userName || bk.passengerName || "Customer"}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {bk.customerPhone || "—"}
+                        {bk.customerEmail ? ` • ${bk.customerEmail}` : ""}
+                        {bk.userId ? ` • ID: ${bk.userId}` : ""}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-xs text-gray-600">
+                      {bk.pickupLoc || bk.pickup || bk.source || "Pickup"} →{" "}
+                      {bk.dropLoc || bk.drop || bk.destination || "Drop"}
+                    </td>
+                    <td className="px-4 py-2.5 font-bold text-gray-900">
+                      ₹{Number(bk.totalAmount || bk.amount || bk.cost || 0).toLocaleString("en-IN")}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                        {bk.status || "Active"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
