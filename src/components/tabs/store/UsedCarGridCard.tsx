@@ -64,8 +64,10 @@ export default function UsedCarGridCard({
   const seatDescription =
     car.seatType || [car.seats > 0 ? `${car.seats}-Seater` : '', car.cabin || ''].filter(Boolean).join(' • ');
 
+  const hasValidPrice = Boolean(car.hasPrice ?? car.rawPrice > 0);
+
   const priceSub = [
-    car.hasPrice
+    hasValidPrice
       ? catalogMode === 'new_explore'
         ? 'Ex-Showroom Price'
         : 'Estimated Market Value'
@@ -103,14 +105,14 @@ export default function UsedCarGridCard({
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!car.hasPrice) return;
+    if (!hasValidPrice) return;
     addToCart(buildCartPayload());
     showToast(`Added ${car.brand} ${car.model} to Cart`);
   };
 
   const handlePayBookingAmount = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!car.hasPrice) return;
+    if (!hasValidPrice) return;
     addToCart(buildCartPayload());
     showToast(`Proceeding to Pay Booking Amount for ${car.brand} ${car.model}`);
     router.push('/home/cart');
@@ -186,8 +188,8 @@ export default function UsedCarGridCard({
             type="button"
             className="image1-add-cart-btn"
             onClick={handleAddToCart}
-            disabled={!car.hasPrice}
-            title={car.hasPrice ? undefined : 'Price on request'}
+            disabled={!hasValidPrice}
+            title={hasValidPrice ? undefined : 'Price on request'}
           >
             <i className="fa-solid fa-cart-shopping"></i>
             <span>Add to Cart</span>
@@ -197,8 +199,8 @@ export default function UsedCarGridCard({
             type="button"
             className="image1-pay-booking-btn"
             onClick={handlePayBookingAmount}
-            disabled={!car.hasPrice}
-            title={car.hasPrice ? undefined : 'Price on request'}
+            disabled={!hasValidPrice}
+            title={hasValidPrice ? undefined : 'Price on request'}
           >
             <i className="fa-regular fa-credit-card"></i>
             <span>Pay Booking Amount</span>
