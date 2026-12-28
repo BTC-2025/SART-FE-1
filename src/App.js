@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import './admin-pages/adminNeonTheme.css';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';

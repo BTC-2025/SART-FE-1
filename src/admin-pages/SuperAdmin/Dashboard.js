@@ -14,6 +14,7 @@ import {
 import { getAllBusinessUsers, getProducts } from '../../services/api';
 import { DataTable, Badge, Spinner } from '../../components/UI';
 import { ADMIN_ROLE_TEMPLATES, VEHICLE_SCOPES } from '../../config/adminPermissions';
+import '../adminNeonTheme.css';
 import logo from '../../assets/logo1.png';
 
 const STATUS_COLORS = {
@@ -562,7 +563,7 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                     <div className="relative">
                       <input
                         type={showAdminPwd ? 'text' : 'password'}
-                        className="kanchira-input text-black pr-10"
+                        className="kanchira-input text-black pr-10 w-full"
                         placeholder="Password"
                         autoComplete="new-password"
                         value={adminForm.password}
