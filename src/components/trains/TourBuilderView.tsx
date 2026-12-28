@@ -461,9 +461,22 @@ export default function TourBuilderView({
     );
   };
 
+  const isPerPersonTicketMode = (m: TourMode) =>
+    m === 'TRAIN' || m === 'BUS' || m === 'FLIGHT' || m === 'METRO' || m === 'SHIP' || m === 'HELICOPTER';
+
+  const getEffectiveLegFare = (leg: TourLeg, tType: 'single' | 'group', membersCount: number) => {
+    if (leg.mode === 'VISIT_STOP') return 0;
+    const base = Number(leg.fare || 0);
+    if (tType === 'group' && membersCount > 1 && isPerPersonTicketMode(leg.mode)) {
+      return base * membersCount;
+    }
+    return base;
+  };
+
+  const memberCount = tripType === 'group' ? Math.max(1, groupMembers.length) : 1;
   const payableLegs = legs.filter((l) => l.mode !== 'VISIT_STOP');
   const visitStopsCount = legs.filter((l) => l.mode === 'VISIT_STOP').length;
-  const totalFare = payableLegs.reduce((sum, l) => sum + Number(l.fare || 0), 0);
+  const totalFare = payableLegs.reduce((sum, l) => sum + getEffectiveLegFare(l, tripType, memberCount), 0);
 
   const handleFinalizeCheckout = async () => {
     if (legs.length === 0) return;
@@ -501,7 +514,7 @@ export default function TourBuilderView({
     const uid = getCurrentUserId();
     const first = confirmedLegs[0];
     const last = confirmedLegs[confirmedLegs.length - 1];
-    const total = confirmedLegs.reduce((sum, l) => sum + (l.mode === 'VISIT_STOP' ? 0 : Number(l.fare || 0)), 0);
+    const total = confirmedLegs.reduce((sum, l) => sum + getEffectiveLegFare(l, tripType, memberCount), 0);
 
     const record = {
       id: activeTourId,
@@ -630,7 +643,8 @@ export default function TourBuilderView({
         if (gCode) {
           const pIds = groupMembers.map((m) => m.id);
           for (const l of confirmed) {
-            if (l.fare > 0) {
+            const effFare = getEffectiveLegFare(l, tripType, memberCount);
+            if (effFare > 0) {
               await fetch(`/api/groups/${encodeURIComponent(gCode)}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -639,7 +653,7 @@ export default function TourBuilderView({
                   userId: host.id,
                   title: `${l.fromName} → ${l.toName} (${l.mode})`,
                   category: l.mode === 'TRAIN' || l.mode === 'BUS' || l.mode === 'FLIGHT' ? l.mode : 'CAB',
-                  totalAmount: l.fare,
+                  totalAmount: effFare,
                   paidByUserId: host.id,
                   splitType: 'EQUAL',
                   participants: pIds,
@@ -654,13 +668,24 @@ export default function TourBuilderView({
 
   const handleDownloadUnifiedTicket = () => {
     const rows = legs
-      .map(
-        (l) =>
-          `<tr><td style="padding:8px;border:1px solid #cbd5e1;">Day ${l.dayNumber} • Leg ${l.legOrder}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.mode}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.fromName} → ${l.toName}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.startTime} - ${l.reachTime}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.bookingRef || l.bookingStatus}</td><td style="padding:8px;border:1px solid #cbd5e1;">₹${l.fare}</td></tr>`
-      )
+      .map((l) => {
+        const effFare = getEffectiveLegFare(l, tripType, memberCount);
+        const fareLabel =
+          tripType === 'group' && memberCount > 1 && isPerPersonTicketMode(l.mode) && l.fare > 0
+            ? `₹${effFare} (₹${l.fare} × ${memberCount})`
+            : `₹${effFare}`;
+        return `<tr><td style="padding:8px;border:1px solid #cbd5e1;">Day ${l.dayNumber} • Leg ${l.legOrder}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.mode}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.fromName} → ${l.toName}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.startTime} - ${l.reachTime}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.bookingRef || l.bookingStatus}</td><td style="padding:8px;border:1px solid #cbd5e1;">${fareLabel}</td></tr>`;
+      })
       .join('');
+    const perPersonShare = Math.round(totalFare / memberCount);
+    const groupSection =
+      tripType === 'group' && groupMembers.length > 0
+        ? `<h3 style="margin-top:20px;">Per-Person Confirmed Price (${groupMembers.length} Travelers)</h3><ul>${groupMembers
+            .map((m) => `<li><strong>${m.name}</strong> (${m.role}): ₹${perPersonShare}</li>`)
+            .join('')}</ul>`
+        : '';
     const userLine = `Booked By: ${bookedUser.name || 'Traveler'}${bookedUser.mobile ? ` | Mobile: ${bookedUser.mobile}` : ''}${bookedUser.email ? ` | Email: ${bookedUser.email}` : ''}`;
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>${tourBookingId}</title></head><body style="font-family:Arial,sans-serif;padding:24px;"><h2>${tourTitle} (Trip ID: ${tourBookingId})</h2><p>${userLine}</p><p>${startDate} → ${endDate} (${maxDays} Days) | Total Paid: ₹${totalFare}</p><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Day/Leg</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Mode</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Route</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Timings</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Ref</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Fare</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>${tourBookingId}</title></head><body style="font-family:Arial,sans-serif;padding:24px;"><h2>${tourTitle} (Trip ID: ${tourBookingId})</h2><p>${userLine}</p><p>${startDate} → ${endDate} (${maxDays} Days) | Total Paid: ₹${totalFare}</p><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Day/Leg</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Mode</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Route</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Timings</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Ref</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Fare</th></tr></thead><tbody>${rows}</tbody></table>${groupSection}</body></html>`;
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -779,7 +804,17 @@ export default function TourBuilderView({
                       {leg.fromName} → {leg.toName}
                     </div>
                     <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-                      Start: {leg.startTime} • Reach: {leg.reachTime} • Reference: <strong>{leg.bookingRef || 'CONFIRMED'}</strong> • {isVisit ? 'Free' : `₹${leg.fare.toLocaleString('en-IN')}`}
+                      Start: {leg.startTime} • Reach: {leg.reachTime} • Reference: <strong>{leg.bookingRef || 'CONFIRMED'}</strong> •{' '}
+                      {isVisit ? (
+                        'Free'
+                      ) : (
+                        <>
+                          ₹{getEffectiveLegFare(leg, tripType, memberCount).toLocaleString('en-IN')}
+                          {tripType === 'group' && memberCount > 1 && isPerPersonTicketMode(leg.mode) && leg.fare > 0
+                            ? ` (₹${leg.fare.toLocaleString('en-IN')} × ${memberCount})`
+                            : ''}
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -802,6 +837,82 @@ export default function TourBuilderView({
               );
             })}
           </div>
+
+          {/* Post-Confirmation Per-Person Price Breakdown for Group Trips */}
+          {tripType === 'group' && groupMembers.length > 0 && (
+            <div style={{ marginTop: '22px', paddingTop: '18px', borderTop: '1px solid #e2e8f0' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
+                    Per-Person Confirmed Price ({groupMembers.length} {groupMembers.length === 1 ? 'Traveler' : 'Travelers'})
+                  </h3>
+                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
+                    Each member&apos;s individual share after confirming all {payableLegs.length} {payableLegs.length === 1 ? 'leg' : 'legs'}
+                  </div>
+                </div>
+                {createdGroupCode && (
+                  <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#FF5201', background: '#fff7ed', border: '1px solid #fed7aa', padding: '4px 10px', borderRadius: '9999px' }}>
+                    {createdGroupCode}
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '10px' }}>
+                {groupMembers.map((member) => {
+                  const perPersonTotal = Math.round(totalFare / memberCount);
+                  return (
+                    <div
+                      key={member.id}
+                      style={{
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '12px',
+                        padding: '12px 14px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '10px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                        <span
+                          style={{
+                            width: '30px',
+                            height: '30px',
+                            borderRadius: '9999px',
+                            background: '#2a1373',
+                            color: '#ffffff',
+                            fontSize: '12px',
+                            fontWeight: 800,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {member.name.charAt(0).toUpperCase()}
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {member.name}
+                          </div>
+                          <div style={{ fontSize: '10.5px', fontWeight: 700, color: member.role === 'HOST' ? '#FF5201' : '#64748b' }}>
+                            {member.role} • Confirmed
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#2a1373' }}>
+                          ₹{perPersonTotal.toLocaleString('en-IN')}
+                        </div>
+                        <div style={{ fontSize: '10px', color: '#15803d', fontWeight: 700 }}>Per Person</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1313,21 +1424,27 @@ export default function TourBuilderView({
                   Vehicle prices will appear here as you add legs.
                 </div>
               ) : (
-                legs.map((leg) => (
-                  <div key={leg.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', gap: '8px' }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        Day {leg.dayNumber} · {leg.mode}
+                legs.map((leg) => {
+                  const effFare = getEffectiveLegFare(leg, tripType, memberCount);
+                  const isMultiplied =
+                    tripType === 'group' && memberCount > 1 && isPerPersonTicketMode(leg.mode) && leg.fare > 0;
+                  return (
+                    <div key={leg.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', gap: '8px' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          Day {leg.dayNumber} · {leg.mode}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {leg.fromName} → {leg.toName}
+                          {isMultiplied ? ` (₹${leg.fare.toLocaleString('en-IN')} × ${memberCount})` : ''}
+                        </div>
                       </div>
-                      <div style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {leg.fromName} → {leg.toName}
-                      </div>
+                      <span style={{ fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>
+                        {leg.mode === 'VISIT_STOP' ? 'Free' : `₹${effFare.toLocaleString('en-IN')}`}
+                      </span>
                     </div>
-                    <span style={{ fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>
-                      {leg.mode === 'VISIT_STOP' ? 'Free' : `₹${leg.fare.toLocaleString('en-IN')}`}
-                    </span>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 
