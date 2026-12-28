@@ -92,3 +92,36 @@
 .sart-neon-table td {
   border-bottom: 1px solid rgba(168, 85, 247, 0.18) !important;
 }
+
+/* White cards inside portal: keep inputs black text with violet pill borders and readable headers */
+.sart-neon-portal .bg-white {
+  color: #0f172a !important;
+  border: 1.5px solid rgba(168, 85, 247, 0.42) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 6px 24px rgba(124, 58, 237, 0.12) !important;
+}
+
+.sart-neon-portal .bg-white input,
+.sart-neon-portal .bg-white select,
+.sart-neon-portal .bg-white textarea,
+.sart-neon-portal .kanchira-input {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+  border: 1.5px solid rgba(147, 51, 234, 0.55) !important;
+  border-radius: 9999px !important;
+  padding: 8px 14px !important;
+}
+
+.sart-neon-portal .bg-white input::placeholder {
+  color: #64748b !important;
+}
+
+.sart-neon-portal .bg-white table th {
+  color: #3b0764 !important;
+  background-color: #f5f3ff !important;
+  border-bottom: 1.5px solid rgba(168, 85, 247, 0.35) !important;
+}
+
+.sart-neon-portal .bg-white table td {
+  color: #0f172a !important;
+}

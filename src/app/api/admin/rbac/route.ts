@@ -163,6 +163,7 @@ export async function POST(req: NextRequest) {
         mobile,
         role: 'ADMIN',
         adminRole,
+        purpose: String(body.purpose || template?.label || adminRole),
         permissions,
         assignedVehicleTypes,
         isActive: true,

@@ -13,6 +13,7 @@ import {
 } from '../../services/superadminApi';
 import { getAllBusinessUsers, getProducts } from '../../services/api';
 import { DataTable, Badge, Spinner } from '../../components/UI';
+import { ADMIN_ROLE_TEMPLATES, VEHICLE_SCOPES } from '../../config/adminPermissions';
 import logo from '../../assets/logo1.png';
 
 const STATUS_COLORS = {
@@ -47,7 +48,14 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
   const [admins, setAdmins] = useState([]);
   const [businessUsersCount, setBusinessUsersCount] = useState(0);
   const [vehiclesCount, setVehiclesCount] = useState(0);
-  const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '' });
+  const [adminForm, setAdminForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    adminRole: 'KYC_ADMIN',
+    purpose: ADMIN_ROLE_TEMPLATES.KYC_ADMIN.label,
+    vehicleScope: 'ALL',
+  });
   const [showAdminPwd, setShowAdminPwd] = useState(false);
   const [creatingAdmin, setCreatingAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -116,12 +124,42 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
     try {
       const res = await createAdminSuperAdmin(adminForm);
       const created = res.data?.data?.admin || res.data?.admin;
-      if (created) {
-        setAdmins((prev) => [created, ...prev]);
+      const tpl = ADMIN_ROLE_TEMPLATES[adminForm.adminRole];
+      await fetch('/api/admin/rbac', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'CREATE_ADMIN',
+          name: adminForm.name.trim(),
+          email: adminForm.email.trim(),
+          adminRole: adminForm.adminRole,
+          purpose: adminForm.purpose || tpl?.label || adminForm.adminRole,
+          permissions: tpl?.permissions || [],
+          assignedVehicleTypes: [adminForm.vehicleScope || 'ALL'],
+        }),
+      }).catch(() => null);
+
+      const enriched = created
+        ? {
+            ...created,
+            adminRole: adminForm.adminRole,
+            purpose: adminForm.purpose || tpl?.label || adminForm.adminRole,
+            assignedVehicleTypes: [adminForm.vehicleScope || 'ALL'],
+          }
+        : null;
+      if (enriched) {
+        setAdmins((prev) => [enriched, ...prev]);
       } else {
         await loadAll();
       }
-      setAdminForm({ name: '', email: '', password: '' });
+      setAdminForm({
+        name: '',
+        email: '',
+        password: '',
+        adminRole: 'KYC_ADMIN',
+        purpose: ADMIN_ROLE_TEMPLATES.KYC_ADMIN.label,
+        vehicleScope: 'ALL',
+      });
       toast.success('Admin created!');
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to create admin.');
@@ -440,25 +478,25 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                       Admins ({admins.length})
                     </h2>
                   </div>
-                  <form onSubmit={handleCreateAdmin} className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-5">
+                  <form onSubmit={handleCreateAdmin} className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
                     <input
                       type="text"
-                      className="kanchira-input"
+                      className="kanchira-input text-black"
                       placeholder="Name"
                       value={adminForm.name}
                       onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })}
                     />
                     <input
                       type="email"
-                      className="kanchira-input"
-                      placeholder="Email"
+                      className="kanchira-input text-black"
+                      placeholder="Email (@bnxmail.com)"
                       value={adminForm.email}
                       onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
                     />
                     <div className="relative">
                       <input
                         type={showAdminPwd ? 'text' : 'password'}
-                        className="kanchira-input pr-10"
+                        className="kanchira-input text-black pr-10"
                         placeholder="Password"
                         autoComplete="new-password"
                         value={adminForm.password}
@@ -466,25 +504,81 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                       />
                       <button
                         type="button"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 border-0 bg-transparent cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 border-0 bg-transparent cursor-pointer"
                         onClick={() => setShowAdminPwd((s) => !s)}
                       >
                         <i className={`fa ${showAdminPwd ? 'fa-eye-slash' : 'fa-eye'}`} />
                       </button>
                     </div>
-                    <button
-                      type="submit"
-                      disabled={creatingAdmin}
-                      className="px-4 py-2 rounded-lg text-white font-medium"
-                      style={{ background: '#0f3460' }}
+                    <select
+                      className="kanchira-input text-black"
+                      value={adminForm.adminRole}
+                      onChange={(e) => {
+                        const nextRole = e.target.value;
+                        const tpl = ADMIN_ROLE_TEMPLATES[nextRole];
+                        setAdminForm({
+                          ...adminForm,
+                          adminRole: nextRole,
+                          purpose: tpl ? tpl.label : nextRole,
+                        });
+                      }}
                     >
-                      {creatingAdmin ? 'Adding...' : 'Add Admin'}
-                    </button>
+                      {Object.entries(ADMIN_ROLE_TEMPLATES).map(([key, tpl]) => (
+                        <option key={key} value={key}>
+                          {tpl.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      className="kanchira-input text-black"
+                      placeholder="Work Purpose (e.g. KYC Verification, Payouts...)"
+                      value={adminForm.purpose}
+                      onChange={(e) => setAdminForm({ ...adminForm, purpose: e.target.value })}
+                    />
+                    <div className="flex items-center gap-2">
+                      <select
+                        className="kanchira-input text-black flex-1"
+                        value={adminForm.vehicleScope}
+                        onChange={(e) => setAdminForm({ ...adminForm, vehicleScope: e.target.value })}
+                      >
+                        {VEHICLE_SCOPES.map((vt) => (
+                          <option key={vt} value={vt}>
+                            Vehicle: {vt}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="submit"
+                        disabled={creatingAdmin}
+                        className="px-5 py-2 text-xs font-bold cursor-pointer sart-neon-pill-btn shrink-0"
+                      >
+                        {creatingAdmin ? 'Adding...' : 'Add Admin'}
+                      </button>
+                    </div>
                   </form>
                   <DataTable
                     columns={[
                       { key: 'name', label: 'Name', searchable: true },
                       { key: 'email', label: 'Email', searchable: true },
+                      {
+                        key: 'purpose',
+                        label: 'Purpose / Role',
+                        searchable: true,
+                        render: (r) =>
+                          r.purpose ||
+                          ADMIN_ROLE_TEMPLATES[r.adminRole]?.label ||
+                          r.adminRole ||
+                          'General Admin',
+                      },
+                      {
+                        key: 'assignedVehicleTypes',
+                        label: 'Vehicle Scope',
+                        render: (r) =>
+                          Array.isArray(r.assignedVehicleTypes) && r.assignedVehicleTypes.length
+                            ? r.assignedVehicleTypes.join(', ')
+                            : 'ALL',
+                      },
                       {
                         key: 'createdAt',
                         label: 'Created',
