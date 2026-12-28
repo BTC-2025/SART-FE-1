@@ -42,7 +42,7 @@ export default function Layout({ isSuperAdmin = false }) {
   const [adminMeta, setAdminMeta] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useAuth();
+  const { admin, logout } = useAuth();
 
   const presenceIdentity = React.useMemo(() => {
     if (isSuperAdmin) {
@@ -50,8 +50,26 @@ export default function Layout({ isSuperAdmin = false }) {
       try { sa = JSON.parse(localStorage.getItem('superadmin') || '{}'); } catch {}
       return { email: sa.email || 'balajiravi@bnxmail.com', name: sa.name || 'Super Admin', adminRole: 'SUPER_ADMIN', role: 'SUPER_ADMIN' };
     }
-    return user ? { email: user.email, name: user.name, adminRole: user.adminRole || 'ADMIN', role: user.role || 'ADMIN' } : null;
-  }, [isSuperAdmin, user]);
+    let stored = admin;
+    if (!stored && typeof window !== 'undefined') {
+      try { stored = JSON.parse(localStorage.getItem('admin') || 'null'); } catch {}
+    }
+    let email = stored?.admin?.email || stored?.user?.email || stored?.data?.email || stored?.email || '';
+    let name = stored?.admin?.name || stored?.user?.name || stored?.data?.name || stored?.name || '';
+    if (!email && typeof window !== 'undefined') {
+      try {
+        const tok = stored?.token || localStorage.getItem('token') || '';
+        if (tok.includes('.')) {
+          const payload = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          email = payload.email || '';
+          name = name || payload.name || (email ? email.split('@')[0] : '');
+        }
+      } catch {}
+    }
+    return email
+      ? { email, name: name || email.split('@')[0], adminRole: stored?.adminRole || 'ADMIN', role: stored?.role || 'ADMIN' }
+      : null;
+  }, [isSuperAdmin, admin]);
 
   React.useEffect(() => {
     if (!presenceIdentity?.email || isSuperAdmin) return;
@@ -82,8 +100,8 @@ export default function Layout({ isSuperAdmin = false }) {
     const rbacItem = { label: 'Roles & Presence', icon: 'fa-shield', path: `${basePath}/rbac` };
 
     if (!isSuperAdmin) {
-      const effectiveRole = adminMeta?.adminRole || user?.adminRole;
-      const effectivePerms = adminMeta?.permissions || user?.permissions || [];
+      const effectiveRole = adminMeta?.adminRole || presenceIdentity?.adminRole;
+      const effectivePerms = adminMeta?.permissions || [];
       const allowed = getAllowedSidebarPaths(effectiveRole, effectivePerms);
       if (Array.isArray(allowed) && allowed.length > 0) {
         return mappedAdminItems.filter((item) => allowed.includes(item.path));
@@ -97,7 +115,19 @@ export default function Layout({ isSuperAdmin = false }) {
       rbacItem,
       ...mappedAdminItems.slice(1),
     ];
-  }, [basePath, isSuperAdmin, adminMeta, user]);
+  }, [basePath, isSuperAdmin, adminMeta, presenceIdentity]);
+
+  React.useEffect(() => {
+    if (isSuperAdmin || !adminMeta) return;
+    const allowed = getAllowedSidebarPaths(adminMeta.adminRole, adminMeta.permissions || []);
+    if (Array.isArray(allowed) && allowed.length > 0) {
+      const current = location.pathname;
+      const isAllowed = allowed.some((p) => current === p || current.startsWith(`${p}/`));
+      if (!isAllowed) {
+        navigate(allowed[0], { replace: true });
+      }
+    }
+  }, [isSuperAdmin, adminMeta, location.pathname, navigate]);
 
   const handleLogout = () => {
     if (isSuperAdmin) {
@@ -245,7 +275,10 @@ export default function Layout({ isSuperAdmin = false }) {
                 </div>
                 <div>
                   <span className="text-purple-300 block text-[10.5px]">Working Purpose / Role</span>
-                  <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40">
+                  <span
+                    className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 border border-purple-300"
+                    style={{ color: '#4c1d95' }}
+                  >
                     {isSuperAdmin
                       ? 'Full Platform Control (SUPER_ADMIN)'
                       : adminMeta?.purpose || adminMeta?.adminRole || presenceIdentity?.adminRole || 'General Admin'}
