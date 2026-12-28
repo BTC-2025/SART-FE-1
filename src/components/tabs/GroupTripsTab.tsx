@@ -491,33 +491,27 @@ export default function GroupTripsTab({
 
   return (
     <div className="space-y-4">
-      {/* Top Action Bar: Create Group Trip + Join Code */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowCreate((v) => !v)}
-            className="px-4 py-2 rounded-lg bg-[#2A1373] hover:bg-[#1e0d54] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Group Trip</span>
-          </button>
-          {trips.map(({ trip }) => (
-            <button
-              key={trip.tripCode}
-              type="button"
-              onClick={() => setSelectedCode(trip.tripCode)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition ${
-                activeTrip?.tripCode === trip.tripCode
-                  ? 'bg-white border-[#2A1373] text-[#2A1373] shadow-xs'
-                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-              }`}
-            >
-              {trip.title} ({trip.tripCode})
-            </button>
-          ))}
+      {/* Top Trip Selector Bar */}
+      {trips.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {trips.map(({ trip }) => (
+              <button
+                key={trip.tripCode}
+                type="button"
+                onClick={() => setSelectedCode(trip.tripCode)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition ${
+                  activeTrip?.tripCode === trip.tripCode
+                    ? 'bg-white border-[#2A1373] text-[#2A1373] shadow-xs'
+                    : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                }`}
+              >
+                {trip.title} ({trip.tripCode})
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {msg && (
         <div
@@ -1121,7 +1115,7 @@ export default function GroupTripsTab({
             {/* Expenses List */}
             <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4 space-y-3">
               <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                Shared Bookings &amp; Expenses ({activeTrip.expenses.length})
+                Bookings ({activeTrip.expenses.length})
               </div>
               {activeTrip.expenses.length === 0 ? (
                 <div className="text-xs text-slate-500 py-6 text-center border border-dashed border-slate-200 rounded-lg">
