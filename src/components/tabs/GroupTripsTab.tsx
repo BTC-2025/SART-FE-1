@@ -627,11 +627,11 @@ export default function GroupTripsTab({
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">
                   {activeTrip.status}
                 </span>
-                <span className="text-xs text-slate-500">
-                  {activeTrip.startDate} → {activeTrip.endDate} • Total Spent:{' '}
-                  <strong className="text-slate-900">₹{activeSummary.totalSpent.toLocaleString('en-IN')}</strong>
-                </span>
               </div>
+              <span className="text-xs text-slate-500 whitespace-nowrap shrink-0">
+                {activeTrip.startDate} → {activeTrip.endDate} • Total Spent:{' '}
+                <strong className="text-slate-900">₹{activeSummary.totalSpent.toLocaleString('en-IN')}</strong>
+              </span>
             </div>
 
             {/* Members Bar */}
@@ -660,22 +660,6 @@ export default function GroupTripsTab({
                   )}
                 </span>
               ))}
-              <div className="inline-flex items-center gap-1 ml-auto">
-                <input
-                  type="text"
-                  value={addMemberName}
-                  onChange={(e) => setAddMemberName(e.target.value)}
-                  placeholder="Add member name..."
-                  className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs w-36"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddMember}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <UserPlus className="w-3 h-3" /> Add
-                </button>
-              </div>
             </div>
           </div>
 
