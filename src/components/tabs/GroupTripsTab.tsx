@@ -1183,80 +1183,79 @@ export default function GroupTripsTab({
                 </div>
               </div>
 
-              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                Who Owes Whom (Minimum Transfers)
-              </div>
+              {!activeSummary.allSettled && (
+                <>
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                    Who Owes Whom (Minimum Transfers)
+                  </div>
 
-              {activeSummary.allSettled ? (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>All balances are settled (₹0)!</span>
-                </div>
-              ) : activeSummary.transfers.length === 0 ? (
-                <div className="text-xs text-slate-500 py-4 text-center">
-                  Add an expense to see simplified bill settlements.
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {activeSummary.transfers.map((tr, idx) => (
-                    <div
-                      key={`${tr.fromUserId}-${tr.toUserId}-${idx}`}
-                      className="p-3 rounded-xl border border-orange-200 bg-orange-50/50 space-y-2"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                          <span className="text-rose-600">{tr.fromName}</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-                          <span className="text-emerald-700">{tr.toName}</span>
+                  {activeSummary.transfers.length === 0 ? (
+                    <div className="text-xs text-slate-500 py-4 text-center">
+                      Add an expense to see simplified bill settlements.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {activeSummary.transfers.map((tr, idx) => (
+                        <div
+                          key={`${tr.fromUserId}-${tr.toUserId}-${idx}`}
+                          className="p-3 rounded-xl border border-orange-200 bg-orange-50/50 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                              <span className="text-rose-600">{tr.fromName}</span>
+                              <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                              <span className="text-emerald-700">{tr.toName}</span>
+                            </div>
+                            <span className="text-sm font-extrabold text-[#2A1373]">
+                              ₹{tr.amount.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleSettleAction('MARK_PAID', tr.fromUserId, tr.toUserId)}
+                              className="flex-1 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                            >
+                              Mark Paid
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSettleAction('CONFIRM_RECEIVED', tr.fromUserId, tr.toUserId)}
+                              className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                            >
+                              Confirm Received
+                            </button>
+                          </div>
                         </div>
-                        <span className="text-sm font-extrabold text-[#2A1373]">
-                          ₹{tr.amount.toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleSettleAction('MARK_PAID', tr.fromUserId, tr.toUserId)}
-                          className="flex-1 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                        >
-                          Mark Paid
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSettleAction('CONFIRM_RECEIVED', tr.fromUserId, tr.toUserId)}
-                          className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
-                        >
-                          Confirm Received
-                        </button>
-                      </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              )}
+                  )}
 
-              {/* Net Balances */}
-              <div className="pt-2 border-t border-slate-100 space-y-1">
-                <div className="text-[10.5px] font-bold uppercase text-slate-400">Net Balances</div>
-                {activeTrip.members.map((m) => {
-                  const bal = activeSummary.balances[m.userId] || 0;
-                  return (
-                    <div key={m.userId} className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-700">{m.name}</span>
-                      <span
-                        className={`font-bold ${
-                          bal > 0 ? 'text-emerald-600' : bal < 0 ? 'text-rose-600' : 'text-slate-500'
-                        }`}
-                      >
-                        {bal > 0
-                          ? `+₹${bal.toLocaleString('en-IN')} gets back`
-                          : bal < 0
-                          ? `-₹${Math.abs(bal).toLocaleString('en-IN')} owes`
-                          : '₹0 settled'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+                  {/* Net Balances */}
+                  <div className="pt-2 border-t border-slate-100 space-y-1">
+                    <div className="text-[10.5px] font-bold uppercase text-slate-400">Net Balances</div>
+                    {activeTrip.members.map((m) => {
+                      const bal = activeSummary.balances[m.userId] || 0;
+                      return (
+                        <div key={m.userId} className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-slate-700">{m.name}</span>
+                          <span
+                            className={`font-bold ${
+                              bal > 0 ? 'text-emerald-600' : bal < 0 ? 'text-rose-600' : 'text-slate-500'
+                            }`}
+                          >
+                            {bal > 0
+                              ? `+₹${bal.toLocaleString('en-IN')} gets back`
+                              : bal < 0
+                              ? `-₹${Math.abs(bal).toLocaleString('en-IN')} owes`
+                              : '₹0 settled'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
