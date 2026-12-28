@@ -277,14 +277,42 @@ function App() {
               <SuperAdminPage />
             </SuperAdminProtectedRoute>
           } />
-          <Route path="/superadmin/dashboard" element={
+          <Route path="/superadmin" element={
             <SuperAdminProtectedRoute>
               <Layout isSuperAdmin />
             </SuperAdminProtectedRoute>
           }>
-            <Route index element={<SuperAdminDashboard key="overview" />} />
-            <Route path="admins" element={<SuperAdminDashboard key="admins" initialTab="admins" />} />
-            {renderAdminChildRoutes('/superadmin/dashboard', 'SUPER_ADMIN')}
+            <Route path="dashboard">
+              <Route index element={<SuperAdminDashboard key="overview" />} />
+              <Route path="admins" element={<SuperAdminDashboard key="admins" initialTab="admins" />} />
+              {renderAdminChildRoutes('/superadmin/dashboard', 'SUPER_ADMIN')}
+            </Route>
+            <Route path="admins" element={<SuperAdminDashboard key="admins-direct" initialTab="admins" />} />
+            <Route path="audit" element={<RbacRolesConsole />} />
+            <Route path="roles" element={<RbacRolesConsole />} />
+            <Route path="captains" element={<RideCaptainsPage />} />
+            <Route path="users" element={<AllUsers />} />
+            <Route path="partners" element={<BusinessPersons />} />
+            <Route path="kyc" element={<BusinessPersons />} />
+            <Route path="driver-hire" element={<Dashboard />} />
+            <Route path="vehicles" element={<NewVehicleHub />} />
+            <Route path="used-vehicles" element={<UsedVehiclesManager isSuperAdmin />} />
+            <Route path="passes" element={<BusPassesManager isSuperAdmin />} />
+            <Route path="pass-discounts" element={<RidePassManager isSuperAdmin />} />
+            <Route path="notifications" element={<RbacRolesConsole />} />
+            <Route path="auto-services" element={<SparePartsHub />} />
+            <Route path="rides" element={<Dashboard />} />
+            <Route path="metro-ops" element={<MetroManager isSuperAdmin />} />
+            <Route path="bookings" element={<UnifiedOrdersPage />} />
+            <Route path="carrier" element={<Carriers />} />
+            <Route path="fleet-parking" element={<Dashboard />} />
+            <Route path="support" element={<SuperAdminDashboard key="support" />} />
+            <Route path="payouts" element={<RbacRolesConsole />} />
+            <Route path="subscriptions" element={<BusinessPersons />} />
+            <Route path="integrations" element={<SuperAdminDashboard key="integrations" />} />
+            <Route path="environments" element={<SuperAdminDashboard key="environments" />} />
+            <Route path="analytics" element={<SuperAdminDashboard key="analytics" />} />
+            <Route path="security" element={<RbacRolesConsole />} />
           </Route>
           <Route path="/superadmin/coupons" element={
             <SuperAdminProtectedRoute>
