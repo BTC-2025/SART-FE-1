@@ -52,7 +52,12 @@ export default function SuperAdminPage() {
   });
 
   const applyPayloads = useCallback(({ adminsRes, adminBody, bizRes, bizBody }) => {
-    if (adminsRes.status === 401 || bizRes.status === 401) {
+    if (
+      adminsRes.status === 401 ||
+      adminsRes.status === 403 ||
+      bizRes.status === 401 ||
+      bizRes.status === 403
+    ) {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('superadmin_token');
         localStorage.removeItem('superadmin');

@@ -15,7 +15,8 @@ superadminApi.interceptors.request.use((config) => {
 superadminApi.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    const status = err.response?.status;
+    if (status === 401 || status === 403) {
       localStorage.removeItem("superadmin_token");
       localStorage.removeItem("superadmin");
       const prefix = window.location.pathname.startsWith("/AdminSart") ? "/AdminSart" : "";
