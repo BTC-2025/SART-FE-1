@@ -127,14 +127,7 @@ export default function TourBuilderView({
   const handleToggleTripType = (nextType: 'single' | 'group') => {
     setTripType(nextType);
     if (nextType === 'group' && groupMembers.length === 0) {
-      let uid = 'host';
-      try {
-        const raw = localStorage.getItem('sart_user_session');
-        if (raw) {
-          const p = JSON.parse(raw);
-          uid = p?.id || p?._id || p?.user?.id || 'host';
-        }
-      } catch {}
+      const uid = getCurrentUserId();
       setGroupMembers([{ id: String(uid), name: bookedUser.name || 'You' }]);
     }
   };
@@ -596,6 +589,64 @@ export default function TourBuilderView({
       .catch(() => null);
   };
 
+  const syncGroupTripBooking = async (confirmedLegs: TourLeg[]) => {
+    if (tripType !== 'group') return;
+    try {
+      const hostUserId = getCurrentUserId();
+      const hostName = groupMembers[0]?.name || bookedUser.name || 'You';
+      let gCode = createdGroupCode;
+      if (!gCode) {
+        const gRes = await fetch('/api/groups', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: tourTitle || 'Group Tour',
+            startDate,
+            endDate,
+            userId: hostUserId,
+            userName: hostName,
+            extraMembers: groupMembers.slice(1).map((m) => ({ userId: m.id, name: m.name })),
+          }),
+        });
+        const gData = await gRes.json();
+        if (gData.success && gData.trip?.tripCode) {
+          gCode = gData.trip.tripCode;
+          setCreatedGroupCode(gCode);
+        }
+      }
+      if (gCode) {
+        const pIds = [hostUserId, ...groupMembers.slice(1).map((m) => m.id)];
+        for (const l of confirmedLegs) {
+          const effFare = getEffectiveLegFare(l, tripType, memberCount);
+          if (effFare > 0) {
+            const mult = getLegMultiplier(l.mode, tripType, memberCount);
+            const multTag = mult > 1 ? ` × ${mult}${l.mode === 'AUTO' ? ' autos' : ''}` : '';
+            const category =
+              l.mode === 'TRAIN' || l.mode === 'BUS' || l.mode === 'FLIGHT'
+                ? l.mode
+                : l.mode === 'BIKE' || l.mode === 'AUTO' || l.mode === 'CAR'
+                  ? 'CAB'
+                  : 'OTHER';
+            await fetch(`/api/groups/${encodeURIComponent(gCode)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'ADD_EXPENSE',
+                userId: hostUserId,
+                title: `Day ${l.dayNumber} · ${l.fromName} → ${l.toName} (${l.mode}${multTag})`,
+                category,
+                totalAmount: effFare,
+                paidByUserId: hostUserId,
+                splitType: 'EQUAL',
+                participants: pIds,
+              }),
+            });
+          }
+        }
+      }
+    } catch {}
+  };
+
   const handleConfirmSinglePayment = async () => {
     const payRef = `PAY-${Date.now()}`;
     if (tourBookingId) {
@@ -612,6 +663,7 @@ export default function TourBuilderView({
             setOverallStatus('CONFIRMED');
             setHoldSeconds(0);
             saveTourToUserBookings(data.data.legs, tourBookingId);
+            await syncGroupTripBooking(data.data.legs);
             return;
           }
         }
@@ -627,55 +679,7 @@ export default function TourBuilderView({
     setOverallStatus('CONFIRMED');
     setHoldSeconds(0);
     saveTourToUserBookings(confirmed, tourBookingId || `TRIP-${Date.now()}`);
-
-    // If Group Trip mode, also persist shared group expenses to /api/groups
-    if (tripType === 'group') {
-      try {
-        const host = groupMembers[0] || { id: 'host', name: bookedUser.name || 'You' };
-        let gCode = createdGroupCode;
-        if (!gCode) {
-          const gRes = await fetch('/api/groups', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              title: tourTitle || 'Group Tour',
-              startDate,
-              endDate,
-              userId: host.id,
-              userName: host.name,
-              extraMembers: groupMembers.slice(1).map((m) => ({ userId: m.id, name: m.name })),
-            }),
-          });
-          const gData = await gRes.json();
-          if (gData.success && gData.trip?.tripCode) {
-            gCode = gData.trip.tripCode;
-            setCreatedGroupCode(gCode);
-          }
-        }
-        if (gCode) {
-          const pIds = groupMembers.map((m) => m.id);
-          for (const l of confirmed) {
-            const effFare = getEffectiveLegFare(l, tripType, memberCount);
-            if (effFare > 0) {
-              await fetch(`/api/groups/${encodeURIComponent(gCode)}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  action: 'ADD_EXPENSE',
-                  userId: host.id,
-                  title: `${l.fromName} → ${l.toName} (${l.mode})`,
-                  category: l.mode === 'TRAIN' || l.mode === 'BUS' || l.mode === 'FLIGHT' ? l.mode : 'CAB',
-                  totalAmount: effFare,
-                  paidByUserId: host.id,
-                  splitType: 'EQUAL',
-                  participants: pIds,
-                }),
-              });
-            }
-          }
-        }
-      } catch {}
-    }
+    await syncGroupTripBooking(confirmed);
   };
 
   const handleDownloadUnifiedTicket = () => {
