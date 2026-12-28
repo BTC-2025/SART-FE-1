@@ -2,11 +2,11 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutGrid, Users, Shield,
-  Building2, UserCheck, FileCheck2, Store, UserCog,
-  Package, Car, Ticket, Percent, Megaphone, Wrench,
-  Route, TrainFront, ShoppingCart, Truck, Warehouse, MessageSquareWarning,
+  Building2, UserCheck, FileCheck2, Store,
+  Package, Car, Ticket, Megaphone, Wrench,
+  Route, ShoppingCart, Truck, Warehouse, MessageSquareWarning,
   Wallet, CreditCard,
-  Plug, BarChart3, Lock, Server,
+  Plug, BarChart3, Lock,
 } from 'lucide-react';
 
 export const SART_SIDEBAR_GROUPS = [
@@ -15,18 +15,17 @@ export const SART_SIDEBAR_GROUPS = [
     items: [
       { label: 'Overview', to: '/superadmin/dashboard', icon: LayoutGrid, perm: 'overview:read' },
       { label: 'Admin Staff', to: '/superadmin/admins', icon: Users, perm: 'superadmin:manage_admins' },
-      { label: 'Audit & Presence', to: '/superadmin/audit', icon: Shield, perm: 'audit_logs:read' },
+      { label: 'Audit Logs', to: '/superadmin/audit', icon: Shield, perm: 'audit_logs:read' },
     ],
   },
   {
     title: 'PEOPLE & ACCOUNTS',
     items: [
       { label: 'Roles & Access', to: '/superadmin/roles', icon: Building2, perm: 'admin_dir:read' },
-      { label: 'Captains (Locked)', to: '/superadmin/captains', icon: UserCheck, perm: 'captain:read' },
-      { label: 'Users', to: '/superadmin/users', icon: Users, perm: 'users:read_all' },
-      { label: 'Partners', to: '/superadmin/partners', icon: Store, perm: 'business_primary:read' },
+      { label: 'Captains', to: '/superadmin/captains', icon: UserCheck, perm: 'captain:read' },
+      { label: 'Users', to: '/superadmin/users', icon: UserCheck, perm: 'users:read_all' },
       { label: 'KYC Center', to: '/superadmin/kyc', icon: FileCheck2, perm: 'kyc:approve' },
-      { label: 'Driver Hire', to: '/superadmin/driver-hire', icon: UserCog, perm: 'dispatch:read' },
+      { label: 'Partners', to: '/superadmin/partners', icon: Store, perm: 'business_primary:read' },
     ],
   },
   {
@@ -35,7 +34,6 @@ export const SART_SIDEBAR_GROUPS = [
       { label: 'New Vehicles', to: '/superadmin/vehicles', icon: Package, perm: 'vehicles:new_add' },
       { label: 'Used Vehicles', to: '/superadmin/used-vehicles', icon: Car, perm: 'vehicles:used_review' },
       { label: 'Passes', to: '/superadmin/passes', icon: Ticket, perm: 'passes:approve' },
-      { label: 'Pass Discounts', to: '/superadmin/pass-discounts', icon: Percent, perm: 'passes:discount_manage' },
       { label: 'Alerts & WhatsApp', to: '/superadmin/notifications', icon: Megaphone, perm: 'notif:send_whatsapp' },
       { label: 'Auto Services', to: '/superadmin/auto-services', icon: Wrench, perm: 'spare_parts:manage' },
     ],
@@ -44,7 +42,6 @@ export const SART_SIDEBAR_GROUPS = [
     title: 'OPERATIONS',
     items: [
       { label: 'Rides & Transit', to: '/superadmin/rides', icon: Route, perm: 'rides:car' },
-      { label: 'Metro Ops & Alerts', to: '/superadmin/metro-ops', icon: TrainFront, perm: 'passes:metro' },
       { label: 'Bookings & Tours', to: '/superadmin/bookings', icon: ShoppingCart, perm: 'dispatch:read' },
       { label: 'FTL Cargo', to: '/superadmin/carrier', icon: Truck, perm: 'carrier:read' },
       { label: 'Rentals & Parking', to: '/superadmin/fleet-parking', icon: Warehouse, perm: 'vehicle_status:read' },
@@ -62,9 +59,8 @@ export const SART_SIDEBAR_GROUPS = [
     title: 'GOVERNANCE',
     items: [
       { label: 'API & Adapters', to: '/superadmin/integrations', icon: Plug, perm: 'superadmin:manage_admins' },
-      { label: 'Environments', to: '/superadmin/environments', icon: Server, perm: 'superadmin:manage_admins' },
       { label: 'Analytics', to: '/superadmin/analytics', icon: BarChart3, perm: 'overview:read' },
-      { label: 'Security & Masking', to: '/superadmin/security', icon: Lock, perm: 'superadmin:manage_admins' },
+      { label: 'Security', to: '/superadmin/security', icon: Lock, perm: 'superadmin:manage_admins' },
     ],
   },
 ];
