@@ -58,6 +58,8 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
   });
   const [showAdminPwd, setShowAdminPwd] = useState(false);
   const [creatingAdmin, setCreatingAdmin] = useState(false);
+  const [editingAdmin, setEditingAdmin] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState({});
   const [orderFilter, setOrderFilter] = useState('All');
@@ -65,18 +67,35 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [u, o, c, a, bu, pr] = await Promise.all([
+      const [u, o, c, a, bu, pr, rbac] = await Promise.all([
         getAllUsersSuperAdmin(),
         getAllOrdersSuperAdmin(),
         getCouponUsageReport(),
         getAdminsSuperAdmin(),
         getAllBusinessUsers().catch(() => null),
         getProducts().catch(() => null),
+        fetch('/api/admin/rbac', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       setUsers(u.data?.data?.users || []);
       setOrders(o.data?.data?.orders || []);
       setCoupons(c.data?.data?.coupons || []);
-      setAdmins(a.data?.data?.admins || a.data?.admins || []);
+      const rawAdmins = a.data?.data?.admins || a.data?.admins || [];
+      const rbacByEmail = new Map(
+        (rbac?.admins || []).map((ra) => [String(ra.email || '').toLowerCase(), ra])
+      );
+      const mergedAdmins = rawAdmins.map((adm) => {
+        const meta = rbacByEmail.get(String(adm.email || '').toLowerCase());
+        return meta
+          ? {
+              ...adm,
+              adminRole: meta.adminRole || adm.adminRole,
+              purpose: meta.purpose || adm.purpose,
+              assignedVehicleTypes: meta.assignedVehicleTypes || adm.assignedVehicleTypes,
+              isActive: typeof meta.isActive === 'boolean' ? meta.isActive : adm.isActive,
+            }
+          : adm;
+      });
+      setAdmins(mergedAdmins);
       const buList = bu?.data?.data?.users || bu?.data?.users || bu?.data?.data || (Array.isArray(bu?.data) ? bu.data : []);
       setBusinessUsersCount(Array.isArray(buList) ? buList.length : 0);
       const prList = pr?.data?.products || pr?.data?.data || (Array.isArray(pr?.data) ? pr.data : []);
@@ -175,6 +194,53 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
       toast.success('Admin deleted!');
     } catch {
       toast.error('Failed to delete admin.');
+    }
+  };
+
+  const handleSaveEditAdmin = async (ev) => {
+    ev.preventDefault();
+    if (!editingAdmin) return;
+    setSavingEdit(true);
+    try {
+      const tpl = ADMIN_ROLE_TEMPLATES[editingAdmin.adminRole];
+      const res = await fetch('/api/admin/rbac', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'UPDATE_ADMIN',
+          id: editingAdmin._id || editingAdmin.id,
+          email: editingAdmin.email,
+          name: editingAdmin.name,
+          adminRole: editingAdmin.adminRole,
+          purpose: editingAdmin.purpose || tpl?.label || editingAdmin.adminRole,
+          permissions: tpl?.permissions || [],
+          assignedVehicleTypes: [editingAdmin.vehicleScope || 'ALL'],
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        toast.error(data.message || 'Failed to update admin.');
+        return;
+      }
+      setAdmins((prev) =>
+        prev.map((a) =>
+          (a._id && a._id === editingAdmin._id) || a.email === editingAdmin.email
+            ? {
+                ...a,
+                name: editingAdmin.name,
+                adminRole: editingAdmin.adminRole,
+                purpose: editingAdmin.purpose || tpl?.label || editingAdmin.adminRole,
+                assignedVehicleTypes: [editingAdmin.vehicleScope || 'ALL'],
+              }
+            : a
+        )
+      );
+      setEditingAdmin(null);
+      toast.success('Admin updated!');
+    } catch {
+      toast.error('Failed to update admin.');
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -557,6 +623,74 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                       </button>
                     </div>
                   </form>
+                  {editingAdmin && (
+                    <form
+                      onSubmit={handleSaveEditAdmin}
+                      className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-5 p-4 rounded-2xl bg-purple-50 border border-purple-200"
+                    >
+                      <input
+                        type="text"
+                        className="kanchira-input text-black"
+                        placeholder="Name"
+                        value={editingAdmin.name}
+                        onChange={(e) => setEditingAdmin({ ...editingAdmin, name: e.target.value })}
+                      />
+                      <select
+                        className="kanchira-input text-black"
+                        value={editingAdmin.adminRole}
+                        onChange={(e) => {
+                          const nextRole = e.target.value;
+                          const tpl = ADMIN_ROLE_TEMPLATES[nextRole];
+                          setEditingAdmin({
+                            ...editingAdmin,
+                            adminRole: nextRole,
+                            purpose: tpl ? tpl.label : nextRole,
+                          });
+                        }}
+                      >
+                        {Object.entries(ADMIN_ROLE_TEMPLATES).map(([key, tpl]) => (
+                          <option key={key} value={key}>
+                            {tpl.label}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        className="kanchira-input text-black"
+                        placeholder="Work Purpose"
+                        value={editingAdmin.purpose}
+                        onChange={(e) => setEditingAdmin({ ...editingAdmin, purpose: e.target.value })}
+                      />
+                      <select
+                        className="kanchira-input text-black"
+                        value={editingAdmin.vehicleScope}
+                        onChange={(e) => setEditingAdmin({ ...editingAdmin, vehicleScope: e.target.value })}
+                      >
+                        {VEHICLE_SCOPES.map((vt) => (
+                          <option key={vt} value={vt}>
+                            Vehicle: {vt}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="submit"
+                          disabled={savingEdit}
+                          className="px-4 py-2 text-xs font-bold cursor-pointer sart-neon-pill-btn"
+                        >
+                          {savingEdit ? 'Saving...' : 'Save'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingAdmin(null)}
+                          className="px-3 py-2 text-xs font-bold rounded-full border border-gray-300 text-gray-700 bg-white cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
                   <DataTable
                     columns={[
                       { key: 'name', label: 'Name', searchable: true },
@@ -588,13 +722,38 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                         key: 'actions',
                         label: 'Actions',
                         render: (r) => (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteAdmin(r._id)}
-                            className="px-2.5 py-1 text-xs rounded bg-red-50 text-red-600 hover:bg-red-100"
-                          >
-                            Delete
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditingAdmin({
+                                  _id: r._id,
+                                  id: r.id,
+                                  name: r.name || '',
+                                  email: r.email || '',
+                                  adminRole: r.adminRole || 'KYC_ADMIN',
+                                  purpose:
+                                    r.purpose ||
+                                    ADMIN_ROLE_TEMPLATES[r.adminRole]?.label ||
+                                    ADMIN_ROLE_TEMPLATES.KYC_ADMIN.label,
+                                  vehicleScope:
+                                    Array.isArray(r.assignedVehicleTypes) && r.assignedVehicleTypes[0]
+                                      ? r.assignedVehicleTypes[0]
+                                      : 'ALL',
+                                })
+                              }
+                              className="px-2.5 py-1 text-xs rounded-full bg-purple-50 text-purple-700 border border-purple-300 hover:bg-purple-100 cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAdmin(r._id)}
+                              className="px-2.5 py-1 text-xs rounded-full bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
                         ),
                       },
                     ]}

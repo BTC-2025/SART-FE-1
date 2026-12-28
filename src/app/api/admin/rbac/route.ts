@@ -245,9 +245,31 @@ export async function PATCH(req: NextRequest) {
     const now = new Date().toISOString();
 
     if (action === 'UPDATE_ADMIN') {
-      const admin = store.admins.find((a) => a.id === body.id);
+      const targetEmail = String(body.email || '').trim().toLowerCase();
+      let admin = store.admins.find(
+        (a) => (body.id && a.id === body.id) || (targetEmail && a.email === targetEmail)
+      );
+      if (!admin && targetEmail) {
+        admin = {
+          id: body.id || `ADM-${Date.now().toString().slice(-6)}`,
+          name: String(body.name || targetEmail),
+          email: targetEmail,
+          mobile: String(body.mobile || ''),
+          role: 'ADMIN',
+          adminRole: body.adminRole || 'CUSTOM_ADMIN',
+          purpose: String(body.purpose || ''),
+          permissions: Array.isArray(body.permissions) ? body.permissions : [],
+          assignedVehicleTypes: Array.isArray(body.assignedVehicleTypes) ? body.assignedVehicleTypes : ['ALL'],
+          isActive: typeof body.isActive === 'boolean' ? body.isActive : true,
+          createdBy: body.actorEmail || 'balajiravi@bnxmail.com',
+          createdAt: now,
+        };
+        store.admins.unshift(admin);
+      }
       if (!admin) return NextResponse.json({ success: false, message: 'Admin not found' }, { status: 404 });
+      if (body.name) admin.name = String(body.name).trim();
       if (body.adminRole) admin.adminRole = body.adminRole;
+      if (typeof body.purpose === 'string') admin.purpose = body.purpose;
       if (Array.isArray(body.permissions)) admin.permissions = body.permissions;
       if (Array.isArray(body.assignedVehicleTypes)) admin.assignedVehicleTypes = body.assignedVehicleTypes;
       if (typeof body.isActive === 'boolean') admin.isActive = body.isActive;
