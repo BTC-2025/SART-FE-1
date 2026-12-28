@@ -1,27 +1,26 @@
-/* SART Admin & Super Admin — Midnight Violet-Magenta Neon Pill Theme */
+/* SART Admin & Super Admin — Light Clean Canvas + Violet-Magenta Neon Pill Theme */
 
 .sart-neon-portal {
-  background: radial-gradient(circle at top right, #1b0a3d 0%, #0b041a 55%, #070212 100%) !important;
-  color: #f8fafc !important;
+  background: #f5f6fa !important;
+  color: #0f172a !important;
 }
 
 .sart-neon-sidebar {
-  background: linear-gradient(180deg, #12062b 0%, #0b041a 100%) !important;
+  background: linear-gradient(180deg, #2a1373 0%, #1e0d54 100%) !important;
   border-right: 1.5px solid rgba(168, 85, 247, 0.35) !important;
 }
 
 .sart-neon-topbar {
-  background: rgba(16, 6, 38, 0.92) !important;
+  background: linear-gradient(90deg, #2a1373 0%, #4c1d95 100%) !important;
   border-bottom: 1.5px solid rgba(168, 85, 247, 0.35) !important;
-  backdrop-filter: blur(12px);
 }
 
 .sart-neon-card {
-  background: linear-gradient(145deg, rgba(28, 12, 58, 0.92), rgba(14, 5, 32, 0.96)) !important;
+  background: #ffffff !important;
   border: 1.5px solid rgba(168, 85, 247, 0.42) !important;
-  border-radius: 22px !important;
-  box-shadow: 0 8px 28px rgba(124, 58, 237, 0.16), inset 0 1px 0 rgba(216, 180, 254, 0.14) !important;
-  color: #f8fafc !important;
+  border-radius: 20px !important;
+  box-shadow: 0 6px 24px rgba(124, 58, 237, 0.08) !important;
+  color: #0f172a !important;
 }
 
 .sart-neon-pill-btn {
@@ -30,20 +29,20 @@
   color: #ffffff !important;
   border: 1px solid rgba(232, 121, 249, 0.5) !important;
   border-radius: 9999px !important;
-  box-shadow: 0 6px 22px rgba(168, 85, 247, 0.45) !important;
+  box-shadow: 0 6px 18px rgba(168, 85, 247, 0.35) !important;
   font-weight: 700 !important;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   transition: transform 0.15s ease, box-shadow 0.15s ease !important;
 }
 
 .sart-neon-pill-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 28px rgba(192, 38, 211, 0.6) !important;
+  box-shadow: 0 8px 24px rgba(192, 38, 211, 0.45) !important;
 }
 
 .sart-neon-outline-pill {
-  background: rgba(88, 28, 135, 0.25) !important;
-  color: #e9d5ff !important;
+  background: #f5f3ff !important;
+  color: #4c1d95 !important;
   border: 1.5px solid rgba(168, 85, 247, 0.55) !important;
   border-radius: 9999px !important;
   transition: all 0.15s ease;
@@ -51,55 +50,44 @@
 
 .sart-neon-outline-pill:hover,
 .sart-neon-outline-pill.active {
-  background: linear-gradient(90deg, #6d28d9 0%, #a855f7 55%, #c026d3 100%) !important;
+  background-image: linear-gradient(90deg, #6d28d9 0%, #a855f7 55%, #c026d3 100%) !important;
   color: #ffffff !important;
   border-color: rgba(240, 171, 252, 0.85) !important;
-  box-shadow: 0 4px 16px rgba(168, 85, 247, 0.45) !important;
+  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35) !important;
 }
 
 .sart-neon-input {
-  background: rgba(15, 6, 36, 0.85) !important;
-  color: #f8fafc !important;
-  border: 1.5px solid rgba(168, 85, 247, 0.45) !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  border: 1.5px solid rgba(147, 51, 234, 0.55) !important;
   border-radius: 9999px !important;
-  padding: 9px 16px !important;
+  padding: 8px 14px !important;
   outline: none !important;
 }
 
 .sart-neon-input:focus {
-  border-color: #d946ef !important;
-  box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.25) !important;
+  border-color: #c026d3 !important;
+  box-shadow: 0 0 0 3px rgba(192, 38, 211, 0.18) !important;
 }
 
-/* Remove previous flat gray/maroon borders and apply glowing violet borders across Admin & Super Admin */
-.sart-neon-portal img,
-.sart-neon-card img {
-  border: 2px solid rgba(192, 38, 211, 0.65) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 0 18px rgba(168, 85, 247, 0.32) !important;
+/* Keep thumbnails bounded and apply clean violet borders instead of oversized images */
+.sart-neon-portal table img {
+  max-width: 72px !important;
+  max-height: 48px !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+  border: 1.5px solid rgba(168, 85, 247, 0.55) !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  padding: 2px !important;
 }
 
-.sart-neon-portal .border,
-.sart-neon-portal .border-gray-200,
-.sart-neon-portal .border-slate-200 {
-  border-color: rgba(168, 85, 247, 0.35) !important;
-}
-
-.sart-neon-table th {
-  color: #c4b5fd !important;
-  border-bottom: 1.5px solid rgba(168, 85, 247, 0.35) !important;
-}
-
-.sart-neon-table td {
-  border-bottom: 1px solid rgba(168, 85, 247, 0.18) !important;
-}
-
-/* White cards inside portal: keep inputs black text with violet pill borders and readable headers */
-.sart-neon-portal .bg-white {
+.sart-neon-portal .bg-white,
+.sart-neon-portal .kanchira-card {
   color: #0f172a !important;
-  border: 1.5px solid rgba(168, 85, 247, 0.42) !important;
-  border-radius: 20px !important;
-  box-shadow: 0 6px 24px rgba(124, 58, 237, 0.12) !important;
+  border: 1.5px solid rgba(168, 85, 247, 0.35) !important;
+  border-radius: 18px !important;
 }
 
 .sart-neon-portal .bg-white input,
@@ -121,22 +109,52 @@
   padding-right: 38px !important;
 }
 
-.sart-neon-portal .bg-white input::placeholder {
+.sart-neon-portal .bg-white input::placeholder,
+.sart-neon-portal .kanchira-input::placeholder {
   color: #64748b !important;
 }
 
-.sart-neon-portal .kanchira-table {
+.sart-neon-portal .kanchira-table,
+.sart-neon-portal table {
   width: 100% !important;
-  min-width: 100% !important;
-  table-layout: auto !important;
+  background: #ffffff !important;
 }
 
-.sart-neon-portal .bg-white table th {
+.sart-neon-portal table th,
+.sart-neon-table th {
   color: #3b0764 !important;
   background-color: #f5f3ff !important;
   border-bottom: 1.5px solid rgba(168, 85, 247, 0.35) !important;
 }
 
-.sart-neon-portal .bg-white table td {
+.sart-neon-portal table td,
+.sart-neon-table td {
   color: #0f172a !important;
+  border-bottom: 1px solid rgba(168, 85, 247, 0.14) !important;
+}
+
+/* Ensure RbacRolesConsole headings/labels stay dark & readable on the light canvas */
+.sart-neon-portal .sart-neon-card .text-white,
+.sart-neon-portal > div > div > h2.text-white {
+  color: #0f172a !important;
+}
+
+.sart-neon-portal .text-purple-200,
+.sart-neon-portal .text-purple-200\/80,
+.sart-neon-portal .text-purple-200\/70 {
+  color: #4c1d95 !important;
+}
+
+.sart-neon-portal .text-purple-300,
+.sart-neon-portal .text-fuchsia-300 {
+  color: #6d28d9 !important;
+}
+
+.sart-neon-portal .text-purple-100 {
+  color: #1e293b !important;
+}
+
+.sart-neon-portal .sart-neon-pill-btn,
+.sart-neon-portal .sart-neon-pill-btn * {
+  color: #ffffff !important;
 }

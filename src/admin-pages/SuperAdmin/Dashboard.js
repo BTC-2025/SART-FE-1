@@ -13,7 +13,7 @@ import {
 } from '../../services/superadminApi';
 import { getAllBusinessUsers, getProducts } from '../../services/api';
 import { DataTable, Badge, Spinner } from '../../components/UI';
-import { ADMIN_ROLE_TEMPLATES, VEHICLE_SCOPES } from '../../config/adminPermissions';
+import { ADMIN_ROLE_TEMPLATES } from '../../config/adminPermissions';
 import '../adminNeonTheme.css';
 import logo from '../../assets/logo1.png';
 
@@ -587,21 +587,10 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                         </option>
                       ))}
                     </select>
-                    <select
-                      className="kanchira-input text-black"
-                      value={adminForm.vehicleScope}
-                      onChange={(e) => setAdminForm({ ...adminForm, vehicleScope: e.target.value })}
-                    >
-                      {VEHICLE_SCOPES.map((vt) => (
-                        <option key={vt} value={vt}>
-                          Vehicle: {vt}
-                        </option>
-                      ))}
-                    </select>
                     <button
                       type="submit"
                       disabled={creatingAdmin}
-                      className="px-5 py-2 text-xs font-bold cursor-pointer sart-neon-pill-btn w-full"
+                      className="px-5 py-2 text-xs font-bold cursor-pointer sart-neon-pill-btn w-full md:col-span-2"
                     >
                       {creatingAdmin ? 'Adding...' : 'Add Admin'}
                     </button>
@@ -609,7 +598,7 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                   {editingAdmin && (
                     <form
                       onSubmit={handleSaveEditAdmin}
-                      className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-5 p-4 rounded-2xl bg-purple-50 border border-purple-200"
+                      className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-5 p-4 rounded-2xl bg-purple-50 border border-purple-200"
                     >
                       <input
                         type="text"
@@ -644,17 +633,6 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                         value={editingAdmin.purpose}
                         onChange={(e) => setEditingAdmin({ ...editingAdmin, purpose: e.target.value })}
                       />
-                      <select
-                        className="kanchira-input text-black"
-                        value={editingAdmin.vehicleScope}
-                        onChange={(e) => setEditingAdmin({ ...editingAdmin, vehicleScope: e.target.value })}
-                      >
-                        {VEHICLE_SCOPES.map((vt) => (
-                          <option key={vt} value={vt}>
-                            Vehicle: {vt}
-                          </option>
-                        ))}
-                      </select>
                       <div className="flex items-center gap-2">
                         <button
                           type="submit"
