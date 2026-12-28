@@ -1251,15 +1251,15 @@ export default function TourBuilderView({
                 </div>
               ) : (
                 /* Schedule Picker for Train, Flight, Ship, Bus, Metro (auto-fills From/To/Time/Fare) */
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                  <div className="md:col-span-3">
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'flex-end' }}>
+                  <div style={{ flex: '1 1 320px', minWidth: 0 }}>
                     <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>
                       Select {getModeMeta(mode).label} (Auto-fills From, To, Departure &amp; Arrival Timings)
                     </label>
                     <select
                       value={selectedScheduleId}
                       onChange={(e) => handleScheduleSelect(e.target.value)}
-                      style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '12.5px', fontWeight: 600, color: '#0f172a', background: '#f8fafc' }}
+                      style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 12px', fontSize: '12.5px', fontWeight: 600, color: '#0f172a', background: '#f8fafc' }}
                     >
                       {getSchedulesForMode(mode, fromName, toName).map((s) => (
                         <option key={s.id} value={s.id}>
@@ -1268,7 +1268,10 @@ export default function TourBuilderView({
                       ))}
                     </select>
                   </div>
-                  <button type="submit" style={{ border: 'none', borderRadius: '8px', background: '#2a1373', color: '#ffffff', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer', padding: '9px 12px' }}>
+                  <button
+                    type="submit"
+                    style={{ border: 'none', borderRadius: '8px', background: '#2a1373', color: '#ffffff', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer', padding: '10px 18px', flexShrink: 0, whiteSpace: 'nowrap' }}
+                  >
                     + Add Leg
                   </button>
                 </div>
