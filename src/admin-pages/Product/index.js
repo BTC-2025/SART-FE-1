@@ -439,9 +439,9 @@ export function ProductList() {
         onButtonClick={() => {
           const p = window.location.pathname;
           if (p.includes("/superadmin/dashboard")) {
-            navigate("/superadmin/dashboard/New/products/create");
+            navigate("/superadmin/dashboard/New/category/sub-category/products/createproduct");
           } else {
-            navigate(p.includes("/dashboard/New") ? "/dashboard/New/products/create" : "/dashboard/products/create");
+            navigate("/dashboard/New/category/sub-category/products/createproduct");
           }
         }}
       />

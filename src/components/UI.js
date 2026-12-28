@@ -175,8 +175,20 @@ export function FormCard({ title, children, onSubmit, onCancel, submitLabel = 'S
       <form onSubmit={onSubmit}>
         <div className="space-y-4">{children}</div>
         <div className="flex gap-3 justify-end mt-6">
-          {onCancel && <button type="button" className="btn-secondary" onClick={onCancel}>Cancel</button>}
-          <button type="submit" className="btn-primary flex items-center gap-2" disabled={loading}>
+          {onCancel && (
+            <button
+              type="button"
+              className="sart-neon-outline-pill px-5 py-2 text-xs font-bold cursor-pointer"
+              onClick={onCancel}
+            >
+              Cancel
+            </button>
+          )}
+          <button
+            type="submit"
+            className="sart-neon-pill-btn px-5 py-2 text-xs flex items-center gap-2 cursor-pointer"
+            disabled={loading}
+          >
             {loading && <Spinner />} {submitLabel}
           </button>
         </div>

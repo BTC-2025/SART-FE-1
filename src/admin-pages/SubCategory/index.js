@@ -157,9 +157,9 @@ export function SubCategoryList() {
         onButtonClick={() => {
           const p = window.location.pathname;
           if (p.includes("/superadmin/dashboard")) {
-            navigate("/superadmin/dashboard/New/sub-category/create");
+            navigate("/superadmin/dashboard/New/category/sub-category/createsub-category");
           } else {
-            navigate(p.includes("/dashboard/New") ? "/dashboard/New/sub-category/create" : "/dashboard/sub-category/create");
+            navigate("/dashboard/New/category/sub-category/createsub-category");
           }
         }}
       />

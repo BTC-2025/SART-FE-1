@@ -101,6 +101,11 @@
   padding: 8px 14px !important;
 }
 
+.sart-neon-portal textarea,
+.sart-neon-portal .bg-white textarea {
+  border-radius: 18px !important;
+}
+
 .sart-neon-portal .kanchira-input.pl-9 {
   padding-left: 36px !important;
 }

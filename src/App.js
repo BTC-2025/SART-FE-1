@@ -122,6 +122,7 @@ function renderAdminChildRoutes(fallbackPath, portalRole = 'ADMIN') {
       <Route path="New/sub-category/update" element={<SubCategoryUpdate />} />
       <Route path="New/category/sub-category/edit" element={<SubCategoryUpdate />} />
       <Route path="New/category/sub-category/products" element={<NewVehicleHub />} />
+      <Route path="New/category/sub-category/products/createproduct" element={<ProductCreateMaroon />} />
       <Route path="New/category/sub-category/products/createproducts" element={<ProductCreateMaroon />} />
       <Route path="New/category/sub-category/products/edit" element={<ProductCreateMaroon />} />
       <Route path="New/category/sub-category/products/view" element={<ProductCreateMaroon />} />
