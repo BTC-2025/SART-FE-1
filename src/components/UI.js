@@ -231,7 +231,22 @@ export function ImageUpload({ label = 'Upload Image', preview, onChange, loading
           <span className="text-sm text-gray-500">{loading ? 'Uploading...' : 'Choose file'}</span>
           <input type="file" accept="image/*" className="hidden" onChange={onChange} disabled={loading} />
         </label>
-        {preview && <img src={preview} alt="preview" className="img-preview" />}
+        {preview && (
+          <img
+            src={preview}
+            alt="preview"
+            className="img-preview shrink-0"
+            style={{
+              width: '150px',
+              height: '150px',
+              objectFit: 'contain',
+              borderRadius: '14px',
+              border: '1.5px solid rgba(168, 85, 247, 0.45)',
+              background: '#ffffff',
+              padding: '4px',
+            }}
+          />
+        )}
       </div>
     </div>
   );
