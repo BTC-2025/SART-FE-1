@@ -23,38 +23,18 @@ export default function SparePartsHub() {
 
   return (
     <div className="w-full">
-      {/* 40px Full-Width Horizontal Tab Bar */}
-      <div
-        className="flex items-center w-full bg-white border border-gray-200 rounded mb-3 overflow-x-auto"
-        style={{ height: "40px" }}
-      >
-        {TABS.map((tab, idx) => {
+      {/* Glassmorphic Segmented Capsule Tab Bar */}
+      <div className="sart-glass-capsule mb-4">
+        {TABS.map((tab) => {
           const isActive = activeTab === tab.key;
           return (
             <button
               key={tab.key}
               type="button"
               onClick={() => navigate(tab.path)}
-              className={`flex-1 flex items-center justify-center gap-2 px-3 h-full text-sm font-medium whitespace-nowrap cursor-pointer border-0 transition-colors ${
-                isActive
-                  ? "bg-gray-100 text-gray-900 font-semibold"
-                  : "bg-white text-gray-700 hover:bg-gray-50"
-              }`}
-              style={{
-                borderRight: idx < TABS.length - 1 ? "1px solid #e5e7eb" : "none",
-              }}
+              className={`sart-glass-tab ${isActive ? 'active' : ''}`}
             >
-              <span
-                className="flex items-center justify-center rounded text-white flex-shrink-0"
-                style={{
-                  width: "22px",
-                  height: "22px",
-                  backgroundColor: "#131b63",
-                  fontSize: "11px",
-                }}
-              >
-                <i className={`fa ${tab.icon}`} />
-              </span>
+              <i className={`fa ${tab.icon}`} style={{ fontSize: '13px' }} />
               <span>{tab.label}</span>
             </button>
           );

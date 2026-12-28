@@ -163,3 +163,49 @@
 .sart-neon-portal .sart-neon-pill-btn * {
   color: #ffffff !important;
 }
+
+/* Glassmorphic Segmented Capsule Tab Bar (Home / Store / Tracks style) */
+.sart-glass-capsule {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 5px;
+  gap: 4px;
+  border-radius: 9999px !important;
+  background: linear-gradient(135deg, rgba(25, 13, 68, 0.96), rgba(42, 19, 115, 0.92)) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 8px 24px rgba(17, 7, 52, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow-x: auto;
+}
+
+.sart-glass-tab {
+  flex: 1 1 0%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 9999px !important;
+  border: none !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sart-glass-tab:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+
+.sart-glass-tab.active {
+  background: #ffffff !important;
+  color: #1e0d54 !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18) !important;
+}
