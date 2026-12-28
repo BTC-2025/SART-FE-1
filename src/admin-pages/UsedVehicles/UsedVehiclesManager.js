@@ -9,12 +9,24 @@ const getApiBase = () =>
     : "";
 
 export default function UsedVehiclesManager({ isSuperAdmin = false }) {
-  const [tab, setTab] = useState("pending");
+  const [tab, setTab] = useState("all_hub");
   const [pendingList, setPendingList] = useState([]);
   const [approvedList, setApprovedList] = useState([]);
+  const [hubVehicles, setHubVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [remarksMap, setRemarksMap] = useState({});
   const [processingId, setProcessingId] = useState(null);
+  const [newForm, setNewForm] = useState({
+    vehicleType: "Car",
+    brand: "",
+    model: "",
+    year: String(new Date().getFullYear()),
+    price: "",
+    fuel: "Petrol",
+    transmission: "Automatic",
+    launchTag: "Admin New Launch",
+  });
+  const [addingAdminVehicle, setAddingAdminVehicle] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -23,11 +35,13 @@ export default function UsedVehiclesManager({ isSuperAdmin = false }) {
       ? `${base}/api/superadmin/used-vehicles/pending`
       : `${base}/api/admin/used-vehicles/pending`;
     const approvedUrl = `${base}/api/used-vehicles`;
+    const hubUrl = `${base}/api/admin/vehicles-hub?viewer=ADMIN`;
 
     try {
-      const [pRes, aRes] = await Promise.all([
+      const [pRes, aRes, hRes] = await Promise.all([
         fetch(pendingUrl, { cache: "no-store" }),
         fetch(approvedUrl, { cache: "no-store" }),
+        fetch(hubUrl, { cache: "no-store" }),
       ]);
       if (pRes.ok) {
         const pData = await pRes.json();
@@ -37,10 +51,70 @@ export default function UsedVehiclesManager({ isSuperAdmin = false }) {
         const aData = await aRes.json();
         setApprovedList(Array.isArray(aData.data) ? aData.data : []);
       }
+      if (hRes.ok) {
+        const hData = await hRes.json();
+        setHubVehicles(Array.isArray(hData.data) ? hData.data : []);
+      }
     } catch {
-      toast.error("Failed to load used vehicles from server.");
+      toast.error("Failed to load vehicles from server.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAddAdminVehicle = async (e) => {
+    e.preventDefault();
+    if (!newForm.brand.trim() || !newForm.model.trim()) {
+      toast.error("Brand and model are required.");
+      return;
+    }
+    setAddingAdminVehicle(true);
+    const base = getApiBase();
+    try {
+      const res = await fetch(`${base}/api/admin/vehicles-hub`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...newForm,
+          sourceType: "ADMIN_NEW",
+          dealerName: isSuperAdmin ? "SART Super Admin" : "SART Admin",
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        toast.error(data.message || "Failed to add vehicle.");
+        return;
+      }
+      toast.success("Admin new vehicle added (visible only in Admin).");
+      setNewForm({
+        vehicleType: "Car",
+        brand: "",
+        model: "",
+        year: String(new Date().getFullYear()),
+        price: "",
+        fuel: "Petrol",
+        transmission: "Automatic",
+        launchTag: "Admin New Launch",
+      });
+      await loadData();
+    } catch {
+      toast.error("Network error while adding vehicle.");
+    } finally {
+      setAddingAdminVehicle(false);
+    }
+  };
+
+  const handleHubStatus = async (id, status) => {
+    const base = getApiBase();
+    const res = await fetch(`${base}/api/admin/vehicles-hub`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      toast.success(`Vehicle ${id} marked ${status}`);
+      loadData();
     }
   };
 
@@ -131,43 +205,177 @@ export default function UsedVehiclesManager({ isSuperAdmin = false }) {
         </button>
       </div>
 
+      {/* Admin Add New Vehicle Form (Admin-only, hidden from Business) */}
+      <form
+        onSubmit={handleAddAdminVehicle}
+        style={{
+          background: "#ffffff",
+          border: "1.5px solid rgba(168, 85, 247, 0.4)",
+          borderRadius: "16px",
+          padding: "14px 16px",
+          marginBottom: "18px",
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+          gap: "10px",
+          alignItems: "center",
+        }}
+      >
+        <select
+          className="kanchira-input text-black"
+          value={newForm.vehicleType}
+          onChange={(e) => setNewForm({ ...newForm, vehicleType: e.target.value })}
+        >
+          {["Car", "Bike", "Auto", "Bus", "Truck"].map((vt) => (
+            <option key={vt} value={vt}>{vt}</option>
+          ))}
+        </select>
+        <input
+          type="text"
+          className="kanchira-input text-black"
+          placeholder="Brand (e.g. Tata)"
+          value={newForm.brand}
+          onChange={(e) => setNewForm({ ...newForm, brand: e.target.value })}
+        />
+        <input
+          type="text"
+          className="kanchira-input text-black"
+          placeholder="Model (e.g. Sierra EV)"
+          value={newForm.model}
+          onChange={(e) => setNewForm({ ...newForm, model: e.target.value })}
+        />
+        <input
+          type="number"
+          className="kanchira-input text-black"
+          placeholder="Price (₹)"
+          value={newForm.price}
+          onChange={(e) => setNewForm({ ...newForm, price: e.target.value })}
+        />
+        <input
+          type="text"
+          className="kanchira-input text-black"
+          placeholder="Launch Tag"
+          value={newForm.launchTag}
+          onChange={(e) => setNewForm({ ...newForm, launchTag: e.target.value })}
+        />
+        <button
+          type="submit"
+          disabled={addingAdminVehicle}
+          className="sart-neon-pill-btn"
+          style={{ padding: "9px 16px", fontSize: "12.5px", cursor: "pointer" }}
+        >
+          {addingAdminVehicle ? "Adding..." : "+ Admin Add New Vehicle"}
+        </button>
+      </form>
+
       {/* Tabs */}
-      <div style={{ display: "flex", gap: "10px", marginBottom: "18px" }}>
-        <button
-          type="button"
-          onClick={() => setTab("pending")}
-          style={{
-            padding: "8px 16px",
-            borderRadius: "9999px",
-            border: "none",
-            background: tab === "pending" ? "#2a1373" : "#e2e8f0",
-            color: tab === "pending" ? "#ffffff" : "#334155",
-            fontWeight: 700,
-            fontSize: "13px",
-            cursor: "pointer",
-          }}
-        >
-          Pending Queue ({pendingList.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("approved")}
-          style={{
-            padding: "8px 16px",
-            borderRadius: "9999px",
-            border: "none",
-            background: tab === "approved" ? "#059669" : "#e2e8f0",
-            color: tab === "approved" ? "#ffffff" : "#334155",
-            fontWeight: 700,
-            fontSize: "13px",
-            cursor: "pointer",
-          }}
-        >
-          Approved Live ({approvedList.length})
-        </button>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "18px" }}>
+        {[
+          { id: "all_hub", label: `All Vehicles (${hubVehicles.length})` },
+          { id: "dealer_new", label: `Dealer New Launches (${hubVehicles.filter((v) => v.sourceType === "DEALER_NEW").length})` },
+          { id: "admin_new", label: `Admin New Vehicles (${hubVehicles.filter((v) => v.sourceType === "ADMIN_NEW").length})` },
+          { id: "pending", label: `User Used Pending (${pendingList.length})` },
+          { id: "approved", label: `User Used Approved (${approvedList.length})` },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={tab === t.id ? "sart-neon-pill-btn" : "sart-neon-outline-pill"}
+            style={{ padding: "8px 16px", fontSize: "12.5px", fontWeight: 700, cursor: "pointer" }}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {loading ? (
+      {["all_hub", "dealer_new", "admin_new"].includes(tab) ? (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "14px" }}>
+          {hubVehicles
+            .filter((v) =>
+              tab === "dealer_new"
+                ? v.sourceType === "DEALER_NEW"
+                : tab === "admin_new"
+                  ? v.sourceType === "ADMIN_NEW"
+                  : true
+            )
+            .map((v) => (
+              <div
+                key={v.id}
+                style={{
+                  background: "#ffffff",
+                  border: "1.5px solid rgba(168, 85, 247, 0.35)",
+                  borderRadius: "16px",
+                  padding: "14px 16px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "6px",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                  <span style={{ fontSize: "11px", fontWeight: 800, color: "#7c3aed" }}>{v.id}</span>
+                  <span
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: "9999px",
+                      background:
+                        v.sourceType === "DEALER_NEW"
+                          ? "#fef3c7"
+                          : v.sourceType === "ADMIN_NEW"
+                            ? "#ede9fe"
+                            : "#e0f2fe",
+                      color:
+                        v.sourceType === "DEALER_NEW"
+                          ? "#92400e"
+                          : v.sourceType === "ADMIN_NEW"
+                            ? "#5b21b6"
+                            : "#0369a1",
+                    }}
+                  >
+                    {v.sourceType === "DEALER_NEW"
+                      ? "Dealer Newly Launched"
+                      : v.sourceType === "ADMIN_NEW"
+                        ? "Admin Only New"
+                        : "User Used"}
+                  </span>
+                </div>
+                <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
+                  {v.brand} {v.model} ({v.year})
+                </div>
+                <div style={{ fontSize: "12px", color: "#475569" }}>
+                  {v.vehicleType} • {v.fuel} • {v.transmission} • By: <strong>{v.dealerName || "User"}</strong>
+                </div>
+                <div style={{ fontSize: "14px", fontWeight: 800, color: "#2a1373" }}>
+                  ₹{Number(v.price || 0).toLocaleString("en-IN")}
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
+                  <span style={{ fontSize: "11px", fontWeight: 700, color: v.status === "APPROVED" ? "#059669" : "#d97706" }}>
+                    {v.status}
+                  </span>
+                  {v.sourceType !== "USER_USED" && v.status === "PENDING_APPROVAL" && (
+                    <div style={{ display: "flex", gap: "6px" }}>
+                      <button
+                        type="button"
+                        onClick={() => handleHubStatus(v.id, "APPROVED")}
+                        style={{ padding: "4px 10px", borderRadius: "9999px", border: "none", background: "#059669", color: "#fff", fontSize: "11px", fontWeight: 700, cursor: "pointer" }}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleHubStatus(v.id, "REJECTED")}
+                        style={{ padding: "4px 10px", borderRadius: "9999px", border: "none", background: "#dc2626", color: "#fff", fontSize: "11px", fontWeight: 700, cursor: "pointer" }}
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+        </div>
+      ) : loading ? (
         <div style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>
           Loading used vehicles...
         </div>
