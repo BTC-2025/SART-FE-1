@@ -55,11 +55,11 @@ export function DataTable({ columns, data, searchPlaceholder = 'Search...', acti
   return (
     <div>
       {/* Search bar */}
-      <div className="mb-4 flex gap-2 items-center">
-        <div className="relative flex-1 max-w-xs">
-          <i className="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+      <div className="mb-4 flex gap-2 items-center justify-end">
+        <div className="relative w-full max-w-xs">
+          <i className="fa fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-600 text-sm" />
           <input
-            className="kanchira-input pl-9"
+            className="kanchira-input pl-9 w-full"
             placeholder={searchPlaceholder}
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(0); }}
@@ -135,7 +135,7 @@ export function DataTable({ columns, data, searchPlaceholder = 'Search...', acti
 // ── Page wrapper ──────────────────────────────────────────────────
 export function PageHeader({ title, buttonLabel, onButtonClick, backPath, navigate }) {
   return (
-    <div className="page-header">
+    <div className="page-header flex flex-wrap items-center justify-between gap-3 mb-4">
       <div className="flex items-center gap-3">
         {backPath && (
           <button
@@ -155,7 +155,11 @@ export function PageHeader({ title, buttonLabel, onButtonClick, backPath, naviga
         <h1 className="page-title">{title}</h1>
       </div>
       {buttonLabel && (
-        <button className="btn-primary flex items-center gap-2" onClick={onButtonClick}>
+        <button
+          type="button"
+          className="sart-neon-pill-btn px-5 py-2 text-xs flex items-center gap-2 cursor-pointer ml-auto"
+          onClick={onButtonClick}
+        >
           <i className="fa fa-plus" /> {buttonLabel}
         </button>
       )}
