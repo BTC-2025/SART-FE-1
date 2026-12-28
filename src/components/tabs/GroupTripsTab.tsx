@@ -496,18 +496,45 @@ export default function GroupTripsTab({
         <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
           <div className="flex flex-wrap items-center gap-2">
             {trips.map(({ trip }) => (
-              <button
+              <div
                 key={trip.tripCode}
-                type="button"
-                onClick={() => setSelectedCode(trip.tripCode)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
                   activeTrip?.tripCode === trip.tripCode
                     ? 'bg-white border-[#2A1373] text-[#2A1373] shadow-xs'
                     : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
                 }`}
               >
-                {trip.title} ({trip.tripCode})
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCode(trip.tripCode)}
+                  className="cursor-pointer"
+                >
+                  {trip.title} ({trip.tripCode})
+                </button>
+                <button
+                  type="button"
+                  title={`Remove ${trip.tripCode}`}
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    const res = await fetch(`/api/groups/${encodeURIComponent(trip.tripCode)}`, {
+                      method: 'DELETE',
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                      setTrips((prev) => {
+                        const remaining = prev.filter((item) => item.trip.tripCode !== trip.tripCode);
+                        if (activeTrip?.tripCode === trip.tripCode) {
+                          setSelectedCode(remaining[0]?.trip.tripCode || null);
+                        }
+                        return remaining;
+                      });
+                    }
+                  }}
+                  className="ml-0.5 w-4 h-4 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
             ))}
           </div>
         </div>

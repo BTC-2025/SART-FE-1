@@ -255,3 +255,24 @@ export async function POST(
     );
   }
 }
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ tripCode: string }> }
+) {
+  try {
+    const { tripCode } = await context.params;
+    const all = readGroupTrips();
+    const next = all.filter((t) => t.tripCode.toUpperCase() !== String(tripCode).toUpperCase());
+    if (next.length === all.length) {
+      return NextResponse.json({ success: false, error: 'Group trip not found.' }, { status: 404 });
+    }
+    writeGroupTrips(next);
+    return NextResponse.json({ success: true });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { success: false, error: err instanceof Error ? err.message : 'Failed to delete group trip' },
+      { status: 500 }
+    );
+  }
+}
