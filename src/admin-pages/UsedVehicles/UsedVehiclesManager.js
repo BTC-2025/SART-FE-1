@@ -22,11 +22,27 @@ export default function UsedVehiclesManager({ isSuperAdmin = false }) {
     model: "",
     year: String(new Date().getFullYear()),
     price: "",
+    kmDriven: "0",
     fuel: "Petrol",
     transmission: "Automatic",
+    ownership: "Brand New",
+    location: "",
+    image: "",
     launchTag: "Admin New Launch",
   });
   const [addingAdminVehicle, setAddingAdminVehicle] = useState(false);
+
+  const handleAdminImageFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setNewForm((prev) => ({ ...prev, image: reader.result }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -92,8 +108,12 @@ export default function UsedVehiclesManager({ isSuperAdmin = false }) {
         model: "",
         year: String(new Date().getFullYear()),
         price: "",
+        kmDriven: "0",
         fuel: "Petrol",
         transmission: "Automatic",
+        ownership: "Brand New",
+        location: "",
+        image: "",
         launchTag: "Admin New Launch",
       });
       await loadData();
@@ -211,60 +231,145 @@ export default function UsedVehiclesManager({ isSuperAdmin = false }) {
         style={{
           background: "#ffffff",
           border: "1.5px solid rgba(168, 85, 247, 0.4)",
-          borderRadius: "16px",
-          padding: "14px 16px",
+          borderRadius: "20px",
+          padding: "16px 18px",
           marginBottom: "18px",
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-          gap: "10px",
-          alignItems: "center",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
         }}
       >
-        <select
-          className="kanchira-input text-black"
-          value={newForm.vehicleType}
-          onChange={(e) => setNewForm({ ...newForm, vehicleType: e.target.value })}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(155px, 1fr))",
+            gap: "10px",
+            alignItems: "center",
+          }}
         >
-          {["Car", "Bike", "Auto", "Bus", "Truck"].map((vt) => (
-            <option key={vt} value={vt}>{vt}</option>
-          ))}
-        </select>
-        <input
-          type="text"
-          className="kanchira-input text-black"
-          placeholder="Brand (e.g. Tata)"
-          value={newForm.brand}
-          onChange={(e) => setNewForm({ ...newForm, brand: e.target.value })}
-        />
-        <input
-          type="text"
-          className="kanchira-input text-black"
-          placeholder="Model (e.g. Sierra EV)"
-          value={newForm.model}
-          onChange={(e) => setNewForm({ ...newForm, model: e.target.value })}
-        />
-        <input
-          type="number"
-          className="kanchira-input text-black"
-          placeholder="Price (₹)"
-          value={newForm.price}
-          onChange={(e) => setNewForm({ ...newForm, price: e.target.value })}
-        />
-        <input
-          type="text"
-          className="kanchira-input text-black"
-          placeholder="Launch Tag"
-          value={newForm.launchTag}
-          onChange={(e) => setNewForm({ ...newForm, launchTag: e.target.value })}
-        />
-        <button
-          type="submit"
-          disabled={addingAdminVehicle}
-          className="sart-neon-pill-btn"
-          style={{ padding: "9px 16px", fontSize: "12.5px", cursor: "pointer" }}
-        >
-          {addingAdminVehicle ? "Adding..." : "+ Admin Add New Vehicle"}
-        </button>
+          <select
+            className="kanchira-input text-black"
+            value={newForm.vehicleType}
+            onChange={(e) => setNewForm({ ...newForm, vehicleType: e.target.value })}
+          >
+            {["Car", "Bike", "Auto", "Bus", "Truck"].map((vt) => (
+              <option key={vt} value={vt}>{vt}</option>
+            ))}
+          </select>
+          <input
+            type="text"
+            className="kanchira-input text-black"
+            placeholder="Vehicle Brand (e.g. Tata)"
+            value={newForm.brand}
+            onChange={(e) => setNewForm({ ...newForm, brand: e.target.value })}
+          />
+          <input
+            type="text"
+            className="kanchira-input text-black"
+            placeholder="Vehicle Model (e.g. Sierra EV)"
+            value={newForm.model}
+            onChange={(e) => setNewForm({ ...newForm, model: e.target.value })}
+          />
+          <input
+            type="number"
+            className="kanchira-input text-black"
+            placeholder="Model Year (e.g. 2026)"
+            value={newForm.year}
+            onChange={(e) => setNewForm({ ...newForm, year: e.target.value })}
+          />
+          <input
+            type="number"
+            className="kanchira-input text-black"
+            placeholder="KM Driven (e.g. 0 or 10000)"
+            value={newForm.kmDriven}
+            onChange={(e) => setNewForm({ ...newForm, kmDriven: e.target.value })}
+          />
+          <input
+            type="number"
+            className="kanchira-input text-black"
+            placeholder="Vehicle Price (₹)"
+            value={newForm.price}
+            onChange={(e) => setNewForm({ ...newForm, price: e.target.value })}
+          />
+          <select
+            className="kanchira-input text-black"
+            value={newForm.fuel}
+            onChange={(e) => setNewForm({ ...newForm, fuel: e.target.value })}
+          >
+            {["Petrol", "Diesel", "Electric", "CNG", "Hybrid"].map((f) => (
+              <option key={f} value={f}>{f}</option>
+            ))}
+          </select>
+          <select
+            className="kanchira-input text-black"
+            value={newForm.transmission}
+            onChange={(e) => setNewForm({ ...newForm, transmission: e.target.value })}
+          >
+            {["Automatic", "Manual"].map((tr) => (
+              <option key={tr} value={tr}>{tr}</option>
+            ))}
+          </select>
+          <input
+            type="text"
+            className="kanchira-input text-black"
+            placeholder="Location / City"
+            value={newForm.location}
+            onChange={(e) => setNewForm({ ...newForm, location: e.target.value })}
+          />
+          <input
+            type="text"
+            className="kanchira-input text-black"
+            placeholder="Launch Tag"
+            value={newForm.launchTag}
+            onChange={(e) => setNewForm({ ...newForm, launchTag: e.target.value })}
+          />
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <label
+              style={{
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                border: "1.5px dashed rgba(147, 51, 234, 0.55)",
+                borderRadius: "12px",
+                padding: "8px 14px",
+                fontSize: "12.5px",
+                fontWeight: 700,
+                color: "#4c1d95",
+                background: "#f5f3ff",
+              }}
+            >
+              <i className="fa fa-upload" />
+              <span>Choose Vehicle Image</span>
+              <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAdminImageFile} />
+            </label>
+            {newForm.image && (
+              <img
+                src={newForm.image}
+                alt="Vehicle preview"
+                style={{
+                  width: "72px",
+                  height: "72px",
+                  objectFit: "contain",
+                  borderRadius: "12px",
+                  border: "1.5px solid rgba(168, 85, 247, 0.45)",
+                  background: "#ffffff",
+                }}
+              />
+            )}
+          </div>
+          <button
+            type="submit"
+            disabled={addingAdminVehicle}
+            className="sart-neon-pill-btn"
+            style={{ padding: "10px 22px", fontSize: "12.5px", cursor: "pointer" }}
+          >
+            {addingAdminVehicle ? "Adding..." : "+ Admin Add New Vehicle"}
+          </button>
+        </div>
       </form>
 
       {/* Tabs */}
@@ -340,14 +445,58 @@ export default function UsedVehiclesManager({ isSuperAdmin = false }) {
                         : "User Used"}
                   </span>
                 </div>
-                <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
-                  {v.brand} {v.model} ({v.year})
-                </div>
-                <div style={{ fontSize: "12px", color: "#475569" }}>
-                  {v.vehicleType} • {v.fuel} • {v.transmission} • By: <strong>{v.dealerName || "User"}</strong>
-                </div>
-                <div style={{ fontSize: "14px", fontWeight: 800, color: "#2a1373" }}>
-                  ₹{Number(v.price || 0).toLocaleString("en-IN")}
+                <div style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
+                  {v.image ? (
+                    <img
+                      src={v.image}
+                      alt={`${v.brand} ${v.model}`}
+                      style={{
+                        width: "84px",
+                        height: "84px",
+                        objectFit: "contain",
+                        borderRadius: "12px",
+                        border: "1.5px solid rgba(168, 85, 247, 0.35)",
+                        background: "#f8fafc",
+                        flexShrink: 0,
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: "84px",
+                        height: "84px",
+                        borderRadius: "12px",
+                        border: "1.5px dashed rgba(168, 85, 247, 0.3)",
+                        background: "#f5f3ff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: "#7c3aed",
+                        fontSize: "22px",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <i className="fa fa-car" />
+                    </div>
+                  )}
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
+                      {v.brand} {v.model} ({v.year})
+                    </div>
+                    <div style={{ fontSize: "12px", color: "#475569", marginTop: "2px" }}>
+                      Type: <strong>{v.vehicleType}</strong> • {Number(v.kmDriven || 0).toLocaleString("en-IN")} km
+                    </div>
+                    <div style={{ fontSize: "11.5px", color: "#64748b", marginTop: "2px" }}>
+                      {v.fuel} • {v.transmission} • {v.ownership || "1st Owner"}
+                      {v.location ? ` • ${v.location}` : ""}
+                    </div>
+                    <div style={{ fontSize: "11.5px", color: "#475569", marginTop: "2px" }}>
+                      By: <strong>{v.dealerName || "User"}</strong>
+                    </div>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#2a1373", marginTop: "4px" }}>
+                      ₹{Number(v.price || 0).toLocaleString("en-IN")}
+                    </div>
+                  </div>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
                   <span style={{ fontSize: "11px", fontWeight: 700, color: v.status === "APPROVED" ? "#059669" : "#d97706" }}>

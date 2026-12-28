@@ -26,6 +26,10 @@ export interface HubVehicle {
   model: string;
   year: number;
   price: number;
+  kmDriven?: number;
+  ownership?: string;
+  location?: string;
+  image?: string;
   fuel: string;
   transmission: string;
   launchTag?: string;
@@ -93,6 +97,10 @@ export async function GET(req: NextRequest) {
       model: u.model || '',
       year: Number(u.year || 2024),
       price: Number(u.expectedPrice || u.price || 0),
+      kmDriven: Number(u.kmDriven || u.kms || 0),
+      ownership: u.ownership || '1st Owner',
+      location: u.city || u.location || '',
+      image: u.image || (Array.isArray(u.images) && u.images[0]) || '',
       fuel: u.fuel || 'Petrol',
       transmission: u.transmission || 'Manual',
       dealerName: u.sellerName || 'User Seller',
@@ -161,6 +169,10 @@ export async function POST(req: NextRequest) {
       model,
       year: Number(body.year || new Date().getFullYear()),
       price,
+      kmDriven: Number(body.kmDriven || 0),
+      ownership: String(body.ownership || (sourceType === 'USER_USED' ? '1st Owner' : 'Brand New')),
+      location: String(body.location || ''),
+      image: String(body.image || ''),
       fuel: String(body.fuel || 'Petrol'),
       transmission: String(body.transmission || 'Automatic'),
       launchTag: String(body.launchTag || (sourceType === 'DEALER_NEW' ? 'Newly Launched' : 'New Launch')),
