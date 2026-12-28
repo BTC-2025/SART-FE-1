@@ -462,7 +462,7 @@ export default function TourBuilderView({
   };
 
   const isPerPersonTicketMode = (m: TourMode) =>
-    m === 'TRAIN' || m === 'BUS' || m === 'FLIGHT' || m === 'METRO' || m === 'SHIP' || m === 'HELICOPTER';
+    m === 'TRAIN' || m === 'BUS' || m === 'FLIGHT' || m === 'METRO' || m === 'SHIP';
 
   const getEffectiveLegFare = (leg: TourLeg, tType: 'single' | 'group', membersCount: number) => {
     if (leg.mode === 'VISIT_STOP') return 0;
@@ -681,7 +681,7 @@ export default function TourBuilderView({
     const groupSection =
       tripType === 'group' && groupMembers.length > 0
         ? `<h3 style="margin-top:20px;">Per-Person Confirmed Price (${groupMembers.length} Travelers)</h3><ul>${groupMembers
-            .map((m) => `<li><strong>${m.name}</strong> (${m.role}): ₹${perPersonShare}</li>`)
+            .map((m, mIdx) => `<li><strong>${m.name}</strong> (${mIdx === 0 ? 'HOST' : 'MEMBER'}): ₹${perPersonShare}</li>`)
             .join('')}</ul>`
         : '';
     const userLine = `Booked By: ${bookedUser.name || 'Traveler'}${bookedUser.mobile ? ` | Mobile: ${bookedUser.mobile}` : ''}${bookedUser.email ? ` | Email: ${bookedUser.email}` : ''}`;
@@ -858,8 +858,9 @@ export default function TourBuilderView({
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '10px' }}>
-                {groupMembers.map((member) => {
+                {groupMembers.map((member, mIdx) => {
                   const perPersonTotal = Math.round(totalFare / memberCount);
+                  const memberRole = mIdx === 0 ? 'HOST' : 'MEMBER';
                   return (
                     <div
                       key={member.id}
@@ -896,8 +897,8 @@ export default function TourBuilderView({
                           <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {member.name}
                           </div>
-                          <div style={{ fontSize: '10.5px', fontWeight: 700, color: member.role === 'HOST' ? '#FF5201' : '#64748b' }}>
-                            {member.role} • Confirmed
+                          <div style={{ fontSize: '10.5px', fontWeight: 700, color: memberRole === 'HOST' ? '#FF5201' : '#64748b' }}>
+                            {memberRole} • Confirmed
                           </div>
                         </div>
                       </div>
