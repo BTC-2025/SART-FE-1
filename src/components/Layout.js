@@ -43,6 +43,7 @@ export default function Layout({ isSuperAdmin = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { admin, logout } = useAuth();
+  const [resolvedAdmin, setResolvedAdmin] = useState(null);
 
   const presenceIdentity = React.useMemo(() => {
     if (isSuperAdmin) {
@@ -54,8 +55,8 @@ export default function Layout({ isSuperAdmin = false }) {
     if (!stored && typeof window !== 'undefined') {
       try { stored = JSON.parse(localStorage.getItem('admin') || 'null'); } catch {}
     }
-    let email = stored?.admin?.email || stored?.user?.email || stored?.data?.email || stored?.email || '';
-    let name = stored?.admin?.name || stored?.user?.name || stored?.data?.name || stored?.name || '';
+    let email = resolvedAdmin?.email || stored?.admin?.email || stored?.user?.email || stored?.data?.email || stored?.email || '';
+    let name = resolvedAdmin?.name || stored?.admin?.name || stored?.user?.name || stored?.data?.name || stored?.name || '';
     if (!email && typeof window !== 'undefined') {
       try {
         const tok = stored?.token || localStorage.getItem('token') || '';
@@ -69,7 +70,28 @@ export default function Layout({ isSuperAdmin = false }) {
     return email
       ? { email, name: name || email.split('@')[0], adminRole: stored?.adminRole || 'ADMIN', role: stored?.role || 'ADMIN' }
       : null;
-  }, [isSuperAdmin, admin]);
+  }, [isSuperAdmin, admin, resolvedAdmin]);
+
+  React.useEffect(() => {
+    if (isSuperAdmin || presenceIdentity?.email || typeof window === 'undefined') return;
+    const tok = localStorage.getItem('token');
+    if (!tok) return;
+    fetch('/AdminSart/api/admin/me', {
+      headers: { Authorization: tok.startsWith('Bearer ') ? tok : `Bearer ${tok}` },
+      cache: 'no-store',
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.admin?.email) {
+          setResolvedAdmin(data.admin);
+          try {
+            const prev = JSON.parse(localStorage.getItem('admin') || '{}');
+            localStorage.setItem('admin', JSON.stringify({ ...prev, admin: data.admin, email: data.admin.email, name: data.admin.name }));
+          } catch {}
+        }
+      })
+      .catch(() => null);
+  }, [isSuperAdmin, presenceIdentity?.email]);
 
   React.useEffect(() => {
     if (!presenceIdentity?.email || isSuperAdmin) return;

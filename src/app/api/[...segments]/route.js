@@ -67,6 +67,7 @@ const routes = [
   ["GET", "", (req, res) => res.json({ message: "API is running" })],
   ["POST", "admin/register", adminAuthController.registerAdmin],
   ["POST", "admin/login", adminAuthController.adminLogin],
+  ["GET", "admin/me", adminAuthController.getAdminMe, adminOnly],
 
   ["POST", "user/register-pending", userController.registerPendingUser],
   ["POST", "user/auth/login", userController.loginApprovedUser],

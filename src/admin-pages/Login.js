@@ -53,7 +53,11 @@ export default function Login() {
         toast.error(data?.error || data?.message || 'Invalid email or password.');
         return;
       }
-      login(data);
+      login({
+        ...data,
+        email: data.admin?.email || form.email.trim().toLowerCase(),
+        name: data.admin?.name || form.email.split('@')[0],
+      });
       toast.success('Login successful!');
       navigate('/dashboard');
     } catch (error) {

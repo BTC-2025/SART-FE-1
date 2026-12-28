@@ -74,9 +74,29 @@ exports.adminLogin = async (req, res) => {
     }
 
     const token = generateToken(user);
-    res.status(200).json({ responseCode: 200, token, message: 'Admin logged in successfully' });
+    res.status(200).json({
+      responseCode: 200,
+      token,
+      admin: { id: user._id, name: user.name, email: user.email },
+      message: 'Admin logged in successfully',
+    });
   } catch (error) {
     console.error('Error:', error);
     res.status(200).json({ responseCode: 401, error: 'Failed to log in' });
+  }
+};
+
+exports.getAdminMe = async (req, res) => {
+  try {
+    const adminId = req.user?.id || req.user?._id;
+    if (!adminId) return res.status(401).json({ error: 'Unauthorized' });
+    const user = await Admin.findById(adminId).select('_id name email');
+    if (!user) return res.status(404).json({ error: 'Admin not found' });
+    return res.status(200).json({
+      success: true,
+      admin: { id: user._id, name: user.name, email: user.email },
+    });
+  } catch (error) {
+    return res.status(500).json({ error: 'Failed to fetch admin profile' });
   }
 };
