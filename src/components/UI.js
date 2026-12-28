@@ -170,11 +170,11 @@ export function PageHeader({ title, buttonLabel, onButtonClick, backPath, naviga
 // ── Form Card ─────────────────────────────────────────────────────
 export function FormCard({ title, children, onSubmit, onCancel, submitLabel = 'Save', loading }) {
   return (
-    <div className="kanchira-card max-w-9xl">
-      <h2 className="text-lg font-semibold mb-5" style={{ color: '#52378A' }}>{title}</h2>
+    <div className="kanchira-card max-w-5xl p-6 sm:p-8 bg-white">
+      <h2 className="text-lg font-bold mb-6" style={{ color: '#2a1373' }}>{title}</h2>
       <form onSubmit={onSubmit}>
-        <div className="space-y-4">{children}</div>
-        <div className="flex gap-3 justify-end mt-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">{children}</div>
+        <div className="flex gap-3 justify-end mt-7 pt-5 border-t border-purple-100">
           {onCancel && (
             <button
               type="button"

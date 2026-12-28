@@ -85,9 +85,15 @@
 
 .sart-neon-portal .bg-white,
 .sart-neon-portal .kanchira-card {
+  background: #ffffff !important;
   color: #0f172a !important;
   border: 1.5px solid rgba(168, 85, 247, 0.35) !important;
-  border-radius: 18px !important;
+  border-radius: 20px !important;
+  box-shadow: 0 6px 24px rgba(124, 58, 237, 0.08) !important;
+}
+
+.sart-neon-portal .kanchira-card {
+  padding: 24px 28px !important;
 }
 
 .sart-neon-portal .bg-white input,
@@ -98,12 +104,15 @@
   background-color: #ffffff !important;
   border: 1.5px solid rgba(147, 51, 234, 0.55) !important;
   border-radius: 9999px !important;
-  padding: 8px 14px !important;
+  padding: 9px 15px !important;
+  width: 100%;
 }
 
 .sart-neon-portal textarea,
+.sart-neon-portal textarea.kanchira-input,
 .sart-neon-portal .bg-white textarea {
-  border-radius: 18px !important;
+  border-radius: 16px !important;
+  min-height: 92px;
 }
 
 .sart-neon-portal .kanchira-input.pl-9 {
