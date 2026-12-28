@@ -462,7 +462,7 @@ export default function TourBuilderView({
   };
 
   const isPerPersonTicketMode = (m: TourMode) =>
-    m === 'TRAIN' || m === 'BUS' || m === 'FLIGHT' || m === 'METRO' || m === 'SHIP';
+    m === 'TRAIN' || m === 'BUS' || m === 'FLIGHT' || m === 'METRO' || m === 'SHIP' || m === 'BIKE';
 
   const getEffectiveLegFare = (leg: TourLeg, tType: 'single' | 'group', membersCount: number) => {
     if (leg.mode === 'VISIT_STOP') return 0;
@@ -471,6 +471,14 @@ export default function TourBuilderView({
       return base * membersCount;
     }
     return base;
+  };
+
+  const formatExactSplit = (total: number, count: number) => {
+    if (count <= 0) return '0';
+    const raw = total / count;
+    return Number.isInteger(raw)
+      ? raw.toLocaleString('en-IN')
+      : raw.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
   const memberCount = tripType === 'group' ? Math.max(1, groupMembers.length) : 1;
@@ -677,7 +685,7 @@ export default function TourBuilderView({
         return `<tr><td style="padding:8px;border:1px solid #cbd5e1;">Day ${l.dayNumber} • Leg ${l.legOrder}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.mode}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.fromName} → ${l.toName}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.startTime} - ${l.reachTime}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.bookingRef || l.bookingStatus}</td><td style="padding:8px;border:1px solid #cbd5e1;">${fareLabel}</td></tr>`;
       })
       .join('');
-    const perPersonShare = Math.round(totalFare / memberCount);
+    const perPersonShare = formatExactSplit(totalFare, memberCount);
     const groupSection =
       tripType === 'group' && groupMembers.length > 0
         ? `<h3 style="margin-top:20px;">Per-Person Confirmed Price (${groupMembers.length} Travelers)</h3><ul>${groupMembers
@@ -859,7 +867,7 @@ export default function TourBuilderView({
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '10px' }}>
                 {groupMembers.map((member, mIdx) => {
-                  const perPersonTotal = Math.round(totalFare / memberCount);
+                  const perPersonTotal = formatExactSplit(totalFare, memberCount);
                   const memberRole = mIdx === 0 ? 'HOST' : 'MEMBER';
                   return (
                     <div
@@ -904,7 +912,7 @@ export default function TourBuilderView({
                       </div>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
                         <div style={{ fontSize: '16px', fontWeight: 900, color: '#2a1373' }}>
-                          ₹{perPersonTotal.toLocaleString('en-IN')}
+                          ₹{perPersonTotal}
                         </div>
                         <div style={{ fontSize: '10px', color: '#15803d', fontWeight: 700 }}>Per Person</div>
                       </div>
@@ -1500,7 +1508,7 @@ export default function TourBuilderView({
                     Group Split ({groupMembers.length} {groupMembers.length === 1 ? 'person' : 'people'})
                   </div>
                   <div style={{ fontSize: '15px', fontWeight: 800, color: '#2a1373' }}>
-                    ₹{Math.round(totalFare / groupMembers.length).toLocaleString('en-IN')} <span style={{ fontSize: '11px', fontWeight: 600 }}>/ person</span>
+                    ₹{formatExactSplit(totalFare, groupMembers.length)} <span style={{ fontSize: '11px', fontWeight: 600 }}>/ person</span>
                   </div>
                 </div>
                 {createdGroupCode && (
