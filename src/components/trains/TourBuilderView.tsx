@@ -464,13 +464,17 @@ export default function TourBuilderView({
   const isPerPersonTicketMode = (m: TourMode) =>
     m === 'TRAIN' || m === 'BUS' || m === 'FLIGHT' || m === 'METRO' || m === 'SHIP' || m === 'BIKE';
 
+  const getLegMultiplier = (m: TourMode, tType: 'single' | 'group', membersCount: number) => {
+    if (m === 'VISIT_STOP' || tType !== 'group' || membersCount <= 1) return 1;
+    if (m === 'AUTO') return Math.ceil(membersCount / 3); // Max 3 passengers per auto
+    if (isPerPersonTicketMode(m)) return membersCount;
+    return 1;
+  };
+
   const getEffectiveLegFare = (leg: TourLeg, tType: 'single' | 'group', membersCount: number) => {
     if (leg.mode === 'VISIT_STOP') return 0;
     const base = Number(leg.fare || 0);
-    if (tType === 'group' && membersCount > 1 && isPerPersonTicketMode(leg.mode)) {
-      return base * membersCount;
-    }
-    return base;
+    return base * getLegMultiplier(leg.mode, tType, membersCount);
   };
 
   const formatExactSplit = (total: number, count: number) => {
@@ -678,9 +682,10 @@ export default function TourBuilderView({
     const rows = legs
       .map((l) => {
         const effFare = getEffectiveLegFare(l, tripType, memberCount);
+        const mult = getLegMultiplier(l.mode, tripType, memberCount);
         const fareLabel =
-          tripType === 'group' && memberCount > 1 && isPerPersonTicketMode(l.mode) && l.fare > 0
-            ? `₹${effFare} (₹${l.fare} × ${memberCount})`
+          mult > 1 && l.fare > 0
+            ? `₹${effFare} (₹${l.fare} × ${mult}${l.mode === 'AUTO' ? ' autos' : ''})`
             : `₹${effFare}`;
         return `<tr><td style="padding:8px;border:1px solid #cbd5e1;">Day ${l.dayNumber} • Leg ${l.legOrder}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.mode}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.fromName} → ${l.toName}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.startTime} - ${l.reachTime}</td><td style="padding:8px;border:1px solid #cbd5e1;">${l.bookingRef || l.bookingStatus}</td><td style="padding:8px;border:1px solid #cbd5e1;">${fareLabel}</td></tr>`;
       })
@@ -818,9 +823,12 @@ export default function TourBuilderView({
                       ) : (
                         <>
                           ₹{getEffectiveLegFare(leg, tripType, memberCount).toLocaleString('en-IN')}
-                          {tripType === 'group' && memberCount > 1 && isPerPersonTicketMode(leg.mode) && leg.fare > 0
-                            ? ` (₹${leg.fare.toLocaleString('en-IN')} × ${memberCount})`
-                            : ''}
+                          {(() => {
+                            const mult = getLegMultiplier(leg.mode, tripType, memberCount);
+                            return mult > 1 && leg.fare > 0
+                              ? ` (₹${leg.fare.toLocaleString('en-IN')} × ${mult}${leg.mode === 'AUTO' ? ' autos' : ''})`
+                              : '';
+                          })()}
                         </>
                       )}
                     </div>
@@ -1435,8 +1443,8 @@ export default function TourBuilderView({
               ) : (
                 legs.map((leg) => {
                   const effFare = getEffectiveLegFare(leg, tripType, memberCount);
-                  const isMultiplied =
-                    tripType === 'group' && memberCount > 1 && isPerPersonTicketMode(leg.mode) && leg.fare > 0;
+                  const mult = getLegMultiplier(leg.mode, tripType, memberCount);
+                  const isMultiplied = mult > 1 && leg.fare > 0;
                   return (
                     <div key={leg.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', gap: '8px' }}>
                       <div style={{ minWidth: 0 }}>
@@ -1445,7 +1453,7 @@ export default function TourBuilderView({
                         </div>
                         <div style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {leg.fromName} → {leg.toName}
-                          {isMultiplied ? ` (₹${leg.fare.toLocaleString('en-IN')} × ${memberCount})` : ''}
+                          {isMultiplied ? ` (₹${leg.fare.toLocaleString('en-IN')} × ${mult}${leg.mode === 'AUTO' ? ' autos' : ''})` : ''}
                         </div>
                       </div>
                       <span style={{ fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>
