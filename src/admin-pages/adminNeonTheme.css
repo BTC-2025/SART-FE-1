@@ -139,12 +139,27 @@
   color: #3b0764 !important;
   background-color: #f5f3ff !important;
   border-bottom: 1.5px solid rgba(168, 85, 247, 0.35) !important;
+  font-size: 11.5px !important;
+  padding: 9px 10px !important;
+  white-space: nowrap;
 }
 
 .sart-neon-portal table td,
 .sart-neon-table td {
   color: #0f172a !important;
   border-bottom: 1px solid rgba(168, 85, 247, 0.14) !important;
+  font-size: 12px !important;
+  padding: 9px 10px !important;
+}
+
+.sart-neon-portal .btn-icon {
+  min-width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  flex-shrink: 0;
 }
 
 /* Ensure RbacRolesConsole headings/labels stay dark & readable on the light canvas */
