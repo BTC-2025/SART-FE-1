@@ -118,6 +118,67 @@ export default function TourBuilderView({
   const [holdSeconds, setHoldSeconds] = useState(0);
   const [shareCopied, setShareCopied] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'Card' | 'NetBanking' | 'Wallet'>('UPI');
+  const [tripType, setTripType] = useState<'single' | 'group'>('single');
+  const [groupMembers, setGroupMembers] = useState<{ id: string; name: string }[]>([]);
+  const [newGroupMemberName, setNewGroupMemberName] = useState('');
+  const [createdGroupCode, setCreatedGroupCode] = useState<string | null>(null);
+  const [groupInviteCopied, setGroupInviteCopied] = useState(false);
+
+  const handleToggleTripType = (nextType: 'single' | 'group') => {
+    setTripType(nextType);
+    if (nextType === 'group' && groupMembers.length === 0) {
+      let uid = 'host';
+      try {
+        const raw = localStorage.getItem('sart_user_session');
+        if (raw) {
+          const p = JSON.parse(raw);
+          uid = p?.id || p?._id || p?.user?.id || 'host';
+        }
+      } catch {}
+      setGroupMembers([{ id: String(uid), name: bookedUser.name || 'You' }]);
+    }
+  };
+
+  const handleAddGroupMember = () => {
+    const nm = newGroupMemberName.trim();
+    if (!nm) return;
+    setGroupMembers((prev) => [...prev, { id: `MEM-${Date.now().toString().slice(-4)}-${prev.length + 1}`, name: nm }]);
+    setNewGroupMemberName('');
+  };
+
+  const handleCreateAndCopyGroupInvite = async () => {
+    let code = createdGroupCode;
+    if (!code) {
+      try {
+        const host = groupMembers[0] || { id: 'host', name: bookedUser.name || 'You' };
+        const res = await fetch('/api/groups', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: tourTitle || 'Group Tour',
+            startDate,
+            endDate,
+            userId: host.id,
+            userName: host.name,
+            extraMembers: groupMembers.slice(1).map((m) => ({ userId: m.id, name: m.name })),
+          }),
+        });
+        const data = await res.json();
+        if (data.success && data.trip?.tripCode) {
+          code = data.trip.tripCode;
+          setCreatedGroupCode(code);
+        }
+      } catch {}
+    }
+    if (code && typeof window !== 'undefined') {
+      const link = `${window.location.origin}/group-trip?group=${code}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        setGroupInviteCopied(true);
+        setTimeout(() => setGroupInviteCopied(false), 2500);
+      } catch {}
+    }
+  };
 
   // Add-leg form state
   const [dayNumber, setDayNumber] = useState(1);
@@ -541,6 +602,54 @@ export default function TourBuilderView({
     setOverallStatus('CONFIRMED');
     setHoldSeconds(0);
     saveTourToUserBookings(confirmed, tourBookingId || `TRIP-${Date.now()}`);
+
+    // If Group Trip mode, also persist shared group expenses to /api/groups
+    if (tripType === 'group') {
+      try {
+        const host = groupMembers[0] || { id: 'host', name: bookedUser.name || 'You' };
+        let gCode = createdGroupCode;
+        if (!gCode) {
+          const gRes = await fetch('/api/groups', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: tourTitle || 'Group Tour',
+              startDate,
+              endDate,
+              userId: host.id,
+              userName: host.name,
+              extraMembers: groupMembers.slice(1).map((m) => ({ userId: m.id, name: m.name })),
+            }),
+          });
+          const gData = await gRes.json();
+          if (gData.success && gData.trip?.tripCode) {
+            gCode = gData.trip.tripCode;
+            setCreatedGroupCode(gCode);
+          }
+        }
+        if (gCode) {
+          const pIds = groupMembers.map((m) => m.id);
+          for (const l of confirmed) {
+            if (l.fare > 0) {
+              await fetch(`/api/groups/${encodeURIComponent(gCode)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'ADD_EXPENSE',
+                  userId: host.id,
+                  title: `${l.fromName} → ${l.toName} (${l.mode})`,
+                  category: l.mode === 'TRAIN' || l.mode === 'BUS' || l.mode === 'FLIGHT' ? l.mode : 'CAB',
+                  totalAmount: l.fare,
+                  paidByUserId: host.id,
+                  splitType: 'EQUAL',
+                  participants: pIds,
+                }),
+              });
+            }
+          }
+        }
+      } catch {}
+    }
   };
 
   const handleDownloadUnifiedTicket = () => {
@@ -726,6 +835,44 @@ export default function TourBuilderView({
                   </span>
                 </div>
               </div>
+
+              {/* Single vs Group Trip Toggle */}
+              <div style={{ display: 'inline-flex', alignItems: 'center', background: '#f1f5f9', borderRadius: '9999px', padding: '3px', gap: '3px' }}>
+                <button
+                  type="button"
+                  disabled={overallStatus !== 'PLANNING'}
+                  onClick={() => handleToggleTripType('single')}
+                  style={{
+                    border: 'none',
+                    borderRadius: '9999px',
+                    padding: '5px 14px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: overallStatus === 'PLANNING' ? 'pointer' : 'default',
+                    background: tripType === 'single' ? '#2a1373' : 'transparent',
+                    color: tripType === 'single' ? '#ffffff' : '#475569',
+                  }}
+                >
+                  Single
+                </button>
+                <button
+                  type="button"
+                  disabled={overallStatus !== 'PLANNING'}
+                  onClick={() => handleToggleTripType('group')}
+                  style={{
+                    border: 'none',
+                    borderRadius: '9999px',
+                    padding: '5px 14px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: overallStatus === 'PLANNING' ? 'pointer' : 'default',
+                    background: tripType === 'group' ? '#FF5201' : 'transparent',
+                    color: tripType === 'group' ? '#ffffff' : '#475569',
+                  }}
+                >
+                  Group Trip
+                </button>
+              </div>
             </div>
 
             {/* Dual Calendar Bar: Start Date & End Date (Future Dates Only) */}
@@ -759,6 +906,89 @@ export default function TourBuilderView({
             {dateNotice && (
               <div style={{ marginTop: '8px', fontSize: '11.5px', fontWeight: 700, color: '#b45309', background: '#fef3c7', padding: '6px 10px', borderRadius: '8px' }}>
                 {dateNotice}
+              </div>
+            )}
+
+            {/* Group Trip Members & Invite Bar (shown when Group Trip is selected) */}
+            {tripType === 'group' && (
+              <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 800, color: '#2a1373' }}>
+                    Group Members ({groupMembers.length}) {createdGroupCode ? `• ${createdGroupCode}` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCreateAndCopyGroupInvite}
+                    style={{
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '8px',
+                      background: '#f8fafc',
+                      color: '#2a1373',
+                      padding: '5px 10px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {groupInviteCopied ? 'Copied Invite Link!' : createdGroupCode ? `Copy Invite (${createdGroupCode})` : '+ Invite Link'}
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+                  {groupMembers.map((m, mIdx) => (
+                    <span
+                      key={m.id}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        background: '#f1f5f9',
+                        borderRadius: '9999px',
+                        padding: '4px 10px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        color: '#0f172a',
+                      }}
+                    >
+                      <span>{m.name}</span>
+                      {mIdx === 0 ? (
+                        <span style={{ fontSize: '9.5px', color: '#FF5201', fontWeight: 800 }}>HOST</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setGroupMembers((prev) => prev.filter((x) => x.id !== m.id))}
+                          style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer', fontWeight: 800, padding: 0 }}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                  {overallStatus === 'PLANNING' && (
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}>
+                      <input
+                        type="text"
+                        value={newGroupMemberName}
+                        onChange={(e) => setNewGroupMemberName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddGroupMember();
+                          }
+                        }}
+                        placeholder="Add person name..."
+                        style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '4px 10px', fontSize: '11.5px', width: '150px' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddGroupMember}
+                        style={{ border: 'none', borderRadius: '8px', background: '#2a1373', color: '#ffffff', padding: '5px 10px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -1141,6 +1371,23 @@ export default function TourBuilderView({
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Group Split Share Box */}
+            {tripType === 'group' && groupMembers.length > 0 && (
+              <div style={{ background: '#f5f3ff', border: '1px solid #ddd6fe', borderRadius: '10px', padding: '10px 12px', marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#2a1373' }}>
+                    Group Split ({groupMembers.length} {groupMembers.length === 1 ? 'person' : 'people'})
+                  </div>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#2a1373' }}>
+                    ₹{Math.round(totalFare / groupMembers.length).toLocaleString('en-IN')} <span style={{ fontSize: '11px', fontWeight: 600 }}>/ person</span>
+                  </div>
+                </div>
+                {createdGroupCode && (
+                  <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#FF5201' }}>{createdGroupCode}</span>
+                )}
               </div>
             )}
 
