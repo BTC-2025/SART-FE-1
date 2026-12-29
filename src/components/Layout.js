@@ -273,39 +273,38 @@ export default function Layout({ isSuperAdmin = false }) {
 
           {profileOpen && (
             <div
-              className="absolute right-0 top-12 w-72 rounded-2xl p-4 shadow-2xl z-50 sart-neon-card"
-              style={{ border: '1.5px solid rgba(168, 85, 247, 0.55)' }}
+              className="absolute right-0 top-12 w-72 rounded-2xl p-4 shadow-2xl z-50 bg-white"
+              style={{ border: '1.5px solid #2563eb' }}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-300">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
                   {isSuperAdmin ? 'Super Admin Profile' : 'Admin Profile'}
                 </span>
                 <button
                   type="button"
                   onClick={() => setProfileOpen(false)}
-                  className="text-purple-200 hover:text-white border-0 bg-transparent cursor-pointer text-sm font-bold"
+                  className="text-blue-600 hover:text-blue-900 border-0 bg-transparent cursor-pointer text-sm font-bold"
                 >
                   ×
                 </button>
               </div>
               <div className="space-y-1.5 text-xs">
                 <div>
-                  <span className="text-purple-300 block text-[10.5px]">Person Name</span>
-                  <strong className="text-white text-sm">
+                  <span className="text-blue-600 block text-[10.5px] font-semibold">Person Name</span>
+                  <strong className="text-blue-900 text-sm font-bold">
                     {adminMeta?.name || presenceIdentity?.name || (isSuperAdmin ? 'Super Admin' : 'Admin')}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-purple-300 block text-[10.5px]">Person Email</span>
-                  <span className="text-purple-100 font-medium">
+                  <span className="text-blue-600 block text-[10.5px] font-semibold">Person Email</span>
+                  <span className="text-blue-800 font-medium">
                     {adminMeta?.email || presenceIdentity?.email || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-purple-300 block text-[10.5px]">Working Purpose / Role</span>
+                  <span className="text-blue-600 block text-[10.5px] font-semibold">Working Purpose / Role</span>
                   <span
-                    className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 border border-purple-300"
-                    style={{ color: '#4c1d95' }}
+                    className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 border border-blue-200 text-blue-800"
                   >
                     {isSuperAdmin
                       ? 'Full Platform Control (SUPER_ADMIN)'
