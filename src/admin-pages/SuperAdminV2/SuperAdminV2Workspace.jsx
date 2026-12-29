@@ -31,7 +31,7 @@ import Carriers from '../Carriers';
 import UnifiedOrdersPage from '../UnifiedOrdersPage';
 import RideTransitOrdersPage from '../RideTransitOrdersPage';
 import TatkalMonitor from '../Tatkal/TatkalMonitor';
-import { AllUsers, Reviews, Orders } from '../OtherPages';
+import { AllUsers, Reviews, Orders, CouponCodes } from '../OtherPages';
 import { CategoryList } from '../Category';
 import { SubCategoryList } from '../SubCategory';
 import { ProductList } from '../Product';
@@ -96,6 +96,14 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
   const [warehouseDraft, setWarehouseDraft] = useState({ hub: 'Chennai Hub', ref: '', stage: 'Receiving' });
   const [pipelineOrders, setPipelineOrders] = useState([]);
   const [geofenceConfig, setGeofenceConfig] = useState({ nearDeliveryMeters: 500, alertDelayMinutes: 15 });
+  const [loyaltyConfig, setLoyaltyConfig] = useState({
+    pointsPer100: 10,
+    cashbackPercent: 5,
+    maxCashback: 150,
+    referralBonus: 100,
+    enabled: true,
+    savedMsg: '',
+  });
 
   const loadRbac = useCallback(async () => {
     setRbacLoading(true);
@@ -896,10 +904,83 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
         return <MetroManager />;
 
       // ── 8. SUBSCRIPTIONS & PASS ENGINE ──
+      case 'promo-loyalty':
+        return (
+          <div style={{ display: 'grid', gap: 16 }}>
+            <div className="sa2-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Loyalty Points &amp; Cashback Rules</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: 12, color: '#64748b' }}>
+                    Configure reward points, wallet cashback caps, and referral bonuses across rides &amp; bookings.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={loyaltyConfig.enabled ? 'sa2-btn-primary' : 'sa2-btn-secondary'}
+                  onClick={() => setLoyaltyConfig((p) => ({ ...p, enabled: !p.enabled, savedMsg: '' }))}
+                >
+                  {loyaltyConfig.enabled ? 'Program Active' : 'Program Paused'}
+                </button>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+                <div>
+                  <label className="sa2-label">Loyalty Points / ₹100 Spent</label>
+                  <input
+                    type="number"
+                    className="sa2-input"
+                    value={loyaltyConfig.pointsPer100}
+                    onChange={(e) => setLoyaltyConfig((p) => ({ ...p, pointsPer100: Number(e.target.value), savedMsg: '' }))}
+                  />
+                </div>
+                <div>
+                  <label className="sa2-label">Cashback (%)</label>
+                  <input
+                    type="number"
+                    className="sa2-input"
+                    value={loyaltyConfig.cashbackPercent}
+                    onChange={(e) => setLoyaltyConfig((p) => ({ ...p, cashbackPercent: Number(e.target.value), savedMsg: '' }))}
+                  />
+                </div>
+                <div>
+                  <label className="sa2-label">Max Cashback Cap (₹)</label>
+                  <input
+                    type="number"
+                    className="sa2-input"
+                    value={loyaltyConfig.maxCashback}
+                    onChange={(e) => setLoyaltyConfig((p) => ({ ...p, maxCashback: Number(e.target.value), savedMsg: '' }))}
+                  />
+                </div>
+                <div>
+                  <label className="sa2-label">Referral Bonus (₹)</label>
+                  <input
+                    type="number"
+                    className="sa2-input"
+                    value={loyaltyConfig.referralBonus}
+                    onChange={(e) => setLoyaltyConfig((p) => ({ ...p, referralBonus: Number(e.target.value), savedMsg: '' }))}
+                  />
+                </div>
+              </div>
+              <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
+                <button
+                  type="button"
+                  className="sa2-btn-primary"
+                  onClick={() => setLoyaltyConfig((p) => ({ ...p, savedMsg: 'Loyalty & cashback rules saved.' }))}
+                >
+                  Save Loyalty &amp; Cashback Rules
+                </button>
+                {loyaltyConfig.savedMsg && (
+                  <span style={{ fontSize: 12, fontWeight: 600, color: '#166534' }}>{loyaltyConfig.savedMsg}</span>
+                )}
+              </div>
+            </div>
+            <CouponCodes />
+          </div>
+        );
+
       case 'subscription-plans':
       case 'active-subscribers':
-      case 'b2b-employee-passes':
-      case 'promo-loyalty': {
+      case 'b2b-employee-passes': {
         const userSubs = mediaStore.subscriptions.filter((s) => s.audience === 'USER');
         const businessSubs = mediaStore.subscriptions.filter((s) => s.audience !== 'USER');
         return (
