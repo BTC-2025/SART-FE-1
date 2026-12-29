@@ -885,9 +885,9 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
         );
 
       // ── 7. MULTI-MODE RIDES & TRANSIT ──
-      case 'buses-qr-passes':
+      case 'bus-passes':
       case 'transit-ride-passes':
-        return <BusPassesManager />;
+        return <BusPassesManager isSuperAdmin />;
       case 'trains-pnr-swaps':
         return <TatkalMonitor />;
       case 'metro-systems':

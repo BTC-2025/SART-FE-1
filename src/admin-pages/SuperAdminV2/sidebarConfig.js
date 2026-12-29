@@ -105,7 +105,6 @@ export const SUPERADMIN_V2_GROUPS = [
     icon: Route,
     items: [
       { id: 'on-demand-rides', label: 'On-Demand Rides', desc: 'Auto, Bike, Car & surge/dispatch controls' },
-      { id: 'buses-qr-passes', label: 'Buses & QR Passes', desc: 'Intercity & local RTC bus passes' },
       { id: 'trains-pnr-swaps', label: 'Trains & PNR Swaps', desc: 'Live tracking, Tatkal locking & OTP berth swaps' },
       { id: 'metro-systems', label: 'Metro Systems', desc: 'Chennai, Bengaluru, Hyderabad + station/platform alerts' },
       { id: 'flights-ships-heli', label: 'Flights, Ships & Helicopters', desc: 'Schedules, charters & weather delay broadcasts' },
@@ -121,6 +120,7 @@ export const SUPERADMIN_V2_GROUPS = [
       { id: 'subscription-plans', label: 'Subscription Plans Manager', desc: 'User, Business & B2B tiers: monthly/annual pricing & perks' },
       { id: 'active-subscribers', label: 'Active Subscribers & Renewals', desc: 'Upgrades, cancellations & overdue auto-locks' },
       { id: 'transit-ride-passes', label: 'Transit & Ride Passes', desc: 'Day/week/monthly Bike/Auto/Car/Bus/Metro/FASTag passes & discounts' },
+      { id: 'bus-passes', label: 'Bus Passes', desc: 'State-wise local Bus Passes, QR stickers & scan logs' },
       { id: 'b2b-employee-passes', label: 'B2B Bulk Employee Passes', desc: 'CSV upload for corporate staff passes & spend caps' },
       { id: 'promo-loyalty', label: 'Promo Codes, Loyalty & Cashback', desc: 'Coupons, wallet rewards & referral rules' },
     ],
