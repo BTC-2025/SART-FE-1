@@ -395,10 +395,16 @@
   box-sizing: border-box;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  padding: 7px 11px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  padding-right: 11px;
   background: #ffffff;
   color: #0f172a;
   font-size: 12.5px;
+}
+
+.kanchira-input:not(.pl-9):not(.pl-8) {
+  padding-left: 11px;
 }
 
 .kanchira-input:focus {

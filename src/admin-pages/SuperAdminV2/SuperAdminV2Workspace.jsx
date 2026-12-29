@@ -1490,9 +1490,8 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
       case 'catalog-subcategory':
         return isCreateAction ? <SubCategoryCreate /> : <SubCategoryList />;
       case 'catalog-products':
-        return isCreateAction ? <ProductCreateMaroon /> : <ProductList />;
       case 'new-vehicles-catalog':
-        return <NewVehicleHub />;
+        return isCreateAction ? <ProductCreateMaroon /> : <ProductList />;
       case 'used-vehicles-queue':
         return <UsedVehiclesManager />;
       case 'spare-parts':
