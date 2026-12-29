@@ -63,6 +63,8 @@ export default function UnifiedOrdersPage({
   });
   const [loading, setLoading] = useState(true);
   const [serviceFilter, setServiceFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [activeOrder, setActiveOrder] = useState(null);
@@ -253,7 +255,15 @@ export default function UnifiedOrdersPage({
     });
   }, [orders, serviceFilter, statusFilter, search]);
 
-  const visibleOrders = useMemo(() => filteredOrders.slice(0, 20), [filteredOrders]);
+  useEffect(() => {
+    setPage(1);
+  }, [serviceFilter, statusFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
+  const visibleOrders = useMemo(
+    () => filteredOrders.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filteredOrders, page]
+  );
 
   return (
     <div className="space-y-5">
@@ -395,7 +405,7 @@ export default function UnifiedOrdersPage({
                   const statusUpper = String(o.status || 'PENDING').toUpperCase();
                   return (
                     <tr key={o.id} className="hover:bg-gray-50">
-                      <td className="px-2.5 py-2.5 text-gray-500">{idx + 1}</td>
+                      <td className="px-2.5 py-2.5 text-gray-500">{(page - 1) * PAGE_SIZE + idx + 1}</td>
                       <td className="px-2.5 py-2.5 font-mono text-[11px] font-semibold text-indigo-800 whitespace-nowrap">
                         {formatOrderBookingId(o)}
                       </td>
@@ -462,10 +472,42 @@ export default function UnifiedOrdersPage({
           </table>
         )}
         {!loading && filteredOrders.length > 0 && (
-          <div className="px-4 py-2.5 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-between">
+          <div className="px-4 py-2.5 border-t border-gray-100 text-xs text-gray-600 flex flex-wrap items-center justify-between gap-2">
             <span>
-              Showing {visibleOrders.length} of {filteredOrders.length} orders (max 20 rows shown — use search by Order ID or Customer name for more)
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filteredOrders.length)} of {filteredOrders.length} bookings (10 per page)
             </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 disabled:opacity-40 cursor-pointer"
+              >
+                Prev
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
+                <button
+                  key={pg}
+                  type="button"
+                  onClick={() => setPage(pg)}
+                  className={`px-2.5 py-1 rounded border cursor-pointer ${
+                    pg === page
+                      ? 'bg-[#52378A] text-white border-[#52378A] font-semibold'
+                      : 'bg-white text-slate-700 border-slate-300'
+                  }`}
+                >
+                  {pg}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 disabled:opacity-40 cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
           </div>
         )}
       </div>

@@ -36,7 +36,7 @@ export default function SuperAdminV2Sidebar({ activeMain, activeSub, onSelect, u
   }).filter(Boolean);
 
   return (
-    <aside className="sa2-sidebar w-[400px] shrink-0 bg-white border-r border-slate-200 flex flex-col" aria-label="Super Admin Navigation">
+    <aside className="sa2-sidebar w-[260px] shrink-0 bg-white border-r border-slate-200 flex flex-col" aria-label="Super Admin Navigation">
       <div className="sa2-sidebar-header px-3 py-3 border-b border-slate-100">
         <div className="sa2-brand-row flex items-center justify-between gap-2">
           <span className="sa2-brand-badge inline-flex items-center gap-1.5 text-xs font-extrabold text-[#2a1373]">

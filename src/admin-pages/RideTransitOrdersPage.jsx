@@ -52,6 +52,8 @@ export default function RideTransitOrdersPage() {
   const [search, setSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   const loadOrders = useCallback(async () => {
     try {
@@ -147,6 +149,16 @@ export default function RideTransitOrdersPage() {
       return true;
     });
   }, [orders, modeFilter, statusFilter, search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [modeFilter, statusFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const visibleRows = useMemo(
+    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filtered, page]
+  );
 
   const handleStatusChange = async (orderId, nextStatus) => {
     setUpdatingId(orderId);
@@ -284,12 +296,12 @@ export default function RideTransitOrdersPage() {
                   </td>
                 </tr>
               ) : (
-                filtered.map((o, idx) => {
+                visibleRows.map((o, idx) => {
                   const mode = detectTransitMode(o);
                   const st = String(o.status || 'PENDING').toUpperCase();
                   return (
                     <tr key={o.id} className="hover:bg-slate-50">
-                      <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
+                      <td className="px-3 py-2 text-slate-500">{(page - 1) * PAGE_SIZE + idx + 1}</td>
                       <td className="px-3 py-2 font-mono font-bold text-indigo-800 whitespace-nowrap">
                         {formatTransitBookingId(o)}
                       </td>
@@ -344,6 +356,45 @@ export default function RideTransitOrdersPage() {
               )}
             </tbody>
           </table>
+        )}
+        {!loading && filtered.length > 0 && (
+          <div className="px-4 py-2.5 border-t border-slate-100 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} bookings (10 per page)
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 disabled:opacity-40 cursor-pointer"
+              >
+                Prev
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
+                <button
+                  key={pg}
+                  type="button"
+                  onClick={() => setPage(pg)}
+                  className={`px-2.5 py-1 rounded border cursor-pointer ${
+                    pg === page
+                      ? 'bg-indigo-600 text-white border-indigo-600 font-semibold'
+                      : 'bg-white text-slate-700 border-slate-300'
+                  }`}
+                >
+                  {pg}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 disabled:opacity-40 cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
