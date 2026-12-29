@@ -16,6 +16,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { SUPERADMIN_V2_GROUPS } from './sidebarConfig';
+import B2BPassesManager from './B2BPassesManager';
 import {
   EXACT_DEPARTMENTS,
   VALID_DEPARTMENT_NAMES,
@@ -1050,9 +1051,11 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
           </div>
         );
 
+      case 'b2b-employee-passes':
+        return <B2BPassesManager user={user} />;
+
       case 'subscription-plans':
-      case 'active-subscribers':
-      case 'b2b-employee-passes': {
+      case 'active-subscribers': {
         const userSubs = mediaStore.subscriptions.filter((s) => s.audience === 'USER');
         const businessSubs = mediaStore.subscriptions.filter((s) => s.audience !== 'USER');
         return (
