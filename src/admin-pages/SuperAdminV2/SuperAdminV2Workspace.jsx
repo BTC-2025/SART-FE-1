@@ -18,6 +18,7 @@ import {
 import { SUPERADMIN_V2_GROUPS } from './sidebarConfig';
 import B2BPassesManager from './B2BPassesManager';
 import SalesPipelineTracker from './SalesPipelineTracker';
+import MultiBranchControls from './MultiBranchControls';
 import {
   EXACT_DEPARTMENTS,
   VALID_DEPARTMENT_NAMES,
@@ -780,6 +781,8 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
       case 'b2b-clients':
       case 'business-b2b-kyc':
         return <BusinessPersons accountTypeFilter="b2b" />;
+      case 'multi-branch':
+        return <MultiBranchControls />;
       case 'captains-drivers':
         return <RideCaptainsPage />;
 
