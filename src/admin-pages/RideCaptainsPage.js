@@ -152,58 +152,56 @@ export default function RideCaptainsPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: 'Total Captains', value: counts.ALL, icon: 'fa-users', color: '#52378A' },
-          { label: 'Pending Approval', value: counts.PENDING, icon: 'fa-clock-o', color: '#52378A' },
-          { label: 'Approved Captains', value: counts.APPROVED, icon: 'fa-check-circle', color: '#52378A' },
-          { label: 'Bike / Auto / Car', value: `${counts.BIKE} / ${counts.AUTO} / ${counts.CAR}`, icon: 'fa-car', color: '#52378A' },
+          { label: 'Total Captains', value: counts.ALL, icon: 'fa-users' },
+          { label: 'Pending Approval', value: counts.PENDING, icon: 'fa-clock-o' },
+          { label: 'Approved Captains', value: counts.APPROVED, icon: 'fa-check-circle' },
+          { label: 'Bike / Auto / Car', value: `${counts.BIKE} / ${counts.AUTO} / ${counts.CAR}`, icon: 'fa-car' },
         ].map((card) => (
           <div
             key={card.label}
-            className="rounded-xl p-4 text-white flex items-center gap-3 shadow"
-            style={{ backgroundColor: card.color }}
+            className="rounded-xl p-3.5 bg-white border border-slate-200 flex items-center gap-3 shadow-xs"
           >
-            <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-              <i className={`fa ${card.icon} text-yellow-200`} />
+            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center flex-shrink-0">
+              <i className={`fa ${card.icon}`} />
             </div>
             <div>
-              <p className="text-xs font-semibold text-yellow-200 uppercase tracking-wide">{card.label}</p>
-              <p className="text-xl font-bold">{card.value}</p>
+              <p className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wide">{card.label}</p>
+              <p className="text-lg font-extrabold text-slate-900">{card.value}</p>
             </div>
           </div>
         ))}
       </div>
 
       {/* Category & Search Controls */}
-      <div className="bg-white rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+      <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap gap-1.5">
           {['ALL', 'BIKE', 'AUTO', 'CAR'].map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${
+              className={`px-3 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
                 categoryFilter === cat
-                  ? 'text-white border-transparent'
-                  : 'bg-white text-gray-700 border-gray-200'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
-              style={categoryFilter === cat ? { backgroundColor: '#52378A' } : {}}
             >
               {cat} ({counts[cat] ?? 0})
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[240px]">
+        <div className="flex flex-wrap items-center gap-2 justify-end">
           <input
             type="text"
-            className="kanchira-input max-w-xs"
-            placeholder="Search name, @bnxmail.com, vehicle #, DL..."
+            className="w-56 border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white text-slate-800 outline-none"
+            placeholder="Search name, email, vehicle..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           <select
-            className="kanchira-input w-auto"
+            className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800 outline-none"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -232,18 +230,18 @@ export default function RideCaptainsPage() {
             />
           </div>
         ) : (
-          <table className="w-full text-sm text-left border-collapse">
+          <table className="w-full text-[11px] text-left border-collapse">
             <thead>
-              <tr className="text-white text-xs uppercase" style={{ backgroundColor: '#52378A' }}>
-                <th className="px-4 py-3">#</th>
-                <th className="px-4 py-3">Live Photo &amp; Name</th>
-                <th className="px-4 py-3">Generated Email</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Vehicle / RC / DL</th>
-                <th className="px-4 py-3">Mobile</th>
-                <th className="px-4 py-3">Aadhaar</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Actions</th>
+              <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 text-[11px] uppercase">
+                <th className="px-2.5 py-2.5">#</th>
+                <th className="px-2.5 py-2.5">Photo &amp; Name</th>
+                <th className="px-2.5 py-2.5">Email</th>
+                <th className="px-2.5 py-2.5">Category</th>
+                <th className="px-2.5 py-2.5">Vehicle / RC / DL</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">Mobile</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">Aadhaar</th>
+                <th className="px-2.5 py-2.5">Status</th>
+                <th className="px-2.5 py-2.5">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -259,56 +257,56 @@ export default function RideCaptainsPage() {
                   const status = String(p.verificationStatus || 'PENDING').toUpperCase();
                   const cat = String(p.vehicleCategory || 'BIKE').toUpperCase();
                   return (
-                    <tr key={cap.id || idx} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-gray-500">{idx + 1}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
+                    <tr key={cap.id || idx} className="hover:bg-slate-50">
+                      <td className="px-2.5 py-2 text-gray-500">{idx + 1}</td>
+                      <td className="px-2.5 py-2">
+                        <div className="flex items-center gap-2">
                           {p.livePhotoUrl ? (
                             <img
                               src={p.livePhotoUrl}
                               alt={p.fullName || cap.name}
                               onClick={() => setPhotoPreview(p.livePhotoUrl)}
-                              className="w-11 h-11 rounded-full object-cover border border-gray-200 cursor-pointer flex-shrink-0"
+                              className="w-9 h-9 rounded-full object-cover border border-gray-200 cursor-pointer flex-shrink-0"
                             />
                           ) : (
-                            <div className="w-11 h-11 rounded-full bg-gray-200 flex items-center justify-center text-xs text-gray-500 flex-shrink-0">
+                            <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-[10px] text-gray-500 flex-shrink-0">
                               N/A
                             </div>
                           )}
                           <div>
-                            <div className="font-semibold text-gray-800">{p.fullName || cap.name}</div>
-                            <div className="text-xs text-gray-500">DOB: {p.dateOfBirth || '—'}</div>
+                            <div className="font-semibold text-gray-800 whitespace-nowrap">{p.fullName || cap.name}</div>
+                            <div className="text-[10px] text-gray-500 whitespace-nowrap">DOB: {p.dateOfBirth || '—'}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-blue-700">
+                      <td className="px-2.5 py-2 font-mono text-[10.5px] text-blue-700 whitespace-nowrap">
                         {p.generatedEmail || cap.email}
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${CATEGORY_BADGE[cat] || 'bg-gray-100 text-gray-700'}`}>
+                      <td className="px-2.5 py-2 whitespace-nowrap">
+                        <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${CATEGORY_BADGE[cat] || 'bg-gray-100 text-gray-700'}`}>
                           {cat}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs space-y-0.5">
+                      <td className="px-2.5 py-2 text-[10.5px] space-y-0.5 whitespace-nowrap">
                         <div><strong>Veh:</strong> {p.vehicleNumber || '—'}</div>
                         <div><strong>RC:</strong> {p.rcNumber || '—'}</div>
                         <div><strong>DL:</strong> {p.licenseNumber || '—'}</div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs">{maskMobile(p.mobileNumber || cap.phone)}</td>
-                      <td className="px-4 py-3 font-mono text-xs">{maskAadhaar(p.aadhaarNumber)}</td>
-                      <td className="px-4 py-3">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${STATUS_BADGE[status] || 'bg-gray-100 text-gray-700'}`}>
+                      <td className="px-2.5 py-2 font-mono text-[10.5px] whitespace-nowrap">{maskMobile(p.mobileNumber || cap.phone)}</td>
+                      <td className="px-2.5 py-2 font-mono text-[10.5px] whitespace-nowrap">{maskAadhaar(p.aadhaarNumber)}</td>
+                      <td className="px-2.5 py-2 whitespace-nowrap">
+                        <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${STATUS_BADGE[status] || 'bg-gray-100 text-gray-700'}`}>
                           {status}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                      <td className="px-2.5 py-2 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
                           {status !== 'APPROVED' && (
                             <button
                               type="button"
                               disabled={updatingId === cap.id}
                               onClick={() => handleStatusChange(cap.id, 'APPROVED')}
-                              className="px-2.5 py-1 rounded bg-green-600 hover:bg-green-700 text-white text-xs font-semibold border-0 cursor-pointer"
+                              className="px-2.5 py-1 rounded bg-green-600 hover:bg-green-700 text-white text-[11px] font-semibold border-0 cursor-pointer"
                             >
                               Approve
                             </button>
@@ -318,7 +316,7 @@ export default function RideCaptainsPage() {
                               type="button"
                               disabled={updatingId === cap.id}
                               onClick={() => handleStatusChange(cap.id, 'REJECTED')}
-                              className="px-2.5 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-xs font-semibold border-0 cursor-pointer"
+                              className="px-2.5 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold border-0 cursor-pointer"
                             >
                               Reject
                             </button>
