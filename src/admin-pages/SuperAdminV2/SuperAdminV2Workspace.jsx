@@ -1168,10 +1168,88 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
       }
 
       // ── 9. ADS, BRAND LOGOS & MEDIA MANAGER ──
+      case 'ad-analytics': {
+        const totalImpressions = mediaStore.ads.reduce((sum, a) => sum + Number(a.impressions || 0), 0);
+        const totalClicks = mediaStore.ads.reduce((sum, a) => sum + Number(a.clicks || 0), 0);
+        const totalRevenue = mediaStore.ads.reduce(
+          (sum, a) => sum + Number(a.revenue || (Number(a.clicks || 0) * 12 + Number(a.impressions || 0) * 0.25)),
+          0
+        );
+        const ctr = totalImpressions > 0 ? ((totalClicks / totalImpressions) * 100).toFixed(2) : '0.00';
+        return (
+          <div style={{ display: 'grid', gap: 16 }}>
+            <div className="sa2-kpi-grid">
+              <div className="sa2-kpi-card">
+                <div className="sa2-kpi-label">Active Ads</div>
+                <div className="sa2-kpi-val">{mediaStore.ads.length}</div>
+              </div>
+              <div className="sa2-kpi-card">
+                <div className="sa2-kpi-label">Total Impressions</div>
+                <div className="sa2-kpi-val">{totalImpressions.toLocaleString('en-IN')}</div>
+              </div>
+              <div className="sa2-kpi-card">
+                <div className="sa2-kpi-label">Total Clicks (CTR {ctr}%)</div>
+                <div className="sa2-kpi-val">{totalClicks.toLocaleString('en-IN')}</div>
+              </div>
+              <div className="sa2-kpi-card">
+                <div className="sa2-kpi-label">Revenue from Ads</div>
+                <div className="sa2-kpi-val" style={{ color: '#166534' }}>
+                  ₹{Math.round(totalRevenue).toLocaleString('en-IN')}
+                </div>
+              </div>
+            </div>
+
+            <div className="sa2-card">
+              <h3 style={{ marginTop: 0, fontSize: 15, fontWeight: 700 }}>Revenue from Ads — Campaign Breakdown</h3>
+              <div className="sa2-table-wrap">
+                <table className="sa2-table">
+                  <thead>
+                    <tr>
+                      <th>Ad Title</th>
+                      <th>Type</th>
+                      <th>Portal</th>
+                      <th>Impressions</th>
+                      <th>Clicks</th>
+                      <th>Revenue (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mediaStore.ads.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', color: '#94a3b8', padding: 20 }}>
+                          No ad revenue recorded yet. Publish an ad to start tracking impressions and revenue.
+                        </td>
+                      </tr>
+                    ) : (
+                      mediaStore.ads.map((ad) => {
+                        const imp = Number(ad.impressions || 0);
+                        const clk = Number(ad.clicks || 0);
+                        const rev = Number(ad.revenue || clk * 12 + imp * 0.25);
+                        return (
+                          <tr key={ad.id}>
+                            <td style={{ fontWeight: 700 }}>{ad.title}</td>
+                            <td><span className="sa2-pill sa2-pill-purple">{ad.mediaType}</span></td>
+                            <td>{ad.targetPortal || ad.targetAudience}</td>
+                            <td>{imp.toLocaleString('en-IN')}</td>
+                            <td>{clk.toLocaleString('en-IN')}</td>
+                            <td style={{ fontWeight: 700, color: '#166534' }}>
+                              ₹{Math.round(rev).toLocaleString('en-IN')}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
       case 'upload-ads':
       case 'ad-placements':
       case 'ad-scheduling':
-      case 'ad-analytics':
         return (
           <div style={{ display: 'grid', gap: 16 }}>
             <div className="sa2-card">

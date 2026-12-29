@@ -136,7 +136,7 @@ export const SUPERADMIN_V2_GROUPS = [
       { id: 'ad-placements', label: 'Ad Placement Controls', desc: 'Toggle display zones: User App Home, Booking Wait Screen, Business Dashboard' },
       { id: 'ad-scheduling', label: 'Ad Scheduling & Targeting', desc: 'City, vehicle category, B2B vs. consumer & start/end dates' },
       { id: 'brand-logos', label: 'Brand Logos Manager', desc: 'Upload, reorder & verify partner/OEM/sponsor brand logos' },
-      { id: 'ad-analytics', label: 'Ad Analytics & Revenue', desc: 'Impressions, clicks, CTR & sponsored-ad billing' },
+      { id: 'ad-analytics', label: 'Revenue from Ads', desc: 'Impressions, clicks, CTR & revenue earned from sponsored ads' },
     ],
   },
   {
