@@ -233,3 +233,15 @@
   color: #1e0d54 !important;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18) !important;
 }
+
+@keyframes sart-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  border-radius: 9999px;
+  border-style: solid;
+  animation: sart-spin 0.75s linear infinite;
+}

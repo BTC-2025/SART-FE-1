@@ -368,6 +368,18 @@
   font-weight: 700;
 }
 
+@keyframes sa2-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  border-radius: 9999px;
+  border-style: solid;
+  animation: sa2-spin 0.75s linear infinite;
+}
+
 .sa2-pill-green {
   background: #dcfce7;
   color: #166534;
