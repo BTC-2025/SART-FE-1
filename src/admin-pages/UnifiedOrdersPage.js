@@ -339,18 +339,19 @@ export default function UnifiedOrdersPage({
       </div>
 
       {/* Search & Status Dropdown */}
-      <div className="bg-white rounded-xl shadow-sm p-4 flex flex-wrap items-center gap-3">
-        <div className="flex-1 min-w-[220px]">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full sm:w-80">
+          <i className="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
           <input
             type="text"
-            className="kanchira-input"
+            className="w-full border border-slate-300 rounded-lg pl-8 pr-3 py-1.5 text-xs bg-white text-slate-800 outline-none focus:border-indigo-500"
             placeholder="Search by Order ID or Customer name..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         <select
-          className="kanchira-input w-auto"
+          className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white text-slate-800 outline-none focus:border-indigo-500"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
