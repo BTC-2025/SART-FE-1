@@ -93,3 +93,52 @@ export function formatOrderBookingId(order) {
   // Fallback for any other order
   return rawNum || `ORD-${yymmdd}-${numericCode(rawNum, 5)}`;
 }
+
+export function detectTransitMode(order) {
+  if (!order) return 'CAR';
+  const text = `${order.serviceDetails?.mode || ''} ${order.serviceDetails?.vehicleType || ''} ${order.serviceDetails?.vehicleName || ''} ${order.itemTitle || ''} ${order.routeSummary || ''} ${order.summaryLine || ''}`.toLowerCase();
+
+  if (text.includes('helicopter') || text.includes('heli') || text.includes('pawan hans')) return 'HELICOPTER';
+  if (text.includes('ship') || text.includes('ferry') || text.includes('cordelia') || text.includes('cruise')) return 'SHIP';
+  if (text.includes('flight') || text.includes('indigo') || text.includes('air india') || text.includes('airlines') || text.includes('airport')) return 'FLIGHT';
+  if (text.includes('train') || text.includes('irctc') || text.includes('vande bharat') || text.includes('express') || text.includes('shatabdi') || text.includes('rajdhani')) return 'TRAIN';
+  if (text.includes('bus') || text.includes('volvo') || text.includes('sleeper') || text.includes('travels') || text.includes('rtc') || text.includes('redbus')) return 'BUS';
+  if (text.includes('auto') || text.includes('rickshaw')) return 'AUTO';
+  if (text.includes('bike') || text.includes('moto') || text.includes('scooter') || text.includes('rapido')) return 'BIKE';
+  return 'CAR';
+}
+
+export function formatTransitBookingId(order) {
+  if (!order) return '—';
+  const rawNum = String(order.orderNumber || order.id || '');
+  const yymmdd = toYYMMDD(order.createdAt || order.placedAt || order.date);
+  const mode = detectTransitMode(order);
+
+  switch (mode) {
+    case 'BIKE':
+      return `RD${yymmdd}${numericCode(rawNum, 4)}`;
+    case 'AUTO':
+      return `AU${numericCode(rawNum, 9)}`;
+    case 'CAR':
+      return `CRN${numericCode(rawNum, 10)}`;
+    case 'BUS':
+      return `T${shortAlphaNum(rawNum, 3)}${numericCode(rawNum, 8)}`;
+    case 'TRAIN': {
+      if (order.serviceDetails?.pnr && /^\d{10}$/.test(String(order.serviceDetails.pnr))) {
+        return String(order.serviceDetails.pnr);
+      }
+      const firstDigit = String((hashSeed(rawNum) % 8) + 1);
+      return `${firstDigit}${numericCode(rawNum, 9)}`;
+    }
+    case 'FLIGHT': {
+      const pnr = shortAlphaNum(order.serviceDetails?.pnr || `${rawNum}FL`, 6);
+      return `${pnr} / NF${numericCode(rawNum, 13)}`;
+    }
+    case 'SHIP':
+      return `SHP${numericCode(rawNum, 8)}`;
+    case 'HELICOPTER':
+      return `HLY${yymmdd}${numericCode(rawNum, 4)}`;
+    default:
+      return `CRN${numericCode(rawNum, 10)}`;
+  }
+}

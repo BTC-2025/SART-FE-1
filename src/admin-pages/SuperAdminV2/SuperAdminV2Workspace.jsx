@@ -29,6 +29,7 @@ import RideCaptainsPage from '../RideCaptainsPage';
 import BusinessPersons from '../BusinessPersons';
 import Carriers from '../Carriers';
 import UnifiedOrdersPage from '../UnifiedOrdersPage';
+import RideTransitOrdersPage from '../RideTransitOrdersPage';
 import TatkalMonitor from '../Tatkal/TatkalMonitor';
 import { AllUsers, Reviews, Orders } from '../OtherPages';
 import { CategoryList } from '../Category';
@@ -782,7 +783,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
       case 'unified-orders':
         return <UnifiedOrdersPage />;
       case 'catalog-orders':
-        return <Orders />;
+        return <RideTransitOrdersPage />;
       case 'live-status-pipeline':
       case 'manual-override':
         return (
