@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import SuperAdminV2Sidebar from '../SuperAdminV2/SuperAdminV2Sidebar';
 import SuperAdminV2Workspace from '../SuperAdminV2/SuperAdminV2Workspace';
+import { SUPERADMIN_V2_GROUPS } from '../SuperAdminV2/sidebarConfig';
 import '../SuperAdminV2/SuperAdminV2.css';
 
 const TAB_MAP = {
@@ -20,14 +22,35 @@ function readCurrentSuperAdmin() {
 }
 
 export default function SuperAdminDashboard({ initialTab = 'overview' }) {
+  const { mainId: paramMain, subId: paramSub } = useParams();
+  const navigate = useNavigate();
   const initialPair = TAB_MAP[initialTab] || TAB_MAP.overview;
-  const [activeMain, setActiveMain] = useState(initialPair[0]);
-  const [activeSub, setActiveSub] = useState(initialPair[1]);
+
+  const resolveFromParams = (mId, sId) => {
+    if (!mId) return null;
+    const grp = SUPERADMIN_V2_GROUPS.find((g) => g.id === mId);
+    if (!grp) return null;
+    const item = grp.items.find((it) => it.id === sId) || grp.items[0];
+    return [grp.id, item.id];
+  };
+
+  const matchedUrl = resolveFromParams(paramMain, paramSub);
+  const [activeMain, setActiveMain] = useState(matchedUrl ? matchedUrl[0] : initialPair[0]);
+  const [activeSub, setActiveSub] = useState(matchedUrl ? matchedUrl[1] : initialPair[1]);
   const [user] = useState(readCurrentSuperAdmin);
+
+  useEffect(() => {
+    const next = resolveFromParams(paramMain, paramSub);
+    if (next) {
+      setActiveMain(next[0]);
+      setActiveSub(next[1]);
+    }
+  }, [paramMain, paramSub]);
 
   const handleSelect = (mainId, subId) => {
     setActiveMain(mainId);
     setActiveSub(subId);
+    navigate(`/superadmin/${mainId}/${subId}`);
   };
 
   return (

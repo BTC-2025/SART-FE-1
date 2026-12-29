@@ -278,11 +278,13 @@ function App() {
               <Layout isSuperAdmin />
             </SuperAdminProtectedRoute>
           }>
+            <Route index element={<Navigate to="/superadmin/command-center/executive-dashboard" replace />} />
             <Route path="dashboard">
               <Route index element={<SuperAdminDashboard key="overview" />} />
               <Route path="admins" element={<SuperAdminDashboard key="admins" initialTab="admins" />} />
               {renderAdminChildRoutes('/superadmin/dashboard', 'SUPER_ADMIN')}
             </Route>
+            <Route path=":mainId/:subId" element={<SuperAdminDashboard />} />
             <Route path="admins" element={<SuperAdminDashboard key="admins-direct" initialTab="admins" />} />
             <Route path="audit" element={<RbacRolesConsole />} />
             <Route path="roles" element={<RbacRolesConsole />} />
