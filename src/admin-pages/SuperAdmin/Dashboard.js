@@ -14,6 +14,7 @@ import {
 import { getAllBusinessUsers, getProducts } from '../../services/api';
 import { DataTable, Badge, Spinner } from '../../components/UI';
 import { ADMIN_ROLE_TEMPLATES } from '../../config/adminPermissions';
+import PhoenixOverview from './PhoenixOverview';
 import '../adminNeonTheme.css';
 
 const STATUS_COLORS = {
@@ -341,37 +342,8 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
   ];
 
   return (
-    <div className="min-h-screen" style={{ background: '#f5f6fa' }}>
-      {/* Top bar — same visual language as the customer/admin panel */}
-      <div className="bg-white shadow-sm sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-sm font-bold text-gray-800 leading-tight">Super Admin</h1>
-              <p className="text-[11px] text-gray-500 leading-tight">Full platform overview</p>
-            </div>
-          </div>
-        </div>
-        {/* Tabs */}
-        <div className="max-w-7xl mx-auto px-6 flex gap-1 border-t border-gray-100">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors"
-              style={{
-                borderColor: tab === t.key ? '#0f3460' : 'transparent',
-                color: tab === t.key ? '#0f3460' : '#6b7280',
-              }}
-            >
-              <i className={`fa ${t.icon} mr-1.5`} />
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-6 py-6">
+    <div className="min-h-screen" style={{ background: '#f5f7fa' }}>
+      <div className="max-w-7xl mx-auto px-2 py-2">
         {loading ? (
           <div className="flex justify-center py-20">
             <Spinner />
@@ -379,27 +351,14 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
         ) : (
           <>
             {tab === 'overview' && (
-              <div className="space-y-5">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  {[
-                    { label: 'Total Admins', value: stats.totalAdmins, icon: 'fa-user-shield' },
-                    { label: 'Total Business Users', value: stats.totalBusinessUsers, icon: 'fa-briefcase' },
-                    { label: 'Total Users', value: stats.totalUsers, icon: 'fa-users' },
-                    { label: 'Total Sales', value: money(stats.totalRevenue), icon: 'fa-chart-line' },
-                    { label: 'Total Vehicles', value: stats.totalVehicles, icon: 'fa-car' },
-                    { label: 'Total Profit', value: money(stats.totalProfit), icon: 'fa-indian-rupee-sign' },
-                    { label: 'Total Pending', value: stats.pending, icon: 'fa-clock' },
-                    { label: 'Total Completed', value: stats.delivered, icon: 'fa-check-circle' },
-                  ].map((s) => (
-                    <div key={s.label} className="bg-white rounded-xl p-4 shadow-sm">
-                      <i className={`fa ${s.icon} text-lg mb-2`} style={{ color: '#0f3460' }} />
-                      <p className="text-xs text-gray-500">{s.label}</p>
-                      <p className="text-lg font-bold text-gray-800">{s.value}</p>
-                    </div>
-                  ))}
-                </div>
-
-              </div>
+              <PhoenixOverview
+                usersCount={stats.totalUsers}
+                ordersCount={orders.length}
+                adminsCount={stats.totalAdmins}
+                businessCount={stats.totalBusinessUsers}
+                vehiclesCount={stats.totalVehicles}
+                totalRevenue={stats.totalRevenue}
+              />
             )}
 
             {tab === 'users' && (

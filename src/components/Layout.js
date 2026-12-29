@@ -166,7 +166,7 @@ export default function Layout({ isSuperAdmin = false }) {
   const sidebarW = isSuperAdmin ? 256 : collapsed ? 60 : 250;
 
   return (
-    <div className="min-h-screen sart-neon-portal">
+    <div className={`min-h-screen ${isSuperAdmin ? 'bg-[#f5f7fa] text-slate-900' : 'sart-neon-portal'}`}>
       {/* ── Sidebar ── */}
       {isSuperAdmin ? (
         <SuperAdminSidebar user={presenceIdentity} />
@@ -243,7 +243,9 @@ export default function Layout({ isSuperAdmin = false }) {
 
       {/* ── Top Navbar ── */}
       <header
-        className="fixed top-0 right-0 h-14 z-40 flex items-center justify-between px-4 shadow transition-all duration-300 sart-neon-topbar"
+        className={`fixed top-0 right-0 z-40 flex items-center justify-between px-4 transition-all duration-300 ${
+          isSuperAdmin ? 'h-12 bg-[#141824] border-b border-slate-800' : 'h-14 shadow sart-neon-topbar'
+        }`}
         style={{ left: sidebarW }}
       >
         <div className="flex items-center gap-3">
