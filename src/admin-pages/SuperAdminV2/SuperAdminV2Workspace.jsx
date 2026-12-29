@@ -1179,7 +1179,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                 <Megaphone size={15} style={{ display: 'inline', marginRight: 6 }} />
                 Upload Video & Image Ads (Synced to User & Business Portals)
               </h3>
-              <form onSubmit={handleCreateAd} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, marginTop: 12 }}>
+              <form onSubmit={handleCreateAd} style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1.3fr 1.2fr auto', gap: 10, marginTop: 12, alignItems: 'center' }}>
                 <input
                   className="sa2-input"
                   placeholder="Ad Title"
@@ -1208,6 +1208,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                     fontSize: 12.5,
                     fontWeight: 600,
                     cursor: 'pointer',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   <i className="fa fa-upload" />
@@ -1228,22 +1229,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                   <option value="USER_APP">User Portal Only</option>
                   <option value="BUSINESS_PORTAL">Business Portal Only</option>
                 </select>
-                <select
-                  className="sa2-select"
-                  value={adForm.slot}
-                  onChange={(e) => setAdForm((p) => ({ ...p, slot: e.target.value }))}
-                >
-                  <option value="HOME_HERO">Home Hero Banner</option>
-                  <option value="BOOKING_WAIT">Booking Wait Screen</option>
-                  <option value="MARKETPLACE_SIDEBAR">Marketplace Sidebar</option>
-                </select>
-                <input
-                  className="sa2-input"
-                  placeholder="City (e.g. ALL, Hyderabad)"
-                  value={adForm.city}
-                  onChange={(e) => setAdForm((p) => ({ ...p, city: e.target.value }))}
-                />
-                <button type="submit" className="sa2-btn-primary">
+                <button type="submit" className="sa2-btn-primary" style={{ whiteSpace: 'nowrap' }}>
                   <Plus size={14} /> Publish Ad
                 </button>
               </form>
