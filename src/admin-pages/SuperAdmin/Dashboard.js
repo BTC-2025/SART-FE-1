@@ -15,7 +15,6 @@ import { getAllBusinessUsers, getProducts } from '../../services/api';
 import { DataTable, Badge, Spinner } from '../../components/UI';
 import { ADMIN_ROLE_TEMPLATES } from '../../config/adminPermissions';
 import '../adminNeonTheme.css';
-import logo from '../../assets/logo1.png';
 
 const STATUS_COLORS = {
   Pending: 'bg-yellow-100 text-yellow-700',

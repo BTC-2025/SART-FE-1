@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { superAdminRegister, superAdminVerifyRegisterOtp } from '../../services/superadminApi';
 import { Spinner } from '../../components/UI';
-import logo from '../../assets/logo1.png';
 
 export default function SuperAdminRegister() {
   const navigate = useNavigate();
@@ -91,7 +90,7 @@ export default function SuperAdminRegister() {
       <div className="w-full max-w-sm mx-4">
         <div className="bg-white rounded-2xl shadow-2xl p-8">
           <div className="flex flex-col items-center mb-6">
-            <Image src={logo} alt="Kanchira" className="h-14 mb-3" />
+            <Image src="/sart-logo.jpg" alt="SART" width={64} height={64} className="w-16 h-16 object-cover rounded-2xl mb-3" />
             <h2 className="text-lg font-bold text-gray-800">
               {step === 'details' ? 'Register Super Admin' : 'Verify Mobile Number'}
             </h2>

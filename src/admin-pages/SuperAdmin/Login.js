@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { superAdminLogin } from '../../services/superadminApi';
 import { Spinner } from '../../components/UI';
-import logo from '../../assets/logo1.png';
 
 export default function SuperAdminLogin() {
   const navigate = useNavigate();
@@ -51,7 +50,7 @@ export default function SuperAdminLogin() {
       <div className="w-full max-w-sm mx-4">
         <div className="bg-white rounded-2xl shadow-2xl p-8">
           <div className="flex flex-col items-center mb-6">
-            <Image src={logo} alt="Kanchira" className="h-14 w-auto mb-3" loading="eager" />
+            <Image src="/sart-logo.jpg" alt="SART" width={64} height={64} className="w-16 h-16 object-cover rounded-2xl mb-3" loading="eager" />
             <h2 className="text-lg font-bold text-gray-800">Super Admin Portal</h2>
             <p className="text-xs text-gray-500 mt-1 text-center">
               Exclusive access — special coupon management
