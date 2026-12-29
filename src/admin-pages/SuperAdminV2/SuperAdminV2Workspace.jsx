@@ -897,15 +897,17 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
       case 'subscription-plans':
       case 'active-subscribers':
       case 'b2b-employee-passes':
-      case 'promo-loyalty':
+      case 'promo-loyalty': {
+        const userSubs = mediaStore.subscriptions.filter((s) => s.audience === 'USER');
+        const businessSubs = mediaStore.subscriptions.filter((s) => s.audience !== 'USER');
         return (
           <div style={{ display: 'grid', gap: 16 }}>
             <div className="sa2-card">
-              <h3 style={{ marginTop: 0, fontSize: 15, fontWeight: 700 }}>Create Subscription Plan (User / Business / B2B)</h3>
-              <form onSubmit={handleCreateSubscription} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+              <h3 style={{ marginTop: 0, fontSize: 15, fontWeight: 700 }}>Create Subscription Plan (User / Business)</h3>
+              <form onSubmit={handleCreateSubscription} style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr 1fr 1fr 2fr auto', gap: 8, alignItems: 'center' }}>
                 <input
                   className="sa2-input"
-                  placeholder="Plan Name (e.g. Business Pro)"
+                  placeholder="Plan Name (e.g. Pro Rider / Business Pro)"
                   value={subForm.name}
                   onChange={(e) => setSubForm((p) => ({ ...p, name: e.target.value }))}
                 />
@@ -914,8 +916,8 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                   value={subForm.audience}
                   onChange={(e) => setSubForm((p) => ({ ...p, audience: e.target.value }))}
                 >
-                  <option value="USER">User</option>
-                  <option value="BUSINESS">Business</option>
+                  <option value="USER">User Subscription</option>
+                  <option value="BUSINESS">Business Subscription</option>
                   <option value="B2B">B2B Corporate</option>
                 </select>
                 <input
@@ -939,46 +941,102 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                   value={subForm.perks}
                   onChange={(e) => setSubForm((p) => ({ ...p, perks: e.target.value }))}
                 />
-                <button type="submit" className="sa2-btn-primary">
+                <button type="submit" className="sa2-btn-primary" style={{ whiteSpace: 'nowrap' }}>
                   <Plus size={14} /> Add Plan
                 </button>
               </form>
-              <div className="sa2-table-wrap" style={{ marginTop: 14 }}>
-                <table className="sa2-table">
-                  <thead>
-                    <tr>
-                      <th>Plan</th>
-                      <th>Audience</th>
-                      <th>Price</th>
-                      <th>Cycle</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {mediaStore.subscriptions.length === 0 ? (
-                      <tr><td colSpan={5} style={{ textAlign: 'center', color: '#94a3b8', padding: 18 }}>No subscription plans created yet.</td></tr>
-                    ) : (
-                      mediaStore.subscriptions.map((s) => (
-                        <tr key={s.id}>
-                          <td style={{ fontWeight: 700 }}>{s.name}</td>
-                          <td><span className="sa2-pill sa2-pill-blue">{s.audience}</span></td>
-                          <td>₹{s.price}</td>
-                          <td>{s.billingCycle}</td>
-                          <td>
-                            <button type="button" className="sa2-btn-danger" onClick={() => handleDeleteMedia('subscription', s.id)}>
-                              <Trash2 size={12} /> Remove
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
+              {/* 1. User Subscriptions */}
+              <div className="sa2-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#1e40af' }}>
+                    User Subscriptions ({userSubs.length})
+                  </h4>
+                  <span className="sa2-pill sa2-pill-blue">USER</span>
+                </div>
+                <div className="sa2-table-wrap">
+                  <table className="sa2-table">
+                    <thead>
+                      <tr>
+                        <th>Plan</th>
+                        <th>Price</th>
+                        <th>Cycle</th>
+                        <th>Perks</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {userSubs.length === 0 ? (
+                        <tr><td colSpan={5} style={{ textAlign: 'center', color: '#94a3b8', padding: 18 }}>No User subscription plans yet.</td></tr>
+                      ) : (
+                        userSubs.map((s) => (
+                          <tr key={s.id}>
+                            <td style={{ fontWeight: 700 }}>{s.name}</td>
+                            <td>₹{s.price}</td>
+                            <td>{s.billingCycle}</td>
+                            <td style={{ fontSize: 11, color: '#475569' }}>{Array.isArray(s.perks) ? s.perks.join(', ') : '—'}</td>
+                            <td>
+                              <button type="button" className="sa2-btn-danger" onClick={() => handleDeleteMedia('subscription', s.id)}>
+                                <Trash2 size={12} /> Remove
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* 2. Business Subscriptions */}
+              <div className="sa2-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#5b21b6' }}>
+                    Business Subscriptions ({businessSubs.length})
+                  </h4>
+                  <span className="sa2-pill sa2-pill-purple">BUSINESS</span>
+                </div>
+                <div className="sa2-table-wrap">
+                  <table className="sa2-table">
+                    <thead>
+                      <tr>
+                        <th>Plan</th>
+                        <th>Tier</th>
+                        <th>Price</th>
+                        <th>Cycle</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {businessSubs.length === 0 ? (
+                        <tr><td colSpan={5} style={{ textAlign: 'center', color: '#94a3b8', padding: 18 }}>No Business subscription plans yet.</td></tr>
+                      ) : (
+                        businessSubs.map((s) => (
+                          <tr key={s.id}>
+                            <td style={{ fontWeight: 700 }}>{s.name}</td>
+                            <td><span className="sa2-pill sa2-pill-purple">{s.audience}</span></td>
+                            <td>₹{s.price}</td>
+                            <td>{s.billingCycle}</td>
+                            <td>
+                              <button type="button" className="sa2-btn-danger" onClick={() => handleDeleteMedia('subscription', s.id)}>
+                                <Trash2 size={12} /> Remove
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
+
             <RidePassManager />
           </div>
         );
+      }
 
       // ── 9. ADS, BRAND LOGOS & MEDIA MANAGER ──
       case 'upload-ads':
