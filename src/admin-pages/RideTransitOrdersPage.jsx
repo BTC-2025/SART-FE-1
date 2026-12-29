@@ -44,7 +44,7 @@ const STATUS_BADGE = {
   CANCELLED: 'bg-red-100 text-red-700',
 };
 
-export default function RideTransitOrdersPage() {
+export default function RideTransitOrdersPage({ onlyGroupTours = false }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modeFilter, setModeFilter] = useState('ALL');
@@ -59,9 +59,19 @@ export default function RideTransitOrdersPage() {
     try {
       const { data } = await getManagedOrders({});
       const rawOrders = Array.isArray(data?.orders) ? data.orders : [];
-      const rideOrders = rawOrders.filter(
-        (o) => String(o.serviceType || '').toUpperCase() === 'RIDE'
-      );
+      const rideOrders = rawOrders.filter((o) => {
+        if (onlyGroupTours) {
+          const text = `${o.summaryLine || ''} ${o.itemTitle || ''} ${o.routeSummary || ''} ${o.serviceDetails?.mode || ''}`.toLowerCase();
+          return (
+            Boolean(o.serviceDetails?.isGroupTrip) ||
+            text.includes('planning trip') ||
+            text.includes('legs)') ||
+            text.includes('group') ||
+            text.includes('tour')
+          );
+        }
+        return String(o.serviceType || '').toUpperCase() === 'RIDE';
+      });
       setOrders(rideOrders);
     } catch {
       /* ignore */
@@ -191,10 +201,12 @@ export default function RideTransitOrdersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-900 m-0">
-            8-Mode Ride &amp; Transit Bookings
+            {onlyGroupTours ? 'Booked Multi-Leg & Group Tour Rides' : '8-Mode Ride & Transit Bookings'}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Bike, Auto, Car, Bus, Train, Flight, Ship &amp; Helicopter bookings with mode-specific IDs
+            {onlyGroupTours
+              ? 'Planning Trip legs, chained Booking IDs & group tour rides'
+              : 'Bike, Auto, Car, Bus, Train, Flight, Ship & Helicopter bookings with mode-specific IDs'}
           </p>
         </div>
         <button type="button" onClick={loadOrders} className="btn-secondary text-xs">

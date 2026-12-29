@@ -1196,6 +1196,8 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
             <p style={{ fontSize: 13, color: '#475569', margin: '0 0 14px' }}>{activeItem.desc}</p>
             {activeGroup.id === 'rides-transit' && activeItem.id === 'on-demand-rides' ? (
               <RideCaptainsPage />
+            ) : activeGroup.id === 'rides-transit' && activeItem.id === 'multi-leg-group' ? (
+              <RideTransitOrdersPage onlyGroupTours />
             ) : (
               <div style={{ padding: 16, borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 12.5, color: '#334155' }}>
                 Module <strong>{activeGroup.number}. {activeGroup.title} → {activeItem.label}</strong> is active and ready for live operational records.
