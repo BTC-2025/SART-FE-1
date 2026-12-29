@@ -164,7 +164,14 @@ export function CategoryList() {
                     navigate(p.includes('/dashboard/new') ? '/dashboard/New/category/update' : '/dashboard/category/update', { state: { item: row } });
                   }
                 }}><i className="fa fa-pencil text-xs" /></button>
-                <button className="btn-danger btn-icon" onClick={() => setDeleteId(row._id)}><i className="fa fa-trash text-xs" /></button>
+                <button
+                  type="button"
+                  title="Delete Category"
+                  className="btn-danger btn-icon bg-red-600 hover:bg-red-700 text-white rounded-md px-2 py-1.5 border-0 cursor-pointer"
+                  onClick={() => setDeleteId(row._id || row.id)}
+                >
+                  <i className="fa fa-trash text-xs" />
+                </button>
               </>
             )}
           />
