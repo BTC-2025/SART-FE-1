@@ -12,6 +12,8 @@ import {
   Clock,
   Lock,
   Unlock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { SUPERADMIN_V2_GROUPS } from './sidebarConfig';
 import {
@@ -74,6 +76,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
   const [hireError, setHireError] = useState('');
   const [hireSuccess, setHireSuccess] = useState('');
   const [hireSubmitting, setHireSubmitting] = useState(false);
+  const [showHirePassword, setShowHirePassword] = useState(false);
 
   // Ads, Brand Logos & Subscriptions State
   const [mediaStore, setMediaStore] = useState({ ads: [], brandLogos: [], subscriptions: [] });
@@ -567,13 +570,36 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                 </div>
                 <div>
                   <label className="sa2-label">Temporary Password *</label>
-                  <input
-                    className="sa2-input"
-                    type="password"
-                    value={hireForm.password}
-                    onChange={(e) => setHireForm((p) => ({ ...p, password: e.target.value }))}
-                    placeholder="Enter password"
-                  />
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      className="sa2-input"
+                      style={{ paddingRight: 36 }}
+                      type={showHirePassword ? 'text' : 'password'}
+                      value={hireForm.password}
+                      onChange={(e) => setHireForm((p) => ({ ...p, password: e.target.value }))}
+                      placeholder="Enter password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowHirePassword((v) => !v)}
+                      aria-label={showHirePassword ? 'Hide password' : 'Show password'}
+                      style={{
+                        position: 'absolute',
+                        right: 10,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#64748b',
+                        cursor: 'pointer',
+                        padding: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                      }}
+                    >
+                      {showHirePassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
                 </div>
               </div>
 
