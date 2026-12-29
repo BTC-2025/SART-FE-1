@@ -8,7 +8,7 @@ import {
   deleteBusinessUser,
 } from "../services/api";
 
-export default function BusinessPersons() {
+export default function BusinessPersons({ accountTypeFilter = "" }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -60,7 +60,12 @@ export default function BusinessPersons() {
     }
   };
 
-  const filtered = items.filter((u) => {
+  const scopedItems = items.filter((u) => {
+    if (!accountTypeFilter) return true;
+    return (u.accountType || "secondary").toLowerCase() === accountTypeFilter.toLowerCase();
+  });
+
+  const filtered = scopedItems.filter((u) => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return `${u.accountType} ${u.businessType} ${u.businessName} ${u.fullName} ${u.firstName} ${u.lastName} ${u.email} ${u.phone} ${u.panNumber}`
@@ -71,12 +76,18 @@ export default function BusinessPersons() {
   return (
     <div>
       <div className="page-header">
-        <h1 className="page-title">Business Person Details</h1>
+        <h1 className="page-title">
+          {accountTypeFilter === "primary"
+            ? "Primary Business Person Details"
+            : accountTypeFilter === "secondary"
+              ? "Secondary Business Person Details"
+              : "Business Person Details"}
+        </h1>
         <div
           className="bg-white rounded-xl px-4 py-2 shadow-sm text-sm font-medium"
           style={{ color: "#52378A" }}
         >
-          <i className="fa fa-briefcase mr-2" /> Total: {items.length}
+          <i className="fa fa-briefcase mr-2" /> Total: {scopedItems.length}
         </div>
       </div>
 

@@ -682,7 +682,9 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
       case 'all-customers':
         return <AllUsers />;
       case 'primary-businesses':
+        return <BusinessPersons accountTypeFilter="primary" />;
       case 'secondary-businesses':
+        return <BusinessPersons accountTypeFilter="secondary" />;
       case 'kyc-queue':
       case 'user-captain-kyc':
       case 'business-b2b-kyc':
