@@ -11,9 +11,10 @@ const SOCKET_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL ||
   'http://localhost:5000';
 
+const ALLOWED_SERVICES = new Set(['CARRIER', 'RENTAL', 'PARKING', 'VEHICLE_BUY', 'DRIVER_HIRE']);
+
 const SERVICE_FILTERS = [
   { key: 'ALL', label: 'All Orders', icon: 'fa-th-large' },
-  { key: 'RIDE', label: 'Rides', icon: 'fa-car' },
   { key: 'CARRIER', label: 'Carrier / Parcels', icon: 'fa-truck' },
   { key: 'RENTAL', label: 'Vehicle Rentals', icon: 'fa-key' },
   { key: 'PARKING', label: 'Parking', icon: 'fa-parking' },
@@ -76,9 +77,37 @@ export default function UnifiedOrdersPage({
         params.businessId = businessId;
       }
       const { data } = await getManagedOrders(params);
-      setOrders(Array.isArray(data?.orders) ? data.orders : []);
-      if (data?.counts) setCounts(data.counts);
-      if (data?.salesSummary) setSalesSummary(data.salesSummary);
+      const rawOrders = Array.isArray(data?.orders) ? data.orders : [];
+      const scopedOrders = rawOrders.filter((o) =>
+        ALLOWED_SERVICES.has(String(o.serviceType || '').toUpperCase())
+      );
+      setOrders(scopedOrders);
+      const computedCounts = {
+        ALL: scopedOrders.length,
+        CARRIER: 0,
+        RENTAL: 0,
+        PARKING: 0,
+        VEHICLE_BUY: 0,
+        DRIVER_HIRE: 0,
+      };
+      let totalRevenue = 0;
+      let delivered = 0;
+      let activePending = 0;
+      for (const o of scopedOrders) {
+        const st = String(o.serviceType || '').toUpperCase();
+        if (computedCounts[st] !== undefined) computedCounts[st] += 1;
+        totalRevenue += Number(o.totalAmount || 0);
+        const os = String(o.status || '').toUpperCase();
+        if (os === 'DELIVERED' || os === 'COMPLETED' || os === 'DONE') delivered += 1;
+        else if (os !== 'CANCELLED' && os !== 'REJECTED') activePending += 1;
+      }
+      setCounts(computedCounts);
+      setSalesSummary({
+        totalOrders: scopedOrders.length,
+        totalRevenue,
+        delivered,
+        activePending,
+      });
     } catch {
       /* ignore silent fetch errors */
     } finally {
@@ -109,6 +138,7 @@ export default function UnifiedOrdersPage({
 
     socket.on('order:created', (newOrder) => {
       if (!newOrder || !newOrder.id) return;
+      if (!ALLOWED_SERVICES.has(String(newOrder.serviceType || '').toUpperCase())) return;
       if (portalRole === 'BUSINESS' && businessId && newOrder.businessId !== businessId) {
         return;
       }
@@ -197,6 +227,9 @@ export default function UnifiedOrdersPage({
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
+      if (!ALLOWED_SERVICES.has(String(o.serviceType || '').toUpperCase())) {
+        return false;
+      }
       if (serviceFilter !== 'ALL' && String(o.serviceType).toUpperCase() !== serviceFilter) {
         return false;
       }
