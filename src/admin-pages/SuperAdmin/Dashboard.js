@@ -31,7 +31,7 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
   };
 
   return (
-    <div className="sa2-shell">
+    <div className="sa2-shell flex w-full min-h-[calc(100vh-48px)] bg-[#f5f7fa]">
       <SuperAdminV2Sidebar
         activeMain={activeMain}
         activeSub={activeSub}

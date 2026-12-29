@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAdminPresence } from '../hooks/useAdminPresence';
 import { getAllowedSidebarPaths } from '../config/adminPermissions';
 import '../admin-pages/adminNeonTheme.css';
+import '../admin-pages/SuperAdminV2/SuperAdminV2.css';
 import logo from '../assets/logo1.png';
 
 const NAV_ITEMS = [

@@ -36,14 +36,14 @@ export default function SuperAdminV2Sidebar({ activeMain, activeSub, onSelect, u
   }).filter(Boolean);
 
   return (
-    <aside className="sa2-sidebar" aria-label="Super Admin Navigation">
-      <div className="sa2-sidebar-header">
-        <div className="sa2-brand-row">
-          <span className="sa2-brand-badge">
+    <aside className="sa2-sidebar w-[400px] shrink-0 bg-white border-r border-slate-200 flex flex-col" aria-label="Super Admin Navigation">
+      <div className="sa2-sidebar-header px-3 py-3 border-b border-slate-100">
+        <div className="sa2-brand-row flex items-center justify-between gap-2">
+          <span className="sa2-brand-badge inline-flex items-center gap-1.5 text-xs font-extrabold text-[#2a1373]">
             <Shield size={16} />
             SART Super Admin
           </span>
-          <span className="sa2-role-pill">CONSOLE</span>
+          <span className="sa2-role-pill text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-violet-100 text-violet-900">CONSOLE</span>
         </div>
         {user?.email && (
           <div style={{ fontSize: 11, color: '#64748b', marginTop: 5, wordBreak: 'break-all' }}>
@@ -62,30 +62,30 @@ export default function SuperAdminV2Sidebar({ activeMain, activeSub, onSelect, u
         </div>
       </div>
 
-      <nav className="sa2-nav-scroll">
+      <nav className="sa2-nav-scroll flex-1 overflow-y-auto px-2 py-2 flex flex-col">
         {visibleGroups.map((group) => {
           const Icon = group.icon;
           const isGroupActive = activeMain === group.id;
           const isOpen = query ? true : !!expanded[group.id];
 
           return (
-            <div key={group.id} className="sa2-group">
+            <div key={group.id} className="sa2-group mb-1 flex flex-col">
               <button
                 type="button"
                 onClick={() => toggleGroup(group.id)}
-                className={`sa2-group-btn ${isGroupActive ? 'active-group' : ''}`}
+                className={`sa2-group-btn w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left text-xs font-bold ${isGroupActive ? 'active-group bg-indigo-50 text-[#2a1373]' : 'text-slate-700'}`}
               >
-                <span className="sa2-group-left">
-                  <Icon size={15} />
+                <span className="sa2-group-left flex items-center gap-1.5 min-w-0">
+                  <Icon size={15} className="shrink-0" />
                   <span className="sa2-group-title">
                     {group.number}. {group.title}
                   </span>
                 </span>
-                {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                {isOpen ? <ChevronDown size={14} className="shrink-0" /> : <ChevronRight size={14} className="shrink-0" />}
               </button>
 
               {isOpen && (
-                <div className="sa2-sublist">
+                <div className="sa2-sublist ml-2 pl-2 border-l border-slate-200 flex flex-col gap-0.5 my-1">
                   {group.items.map((item) => {
                     const isSubActive = isGroupActive && activeSub === item.id;
                     return (
@@ -93,7 +93,7 @@ export default function SuperAdminV2Sidebar({ activeMain, activeSub, onSelect, u
                         key={item.id}
                         type="button"
                         onClick={() => onSelect(group.id, item.id)}
-                        className={`sa2-sub-btn ${isSubActive ? 'active-sub' : ''}`}
+                        className={`sa2-sub-btn w-full flex items-center text-left px-2 py-1.5 rounded-md text-[11px] font-medium ${isSubActive ? 'active-sub bg-[#2a1373] text-white font-semibold' : 'text-slate-600'}`}
                       >
                         <span>{item.label}</span>
                       </button>
