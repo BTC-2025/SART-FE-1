@@ -485,20 +485,23 @@ export default function UnifiedOrdersPage({
               >
                 Prev
               </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
-                <button
-                  key={pg}
-                  type="button"
-                  onClick={() => setPage(pg)}
-                  className={`px-2.5 py-1 rounded border cursor-pointer ${
-                    pg === page
-                      ? 'bg-[#52378A] text-white border-[#52378A] font-semibold'
-                      : 'bg-white text-slate-700 border-slate-300'
-                  }`}
-                >
-                  {pg}
-                </button>
-              ))}
+              {[0, 1]
+                .map((offset) => Math.floor((page - 1) / 2) * 2 + 1 + offset)
+                .filter((pg) => pg <= totalPages)
+                .map((pg) => (
+                  <button
+                    key={pg}
+                    type="button"
+                    onClick={() => setPage(pg)}
+                    className={`px-2.5 py-1 rounded border cursor-pointer ${
+                      pg === page
+                        ? 'bg-[#52378A] text-white border-[#52378A] font-semibold'
+                        : 'bg-white text-slate-700 border-slate-300'
+                    }`}
+                  >
+                    {pg}
+                  </button>
+                ))}
               <button
                 type="button"
                 disabled={page >= totalPages}
