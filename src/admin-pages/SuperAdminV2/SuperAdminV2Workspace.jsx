@@ -243,17 +243,38 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
     loadRbac();
   };
 
+  const handleAdFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const isVideo = file.type.startsWith('video/');
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAdForm((p) => ({
+          ...p,
+          mediaType: isVideo ? 'VIDEO' : 'IMAGE',
+          mediaUrl: reader.result,
+        }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleCreateAd = async (e) => {
     e.preventDefault();
     setMediaMsg('');
     if (!adForm.title.trim() || !adForm.mediaUrl.trim()) {
-      setMediaMsg('Title and Media URL (Image/MP4) are required.');
+      setMediaMsg('Title and uploaded Image/Video file are required.');
       return;
     }
     const res = await fetch('/api/ads/active', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: 'ad', ...adForm }),
+      body: JSON.stringify({
+        kind: 'ad',
+        ...adForm,
+        targetAudience: adForm.targetPortal,
+      }),
     });
     const data = await res.json();
     if (data?.success) {
@@ -1173,12 +1194,31 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                   <option value="IMAGE">Image Banner</option>
                   <option value="VIDEO">Video (MP4 / WebM)</option>
                 </select>
-                <input
-                  className="sa2-input"
-                  placeholder="Media URL (https://...)"
-                  value={adForm.mediaUrl}
-                  onChange={(e) => setAdForm((p) => ({ ...p, mediaUrl: e.target.value }))}
-                />
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    border: '2px dashed #cbd5e1',
+                    borderRadius: 10,
+                    padding: '7px 12px',
+                    background: '#ffffff',
+                    color: '#64748b',
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <i className="fa fa-upload" />
+                  <span>{adForm.mediaUrl ? 'File Selected (Change)' : 'Choose file (Image / Video)'}</span>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    style={{ display: 'none' }}
+                    onChange={handleAdFileUpload}
+                  />
+                </label>
                 <select
                   className="sa2-select"
                   value={adForm.targetPortal}
@@ -1232,7 +1272,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                         <tr key={ad.id}>
                           <td style={{ fontWeight: 600 }}>{ad.title}</td>
                           <td><span className="sa2-pill sa2-pill-purple">{ad.mediaType}</span></td>
-                          <td>{ad.targetPortal}</td>
+                          <td>{ad.targetPortal || ad.targetAudience}</td>
                           <td>{ad.slot}</td>
                           <td>{ad.city}</td>
                           <td>
