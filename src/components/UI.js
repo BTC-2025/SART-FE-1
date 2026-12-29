@@ -56,10 +56,10 @@ export function DataTable({ columns, data, searchPlaceholder = 'Search...', acti
     <div>
       {/* Search bar */}
       <div className="mb-4 flex gap-2 items-center justify-end">
-        <div className="relative w-full max-w-xs">
+        <div className="relative w-full max-w-md">
           <i className="fa fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-600 text-sm" />
           <input
-            className="kanchira-input pl-9 w-full"
+            className="kanchira-input pl-9 w-full border border-slate-300 rounded-lg py-2 pr-3 text-sm bg-white"
             placeholder={searchPlaceholder}
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(0); }}

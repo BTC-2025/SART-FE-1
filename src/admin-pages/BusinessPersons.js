@@ -80,12 +80,12 @@ export default function BusinessPersons() {
         </div>
       </div>
 
-      <div className="kanchira-card">
+      <div className="kanchira-card w-full">
         <div className="flex justify-end mb-4">
           <input
             type="text"
-            className="kanchira-input"
-            style={{ width: "260px" }}
+            className="kanchira-input border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white"
+            style={{ width: "380px", maxWidth: "100%" }}
             placeholder="Search business users..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -107,18 +107,18 @@ export default function BusinessPersons() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="kanchira-table">
+            <table className="kanchira-table w-full text-[11px]">
               <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Account Type</th>
-                  <th>Business / Owner Name</th>
-                  <th>Mobile Number</th>
-                  <th>Email</th>
-                  <th>PAN Number</th>
-                  <th>GSTIN</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                <tr className="text-[11px]">
+                  <th className="px-2 py-2">#</th>
+                  <th className="px-2 py-2">Account Type</th>
+                  <th className="px-2 py-2">Business / Owner</th>
+                  <th className="px-2 py-2 whitespace-nowrap">Mobile</th>
+                  <th className="px-2 py-2">Email</th>
+                  <th className="px-2 py-2 whitespace-nowrap">PAN</th>
+                  <th className="px-2 py-2 whitespace-nowrap">GSTIN</th>
+                  <th className="px-2 py-2">Status</th>
+                  <th className="px-2 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -135,37 +135,37 @@ export default function BusinessPersons() {
                     const ownerName =
                       row.fullName || `${row.firstName || ""} ${row.lastName || ""}`.trim() || row.name || "—";
                     return (
-                      <tr key={row._id || idx}>
-                        <td>{idx + 1}</td>
-                        <td>
-                          <span className="font-semibold uppercase text-xs">
+                      <tr key={row._id || idx} className="text-[11px]">
+                        <td className="px-2 py-2">{idx + 1}</td>
+                        <td className="px-2 py-2">
+                          <span className="font-semibold uppercase text-[10px]">
                             {row.accountType || "secondary"}
                           </span>
-                          <div className="text-xs text-gray-500">{row.businessType}</div>
+                          <div className="text-[10px] text-gray-500 leading-tight">{row.businessType}</div>
                         </td>
-                        <td>
-                          <div className="font-semibold">{ownerName}</div>
+                        <td className="px-2 py-2">
+                          <div className="font-semibold text-[11px]">{ownerName}</div>
                         </td>
-                        <td>{maskMobile(row.phone)}</td>
-                        <td>{row.email}</td>
-                        <td className="font-mono text-xs">{maskPan(row.panNumber)}</td>
-                        <td className="font-mono text-xs">{maskGstin(row.gstin)}</td>
-                        <td>
+                        <td className="px-2 py-2 whitespace-nowrap">{maskMobile(row.phone)}</td>
+                        <td className="px-2 py-2 whitespace-nowrap">{row.email}</td>
+                        <td className="px-2 py-2 font-mono text-[10.5px] whitespace-nowrap">{maskPan(row.panNumber)}</td>
+                        <td className="px-2 py-2 font-mono text-[10.5px] whitespace-nowrap">{maskGstin(row.gstin)}</td>
+                        <td className="px-2 py-2 whitespace-nowrap">
                           {isApproved ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-green-100 text-green-700">
                               <i className="fa fa-check-circle" /> Approved
                             </span>
                           ) : isRejected ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-red-100 text-red-700">
                               <i className="fa fa-ban" /> Rejected
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-100 text-amber-700">
                               <i className="fa fa-clock-o" /> Pending
                             </span>
                           )}
                         </td>
-                        <td>
+                        <td className="px-2 py-2 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             {!isApproved && (
                               <button
@@ -175,16 +175,6 @@ export default function BusinessPersons() {
                                 onClick={() => handleApprove(row._id)}
                               >
                                 <i className="fa fa-check text-xs" />
-                              </button>
-                            )}
-                            {!isRejected && (
-                              <button
-                                type="button"
-                                className="btn-icon bg-amber-600 hover:bg-amber-700 text-white"
-                                title="Deny / Revoke Access"
-                                onClick={() => handleReject(row._id)}
-                              >
-                                <i className="fa fa-times text-xs" />
                               </button>
                             )}
                             <button
