@@ -1,4 +1,5 @@
 import './globals.css'
+import 'react-toastify/dist/ReactToastify.css'
 import '../components/tabs/StoreTab.css'
 import '../components/tabs/ProfileTab.css'
 import '../components/tabs/WalletTab.css'
