@@ -272,11 +272,7 @@ function App() {
           <Route path="/superadmin/login" element={<SuperAdminLogin />} />
           <Route path="/superadmin/register" element={<SuperAdminRegister />} />
           <Route path="/superadmin/forgot-password" element={<SuperAdminForgotPassword />} />
-          <Route path="/SuperAdmin" element={
-            <SuperAdminProtectedRoute>
-              <SuperAdminPage />
-            </SuperAdminProtectedRoute>
-          } />
+          <Route path="/SuperAdmin" element={<Navigate to="/superadmin/dashboard" replace />} />
           <Route path="/superadmin" element={
             <SuperAdminProtectedRoute>
               <Layout isSuperAdmin />
