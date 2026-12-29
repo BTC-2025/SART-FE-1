@@ -70,17 +70,20 @@ export async function POST(req: NextRequest) {
     const store = readStore();
     const now = new Date().toISOString();
 
-    if (kind === 'BRAND_LOGO') {
+    if (kind === 'BRAND_LOGO' || kind === 'LOGO') {
+      const url = String(body.logoUrl || body.imageUrl || '').trim();
       const logo = {
         id: `LOGO-${Date.now().toString().slice(-6)}`,
         name: String(body.name || '').trim(),
-        imageUrl: String(body.imageUrl || '').trim(),
+        logoUrl: url,
+        imageUrl: url,
+        tier: String(body.tier || 'OEM').toUpperCase(),
         portal: String(body.portal || 'BOTH').toUpperCase(),
         active: true,
         createdAt: now,
       };
-      if (!logo.name) {
-        return NextResponse.json({ success: false, message: 'Brand name is required.' }, { status: 400, headers: corsHeaders });
+      if (!logo.name || !logo.logoUrl) {
+        return NextResponse.json({ success: false, message: 'Brand name and logo image are required.' }, { status: 400, headers: corsHeaders });
       }
       store.brandLogos.unshift(logo);
       writeStore(store);
@@ -91,10 +94,10 @@ export async function POST(req: NextRequest) {
       const plan = {
         id: `SUB-${Date.now().toString().slice(-6)}`,
         name: String(body.name || '').trim(),
-        tierType: String(body.tierType || 'USER').toUpperCase(),
+        audience: String(body.audience || body.tierType || 'USER').toUpperCase(),
         price: Number(body.price || 0),
         billingCycle: String(body.billingCycle || 'MONTHLY').toUpperCase(),
-        perks: String(body.perks || ''),
+        perks: Array.isArray(body.perks) ? body.perks : String(body.perks || '').split(',').map((s) => s.trim()).filter(Boolean),
         active: true,
         createdAt: now,
       };
@@ -128,6 +131,35 @@ export async function POST(req: NextRequest) {
   } catch (err: unknown) {
     return NextResponse.json(
       { success: false, message: err instanceof Error ? err.message : 'Failed to save item' },
+      { status: 500, headers: corsHeaders }
+    );
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const id = String(body.id || '').trim();
+    const store = readStore();
+    const idx = store.brandLogos.findIndex((b) => b.id === id);
+    if (idx === -1) {
+      return NextResponse.json({ success: false, message: 'Brand logo not found.' }, { status: 404, headers: corsHeaders });
+    }
+    const existing = store.brandLogos[idx];
+    const nextUrl = String(body.logoUrl || body.imageUrl || existing.logoUrl || '').trim();
+    store.brandLogos[idx] = {
+      ...existing,
+      name: String(body.name || existing.name).trim(),
+      logoUrl: nextUrl,
+      imageUrl: nextUrl,
+      tier: String(body.tier || existing.tier || 'OEM').toUpperCase(),
+      updatedAt: new Date().toISOString(),
+    };
+    writeStore(store);
+    return NextResponse.json({ success: true, data: store.brandLogos[idx] }, { headers: corsHeaders });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { success: false, message: err instanceof Error ? err.message : 'Failed to update logo' },
       { status: 500, headers: corsHeaders }
     );
   }

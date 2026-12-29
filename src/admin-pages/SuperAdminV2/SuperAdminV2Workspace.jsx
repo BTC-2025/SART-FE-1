@@ -87,6 +87,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
     linkUrl: '',
   });
   const [logoForm, setLogoForm] = useState({ name: '', logoUrl: '', tier: 'OEM' });
+  const [editingLogoId, setEditingLogoId] = useState(null);
   const [subForm, setSubForm] = useState({ name: '', audience: 'BUSINESS', price: '', billingCycle: 'MONTHLY', perks: '' });
   const [mediaMsg, setMediaMsg] = useState('');
 
@@ -262,19 +263,39 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
     }
   };
 
+  const handleLogoFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setLogoForm((p) => ({ ...p, logoUrl: reader.result }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleCreateLogo = async (e) => {
     e.preventDefault();
     setMediaMsg('');
-    if (!logoForm.name.trim() || !logoForm.logoUrl.trim()) return;
+    if (!logoForm.name.trim() || !logoForm.logoUrl.trim()) {
+      setMediaMsg('Please enter Brand Name and upload a logo image (or URL).');
+      return;
+    }
     const res = await fetch('/api/ads/active', {
-      method: 'POST',
+      method: editingLogoId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: 'logo', ...logoForm }),
+      body: JSON.stringify(
+        editingLogoId
+          ? { id: editingLogoId, ...logoForm }
+          : { kind: 'BRAND_LOGO', ...logoForm }
+      ),
     });
     const data = await res.json();
     if (data?.success) {
-      setMediaMsg('Brand logo added.');
+      setMediaMsg(editingLogoId ? 'Brand logo updated!' : 'Brand logo added to User & Business portals!');
       setLogoForm({ name: '', logoUrl: '', tier: 'OEM' });
+      setEditingLogoId(null);
       loadMedia();
     }
   };
@@ -1232,25 +1253,45 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
       case 'brand-logos':
         return (
           <div className="sa2-card">
-            <h3 style={{ marginTop: 0, fontSize: 15, fontWeight: 700 }}>Brand Logos Manager</h3>
-            <form onSubmit={handleCreateLogo} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+            <h3 style={{ marginTop: 0, fontSize: 15, fontWeight: 700 }}>
+              {editingLogoId ? 'Edit / Change Brand Logo' : 'Brand Logos Manager (Synced to User & Business Portals)'}
+            </h3>
+            <form onSubmit={handleCreateLogo} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
               <input
                 className="sa2-input"
-                style={{ maxWidth: 200 }}
+                style={{ maxWidth: 190 }}
                 placeholder="Brand Name"
                 value={logoForm.name}
                 onChange={(e) => setLogoForm((p) => ({ ...p, name: e.target.value }))}
               />
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '7px 12px',
+                  border: '1.5px dashed #6366f1',
+                  borderRadius: 8,
+                  background: '#eef2ff',
+                  color: '#3730a3',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>Upload Logo Image</span>
+                <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleLogoFileUpload} />
+              </label>
               <input
                 className="sa2-input"
-                style={{ maxWidth: 280 }}
-                placeholder="Logo Image URL (PNG/SVG)"
+                style={{ maxWidth: 230 }}
+                placeholder="Or paste Image URL (PNG/SVG)"
                 value={logoForm.logoUrl}
                 onChange={(e) => setLogoForm((p) => ({ ...p, logoUrl: e.target.value }))}
               />
               <select
                 className="sa2-select"
-                style={{ maxWidth: 150 }}
+                style={{ maxWidth: 130 }}
                 value={logoForm.tier}
                 onChange={(e) => setLogoForm((p) => ({ ...p, tier: e.target.value }))}
               >
@@ -1258,19 +1299,55 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                 <option value="SPONSOR">Sponsor</option>
                 <option value="PARTNER">Partner</option>
               </select>
+              {logoForm.logoUrl && (
+                <img
+                  src={logoForm.logoUrl}
+                  alt="Preview"
+                  style={{ height: 36, width: 54, objectFit: 'contain', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', padding: 2 }}
+                />
+              )}
               <button type="submit" className="sa2-btn-primary">
-                <Plus size={14} /> Add Brand Logo
+                <Plus size={14} /> {editingLogoId ? 'Save Changes' : 'Add Brand Logo'}
               </button>
+              {editingLogoId && (
+                <button
+                  type="button"
+                  className="sa2-btn-secondary"
+                  onClick={() => {
+                    setEditingLogoId(null);
+                    setLogoForm({ name: '', logoUrl: '', tier: 'OEM' });
+                  }}
+                >
+                  Cancel
+                </button>
+              )}
             </form>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 12 }}>
+            {mediaMsg && <div className="sa2-alert-success" style={{ marginBottom: 12 }}>{mediaMsg}</div>}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 12 }}>
               {mediaStore.brandLogos.map((logo) => (
-                <div key={logo.id} style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: 12, textAlign: 'center' }}>
-                  <img src={logo.logoUrl} alt={logo.name} style={{ height: 42, objectFit: 'contain', margin: '0 auto 8px' }} />
+                <div key={logo.id} style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: 12, textAlign: 'center', background: '#ffffff' }}>
+                  <img src={logo.logoUrl || logo.imageUrl} alt={logo.name} style={{ height: 48, objectFit: 'contain', margin: '0 auto 8px' }} />
                   <div style={{ fontWeight: 700, fontSize: 13 }}>{logo.name}</div>
-                  <div style={{ fontSize: 11, color: '#64748b', marginBottom: 8 }}>{logo.tier}</div>
-                  <button type="button" className="sa2-btn-danger" onClick={() => handleDeleteMedia('logo', logo.id)}>
-                    <Trash2 size={12} /> Remove
-                  </button>
+                  <div style={{ fontSize: 11, color: '#64748b', marginBottom: 10 }}>{logo.tier || 'OEM'}</div>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="sa2-btn-secondary"
+                      onClick={() => {
+                        setEditingLogoId(logo.id);
+                        setLogoForm({
+                          name: logo.name || '',
+                          logoUrl: logo.logoUrl || logo.imageUrl || '',
+                          tier: logo.tier || 'OEM',
+                        });
+                      }}
+                    >
+                      Change
+                    </button>
+                    <button type="button" className="sa2-btn-danger" onClick={() => handleDeleteMedia('logo', logo.id)}>
+                      <Trash2 size={12} /> Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
