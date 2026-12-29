@@ -839,21 +839,21 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
             {buses.length === 0 ? (
               <p className="text-sm text-gray-500">No buses registered yet. Add a bus above to generate its QR sticker.</p>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {buses.map((b) => (
-                  <div key={b._id} className="flex items-center gap-4 rounded-xl border border-gray-200 p-4 bg-white">
+                  <div key={b._id} className="flex flex-col items-center text-center gap-3 rounded-xl border border-gray-200 p-4 bg-white max-w-[260px] w-full mx-auto">
                     <BusStickerQrSvg payload={b.qrPayload} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-gray-900">{b.busId}</span>
-                        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                    <div className="w-full min-w-0">
+                      <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-gray-900 text-sm">{b.busId}</span>
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                           Route {b.busNumber}
                         </span>
-                        <span className={`rounded px-2 py-0.5 text-xs font-bold ${b.isAC ? "bg-indigo-100 text-indigo-700" : "bg-amber-100 text-amber-800"}`}>
+                        <span className={`rounded px-2 py-0.5 text-[11px] font-bold ${b.isAC ? "bg-indigo-100 text-indigo-700" : "bg-amber-100 text-amber-800"}`}>
                           {b.isAC ? "AC" : "Non-AC"}
                         </span>
                         {b.isAirportBus && (
-                          <span className="rounded bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">
+                          <span className="rounded bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">
                             Airport Bus
                           </span>
                         )}
@@ -861,7 +861,7 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
                       <p className="text-xs text-gray-600 mt-1">
                         {b.state} • {b.isLocal ? "Local Bus" : "Interstate/Express"}
                       </p>
-                      <div className="mt-2 flex items-center gap-2">
+                      <div className="mt-2.5 flex items-center justify-center gap-1.5 flex-wrap">
                         <button
                           type="button"
                           onClick={() => {
