@@ -168,9 +168,16 @@ export default function UsedVehiclesManager({ isSuperAdmin = false }) {
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           {activeList.map((v, idx) => {
             const vid = v.vehicleId || v.id || `VEH-${idx + 1}`;
-            const img = v.image || (Array.isArray(v.images) && v.images[0]) || "";
+            const img =
+              (Array.isArray(v.photoUrls) && v.photoUrls[0]) ||
+              v.image ||
+              (Array.isArray(v.images) && v.images[0]) ||
+              v.rcCopyUrl ||
+              "";
             const price = Number(v.expectedPrice || v.price || 0);
-            const km = Number(v.kmDriven || v.kms || 0);
+            const km = Number(v.kilometersTraveled ?? v.kmDriven ?? v.kms ?? 0);
+            const year = v.year || (v.purchasedOn ? String(v.purchasedOn).slice(0, 4) : "") || "—";
+            const fuel = v.fuelType || v.fuel || "—";
             const isPending = v.status !== "APPROVED" && v.status !== "REJECTED";
 
             return (
@@ -242,11 +249,11 @@ export default function UsedVehiclesManager({ isSuperAdmin = false }) {
                   </div>
                   <div>
                     <span style={{ display: "block", fontSize: "10px", color: "#64748b", fontWeight: 700, textTransform: "uppercase" }}>Year</span>
-                    <strong style={{ fontSize: "13px", color: "#0f172a" }}>{v.year || "—"}</strong>
+                    <strong style={{ fontSize: "13px", color: "#0f172a" }}>{year}</strong>
                   </div>
                   <div>
                     <span style={{ display: "block", fontSize: "10px", color: "#64748b", fontWeight: 700, textTransform: "uppercase" }}>Fuel</span>
-                    <strong style={{ fontSize: "13px", color: "#0f172a" }}>{v.fuel || "—"}</strong>
+                    <strong style={{ fontSize: "13px", color: "#0f172a" }}>{fuel}</strong>
                   </div>
                   <div>
                     <span style={{ display: "block", fontSize: "10px", color: "#64748b", fontWeight: 700, textTransform: "uppercase" }}>KM Traveled</span>
