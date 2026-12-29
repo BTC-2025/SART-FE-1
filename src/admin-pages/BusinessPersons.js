@@ -84,8 +84,8 @@ export default function BusinessPersons() {
         <div className="flex justify-end mb-4">
           <input
             type="text"
-            className="kanchira-input border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white"
-            style={{ width: "380px", maxWidth: "100%" }}
+            className="kanchira-input border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white"
+            style={{ width: "240px", maxWidth: "100%" }}
             placeholder="Search business users..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -106,8 +106,8 @@ export default function BusinessPersons() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="kanchira-table w-full text-[11px]">
+          <div className="overflow-x-auto w-full">
+            <table className="kanchira-table w-full text-[11px]" style={{ width: "100%" }}>
               <thead>
                 <tr className="text-[11px]">
                   <th className="px-2 py-2">#</th>
