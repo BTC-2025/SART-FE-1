@@ -54,8 +54,8 @@ function numericCode(raw, len = 5) {
 export function formatOrderBookingId(order) {
   if (!order) return '—';
   const rawNum = String(order.orderNumber || order.id || '');
-  // Preserve if already formatted as SART-* or 10-digit PNR
-  if (/^SART-[A-Z]{2,4}-\d{6}-[A-Z0-9]{4,6}$/i.test(rawNum)) return rawNum.toUpperCase();
+  // Preserve if already formatted as <CODE>-YYMMDD-XXXX or 10-digit PNR
+  if (/^[A-Z]{2,4}-\d{6}-[A-Z0-9]{4,6}$/i.test(rawNum)) return rawNum.toUpperCase();
   if (/^\d{10}$/.test(rawNum)) return rawNum;
 
   const yymmdd = toYYMMDD(order.createdAt || order.placedAt || order.date);
@@ -63,7 +63,7 @@ export function formatOrderBookingId(order) {
   const detailsText = `${order.itemTitle || ''} ${order.routeSummary || ''} ${order.serviceDetails?.vehicleType || ''} ${order.serviceDetails?.mode || ''} ${order.serviceDetails?.vehicleName || ''}`.toLowerCase();
 
   if (serviceType === 'RENTAL' || detailsText.includes('rental') || detailsText.includes('outstation')) {
-    return `SART-CRB-${yymmdd}-${numericCode(rawNum, 5)}`;
+    return `CRB-${yymmdd}-${numericCode(rawNum, 5)}`;
   }
   if (detailsText.includes('train') || detailsText.includes('irctc') || detailsText.includes('vande bharat') || detailsText.includes('express')) {
     if (order.serviceDetails?.pnr && /^\d{10}$/.test(String(order.serviceDetails.pnr))) {
@@ -74,38 +74,38 @@ export function formatOrderBookingId(order) {
   }
   if (detailsText.includes('flight') || detailsText.includes('air') || detailsText.includes('indigo')) {
     const pnr = shortAlphaNum(order.serviceDetails?.pnr || `${rawNum}FL`, 6);
-    return `PNR: ${pnr} · Ref: SART-FL-${yymmdd}-${numericCode(rawNum, 5)}`;
+    return `PNR: ${pnr} · Ref: FL-${yymmdd}-${numericCode(rawNum, 5)}`;
   }
   if (detailsText.includes('bike') || detailsText.includes('moto') || detailsText.includes('scooter')) {
-    return `SART-BK-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `BK-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
   }
   if (detailsText.includes('auto') || detailsText.includes('rickshaw')) {
-    return `SART-AU-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `AU-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
   }
   if (detailsText.includes('bus') || detailsText.includes('volvo') || detailsText.includes('sleeper') || detailsText.includes('rtc') || detailsText.includes('travels')) {
-    return `SART-BS-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `BS-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
   }
   if (detailsText.includes('metro')) {
-    return `SART-MT-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `MT-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
   }
   if (detailsText.includes('ship') || detailsText.includes('ferry')) {
-    return `SART-SH-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `SH-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
   }
   if (detailsText.includes('helicopter') || detailsText.includes('heli')) {
-    return `SART-HL-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `HL-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
   }
   if (serviceType === 'CARRIER') {
-    return `SART-FTL-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `FTL-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
   }
   if (serviceType === 'PARKING') {
-    return `SART-PK-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `PK-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
   }
   if (serviceType === 'DRIVER_HIRE') {
-    return `SART-DR-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `DR-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
   }
   if (serviceType === 'VEHICLE_BUY') {
-    return `SART-VB-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `VB-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
   }
   // Default Car / Cab Ride
-  return `SART-CR-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+  return `CR-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
 }
