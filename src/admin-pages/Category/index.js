@@ -205,6 +205,15 @@ export function CategoryCreate() {
     finally { setImgLoading(false); }
   };
 
+  const getListPath = () => {
+    const p = window.location.pathname.toLowerCase();
+    if (p.includes('/superadmin/vehicles-services/catalog-category')) {
+      return '/superadmin/vehicles-services/catalog-category';
+    }
+    if (p.includes('/superadmin')) return '/superadmin/dashboard/New/category';
+    return p.includes('/dashboard/new') ? '/dashboard/New/category' : '/dashboard/category';
+  };
+
   const handleSubmit = async (ev) => {
     ev.preventDefault();
     const e = validate();
@@ -213,15 +222,15 @@ export function CategoryCreate() {
     try {
       await createCategory(form);
       toast.success('Category created!');
-      navigate(window.location.pathname.startsWith('/dashboard/New') ? '/dashboard/New/category' : '/dashboard/category');
+      navigate(getListPath());
     } catch { toast.error('Failed to create category.'); }
     finally { setLoading(false); }
   };
 
   return (
     <div>
-      <PageHeader title="Create Category" backPath={window.location.pathname.includes('/superadmin/dashboard') ? '/superadmin/dashboard/New/category' : '/dashboard/New/category'} navigate={navigate} />
-      <FormCard title="New Category" onSubmit={handleSubmit} onCancel={() => navigate(window.location.pathname.startsWith('/dashboard/New') ? '/dashboard/New/category' : '/dashboard/category')} submitLabel="Create Category" loading={loading}>
+      <PageHeader title="Create Category" backPath={getListPath()} navigate={navigate} />
+      <FormCard title="New Category" onSubmit={handleSubmit} onCancel={() => navigate(getListPath())} submitLabel="Create Category" loading={loading}>
         <Field label="Vehicle Type" required error={errors.name}>
           <VehicleTypeCombobox
             value={form.name}
@@ -230,7 +239,7 @@ export function CategoryCreate() {
         </Field>
         <Field label="Brand Name" required error={errors.brandName}>
           <input
-            className="kanchira-input"
+            className="kanchira-input w-full"
             placeholder="Enter brand name"
             value={form.brandName}
             onChange={event => {
@@ -241,7 +250,7 @@ export function CategoryCreate() {
         </Field>
         <ImageUpload preview={preview} onChange={handleImage} loading={imgLoading} label="Brand Image" />
         <Field label="Description">
-          <textarea className="kanchira-input" rows={3} placeholder="Enter description" value={form.description}
+          <textarea className="kanchira-input w-full" rows={3} placeholder="Enter description" value={form.description}
             onChange={e => setForm({ ...form, description: e.target.value })} />
         </Field>
       </FormCard>
