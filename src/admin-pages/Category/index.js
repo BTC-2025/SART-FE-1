@@ -137,11 +137,11 @@ export function CategoryList() {
   return (
     <div>
       <PageHeader title="Category List" buttonLabel="Create Category" onButtonClick={() => {
-        const p = window.location.pathname;
-        if (p.includes('/superadmin/dashboard')) {
+        const p = window.location.pathname.toLowerCase();
+        if (p.includes('/superadmin')) {
           navigate('/superadmin/dashboard/New/category/create');
         } else {
-          navigate(p.includes('/dashboard/New') ? '/dashboard/New/category/create' : '/dashboard/category/create');
+          navigate(p.includes('/dashboard/new') ? '/dashboard/New/category/create' : '/dashboard/category/create');
         }
       }} />
       {loading ? (
@@ -154,7 +154,14 @@ export function CategoryList() {
             searchPlaceholder="Search categories..."
             actions={row => (
               <>
-                <button className="btn-edit btn-icon" onClick={() => navigate(window.location.pathname.startsWith('/dashboard/New') ? '/dashboard/New/category/update' : '/dashboard/category/update', { state: { item: row } })}><i className="fa fa-pencil text-xs" /></button>
+                <button className="btn-edit btn-icon" onClick={() => {
+                  const p = window.location.pathname.toLowerCase();
+                  if (p.includes('/superadmin')) {
+                    navigate('/superadmin/dashboard/New/category/update', { state: { item: row } });
+                  } else {
+                    navigate(p.includes('/dashboard/new') ? '/dashboard/New/category/update' : '/dashboard/category/update', { state: { item: row } });
+                  }
+                }}><i className="fa fa-pencil text-xs" /></button>
                 <button className="btn-danger btn-icon" onClick={() => setDeleteId(row._id)}><i className="fa fa-trash text-xs" /></button>
               </>
             )}
