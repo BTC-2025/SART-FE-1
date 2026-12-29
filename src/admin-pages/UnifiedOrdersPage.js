@@ -105,8 +105,8 @@ export default function UnifiedOrdersPage({
       setSalesSummary({
         totalOrders: scopedOrders.length,
         totalRevenue,
-        delivered,
-        activePending,
+        deliveredCount: delivered,
+        pendingCount: activePending,
       });
     } catch {
       /* ignore silent fetch errors */
@@ -285,17 +285,17 @@ export default function UnifiedOrdersPage({
         ].map((card) => (
           <div
             key={card.label}
-            className="rounded-xl p-4 text-white flex items-center gap-3 shadow"
+            className="rounded-xl px-3 py-2 text-white flex items-center gap-2.5 shadow-sm"
             style={{ backgroundColor: card.color }}
           >
-            <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 text-xs">
               <i className={`fa ${card.icon} text-yellow-200`} />
             </div>
             <div>
-              <p className="text-xs font-semibold text-yellow-200 uppercase tracking-wide">
+              <p className="text-[10px] font-semibold text-yellow-200 uppercase tracking-wide m-0 leading-tight">
                 {card.label}
               </p>
-              <p className="text-xl font-bold">{card.value}</p>
+              <p className="text-base font-bold m-0 leading-tight mt-0.5">{card.value ?? 0}</p>
             </div>
           </div>
         ))}
