@@ -105,6 +105,7 @@ export const SUPERADMIN_V2_GROUPS = [
     icon: Route,
     items: [
       { id: 'on-demand-rides', label: 'On-Demand Rides', desc: 'Auto, Bike, Car & surge/dispatch controls' },
+      { id: 'buses-local-transit', label: 'Buses & Local Transit', desc: 'Local Govt Buses, Bus QR Stickers, Govt Bus APIs & Scan Logs' },
       { id: 'trains-pnr-swaps', label: 'Trains & PNR Swaps', desc: 'Live tracking, Tatkal locking & OTP berth swaps' },
       { id: 'metro-systems', label: 'Metro Systems', desc: 'Chennai, Bengaluru, Hyderabad + station/platform alerts' },
       { id: 'flights-ships-heli', label: 'Flights, Ships & Helicopters', desc: 'Schedules, charters & weather delay broadcasts' },

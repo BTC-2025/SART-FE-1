@@ -66,9 +66,11 @@ function BusStickerQrSvg({ payload }) {
   );
 }
 
-export default function BusPassesManager({ isSuperAdmin = false, initialTab = null }) {
+export default function BusPassesManager({ isSuperAdmin = false, initialTab = null, mode = "all" }) {
   const [activeTab, setActiveTab] = useState(() => {
     if (initialTab) return initialTab;
+    if (mode === "busesOnly") return "buses";
+    if (mode === "passesOnly") return "plans";
     if (typeof window !== "undefined") {
       return sessionStorage.getItem("sart_admin_buspass_tab") || "plans";
     }
@@ -78,8 +80,12 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
   useEffect(() => {
     if (initialTab) {
       setActiveTab(initialTab);
+    } else if (mode === "busesOnly") {
+      setActiveTab("buses");
+    } else if (mode === "passesOnly") {
+      setActiveTab("plans");
     }
-  }, [initialTab]);
+  }, [initialTab, mode]);
   const [passes, setPasses] = useState([]);
   const [buses, setBuses] = useState([]);
   const [scanLogs, setScanLogs] = useState([]);
@@ -489,12 +495,20 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
       {/* Section Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
         {[
-          { key: "plans", label: `Pass Plans (${passes.length})` },
-          { key: "bookings", label: `Booked Pass Details (${bookedPasses.length})` },
-          { key: "buses", label: `Buses & QR Stickers (${buses.length})` },
-          { key: "localBuses", label: `Local Govt Buses (${localBuses.length})` },
-          ...(isSuperAdmin ? [{ key: "govtApis", label: `Govt Bus APIs (${govtApis.length})` }] : []),
-          { key: "logs", label: `Pass Scan Logs (${scanLogs.length})` },
+          ...(mode !== "busesOnly"
+            ? [
+                { key: "plans", label: `Pass Plans (${passes.length})` },
+                { key: "bookings", label: `Booked Pass Details (${bookedPasses.length})` },
+              ]
+            : []),
+          ...(mode !== "passesOnly"
+            ? [
+                { key: "buses", label: `Buses & QR Stickers (${buses.length})` },
+                { key: "localBuses", label: `Local Govt Buses (${localBuses.length})` },
+                ...(isSuperAdmin ? [{ key: "govtApis", label: `Govt Bus APIs (${govtApis.length})` }] : []),
+                { key: "logs", label: `Pass Scan Logs (${scanLogs.length})` },
+              ]
+            : []),
         ].map((t) => (
           <button
             key={t.key}
