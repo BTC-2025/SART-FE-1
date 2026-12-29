@@ -3,6 +3,9 @@ import '../components/tabs/StoreTab.css'
 import '../components/tabs/ProfileTab.css'
 import '../components/tabs/WalletTab.css'
 import '../components/modals/Modals.css'
+import '../admin-pages/dashboard-nav.css'
+import '../admin-pages/adminNeonTheme.css'
+import '../admin-pages/SuperAdminV2/SuperAdminV2.css'
 import Script from 'next/script'
 export const metadata = {
   title: 'SART - Universal Transport Booking Portal',
