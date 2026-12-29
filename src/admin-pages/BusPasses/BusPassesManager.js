@@ -480,13 +480,6 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
             State-Wise Local Bus Passes (Daily, Weekly, Monthly • Ordinary Non-AC &amp; AC). Only Super Admin approved &amp; active passes appear on User side.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={loadPasses}
-          className="px-4 py-2 rounded-lg bg-[#52378A] text-white text-sm font-semibold cursor-pointer"
-        >
-          Refresh
-        </button>
       </div>
 
       {/* Section Tabs */}
