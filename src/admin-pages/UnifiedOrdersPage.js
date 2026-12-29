@@ -364,7 +364,7 @@ export default function UnifiedOrdersPage({
       </div>
 
       {/* Master Table */}
-      <div className="bg-white rounded-xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
         {loading ? (
           <div className="flex justify-center py-12">
             <div
@@ -381,17 +381,17 @@ export default function UnifiedOrdersPage({
         ) : (
           <table className="w-full text-[11px] text-left border-collapse">
             <thead>
-              <tr className="text-white text-[11px] uppercase" style={{ backgroundColor: '#52378A' }}>
-                <th className="px-2.5 py-2.5">#</th>
-                <th className="px-2.5 py-2.5 whitespace-nowrap">Order #</th>
-                <th className="px-2.5 py-2.5 whitespace-nowrap">Service</th>
-                <th className="px-2.5 py-2.5 whitespace-nowrap max-w-[135px]">Customer</th>
-                <th className="px-2.5 py-2.5 max-w-[160px]">Route / Item</th>
-                <th className="px-2.5 py-2.5 whitespace-nowrap">Business</th>
-                <th className="px-2.5 py-2.5 whitespace-nowrap">Total</th>
-                <th className="px-2.5 py-2.5 whitespace-nowrap">Status</th>
-                <th className="px-2.5 py-2.5 whitespace-nowrap">Placed On</th>
-                <th className="px-2.5 py-2.5 whitespace-nowrap">Actions</th>
+              <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 text-[11px] uppercase">
+                <th className="px-2 py-2.5">#</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Order #</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Service</th>
+                <th className="px-2 py-2.5 whitespace-nowrap max-w-[135px]">Customer</th>
+                <th className="px-2 py-2.5 max-w-[155px]">Route / Item</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Business</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Total</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Status</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Placed On</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">

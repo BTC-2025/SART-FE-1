@@ -670,10 +670,10 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
         ) : filteredPasses.length === 0 ? (
           <div className="py-8 text-center text-gray-500 text-sm">No bus passes found for this filter.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
+          <div className="border border-slate-200 rounded-xl overflow-x-auto bg-white">
+            <table className="w-full text-xs text-left border-collapse">
               <thead>
-                <tr className="bg-[#52378A] text-white">
+                <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 text-[11px] uppercase">
                   <th className="py-2.5 px-3">Pass Name</th>
                   <th className="py-2.5 px-3">State</th>
                   <th className="py-2.5 px-3">Duration</th>

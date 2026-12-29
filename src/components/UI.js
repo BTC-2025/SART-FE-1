@@ -68,15 +68,15 @@ export function DataTable({ columns, data, searchPlaceholder = 'Search...', acti
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl shadow w-full">
-        <table className="kanchira-table w-full" style={{ width: '100%' }}>
+      <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto w-full">
+        <table className="kanchira-table w-full text-xs" style={{ width: '100%' }}>
           <thead>
-            <tr>
-              <th className="px-4 py-3 text-left text-sm font-semibold w-12">#</th>
+            <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 text-[11px] uppercase">
+              <th className="px-4 py-3 text-left font-semibold w-12">#</th>
               {columns.map(col => (
-                <th key={col.key} className="px-4 py-3 text-left text-sm font-semibold">{col.label}</th>
+                <th key={col.key} className="px-4 py-3 text-left font-semibold">{col.label}</th>
               ))}
-              {actions && <th className="px-4 py-3 text-left text-sm font-semibold">Actions</th>}
+              {actions && <th className="px-4 py-3 text-left font-semibold">Actions</th>}
             </tr>
           </thead>
           <tbody>
