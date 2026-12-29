@@ -368,19 +368,19 @@ export default function UnifiedOrdersPage({
             />
           </div>
         ) : (
-          <table className="w-full text-sm text-left border-collapse">
+          <table className="w-full text-[11px] text-left border-collapse">
             <thead>
-              <tr className="text-white text-xs uppercase" style={{ backgroundColor: '#52378A' }}>
-                <th className="px-4 py-3">#</th>
-                <th className="px-4 py-3">Order #</th>
-                <th className="px-4 py-3">Service Type</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Route / Item Details</th>
-                <th className="px-4 py-3">Business</th>
-                <th className="px-4 py-3">Total</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Placed On</th>
-                <th className="px-4 py-3">Actions</th>
+              <tr className="text-white text-[11px] uppercase" style={{ backgroundColor: '#52378A' }}>
+                <th className="px-2.5 py-2.5">#</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">Order #</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">Service</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">Customer</th>
+                <th className="px-2.5 py-2.5 max-w-[160px]">Route / Item</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">Business</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">Total</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">Status</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">Placed On</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -395,48 +395,50 @@ export default function UnifiedOrdersPage({
                   const statusUpper = String(o.status || 'PENDING').toUpperCase();
                   return (
                     <tr key={o.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-gray-500">{idx + 1}</td>
-                      <td className="px-4 py-3 font-mono text-xs font-semibold text-indigo-800 whitespace-nowrap">
+                      <td className="px-2.5 py-2.5 text-gray-500">{idx + 1}</td>
+                      <td className="px-2.5 py-2.5 font-mono text-[11px] font-semibold text-indigo-800 whitespace-nowrap">
                         {formatOrderBookingId(o)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-2.5 py-2.5 whitespace-nowrap">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                          className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${
                             SERVICE_BADGE[o.serviceType] || 'bg-gray-100 text-gray-700'
                           }`}
                         >
                           {o.serviceType}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-2.5 py-2.5 whitespace-nowrap">
                         <div className="font-medium text-gray-800">{o.customerName || 'Customer'}</div>
-                        <div className="font-mono text-xs text-gray-500">
+                        <div className="font-mono text-[10.5px] text-gray-500 whitespace-nowrap">
                           {maskMobile(o.customerPhone)}
                         </div>
                       </td>
-                      <td className="px-4 py-3 max-w-xs truncate text-gray-700" title={o.summaryLine}>
+                      <td className="px-2.5 py-2.5 max-w-[160px] truncate text-gray-700" title={o.summaryLine}>
                         {o.summaryLine || '—'}
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-600">{o.businessName || 'SART Partner'}</td>
-                      <td className="px-4 py-3 font-semibold text-gray-800">{money(o.totalAmount)}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-2.5 py-2.5 text-[11px] text-gray-600 whitespace-nowrap max-w-[165px] truncate" title={o.businessName || 'SART Partner'}>
+                        {o.businessName || 'SART Partner'}
+                      </td>
+                      <td className="px-2.5 py-2.5 font-semibold text-gray-800 whitespace-nowrap">{money(o.totalAmount)}</td>
+                      <td className="px-2.5 py-2.5 whitespace-nowrap">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                          className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${
                             STATUS_BADGE[statusUpper] || 'bg-gray-100 text-gray-700'
                           }`}
                         >
                           {statusUpper}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
+                      <td className="px-2.5 py-2.5 text-[10.5px] text-gray-500 whitespace-nowrap">
                         {o.createdAt ? new Date(o.createdAt).toLocaleString() : '—'}
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
+                      <td className="px-2.5 py-2.5 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setActiveOrder(o)}
-                            className="px-3 py-1 rounded bg-[#52378A] text-white text-xs font-semibold border-0 cursor-pointer hover:opacity-90"
+                            className="px-2.5 py-1 rounded bg-[#52378A] text-white text-[11px] font-semibold border-0 cursor-pointer hover:opacity-90"
                           >
                             View
                           </button>
