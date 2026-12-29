@@ -127,7 +127,7 @@ export function CategoryList() {
   };
 
   const columns = [
-    { key: 'image', label: 'Brand Image', render: r => r.image ? <img src={r.image} alt={r.brandName || r.slug || 'Vehicle brand'} className="img-preview" /> : <span className="text-gray-300">—</span> },
+    { key: 'image', label: 'Brand Image', render: r => r.image ? <img src={r.image} alt={r.brandName || r.slug || 'Vehicle brand'} className="img-preview w-16 h-11 object-contain rounded-md border border-slate-200 bg-white p-0.5" /> : <span className="text-gray-300">—</span> },
     { key: 'name', label: 'Vehicle Type', searchable: true, render: r => <span className="font-medium capitalize">{r.name}</span> },
     { key: 'brandName', label: 'Brand Name', searchable: true, value: r => r.brandName || r.slug || '—' },
     { key: 'available', label: 'Available', render: r => <Badge value={r.available} /> },
