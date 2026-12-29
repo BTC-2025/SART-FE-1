@@ -3,6 +3,7 @@ import { io as socketIO } from 'socket.io-client';
 import { toast } from 'react-toastify';
 import { getManagedOrders, updateManagedOrderStatus, deleteManagedOrder } from '../services/api';
 import { maskMobile } from '../utils/masking';
+import { formatOrderBookingId } from '../utils/bookingIdFormat';
 import { ConfirmModal } from '../components/UI';
 
 const SOCKET_URL =
@@ -207,6 +208,7 @@ export default function UnifiedOrdersPage({
         return (
           String(o.id || '').toLowerCase().includes(q) ||
           String(o.orderNumber || '').toLowerCase().includes(q) ||
+          formatOrderBookingId(o).toLowerCase().includes(q) ||
           String(o.customerName || '').toLowerCase().includes(q) ||
           String(o.customerPhone || '').toLowerCase().includes(q) ||
           String(o.businessName || '').toLowerCase().includes(q) ||
@@ -361,8 +363,8 @@ export default function UnifiedOrdersPage({
                   return (
                     <tr key={o.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-gray-500">{idx + 1}</td>
-                      <td className="px-4 py-3 font-mono text-xs font-semibold text-gray-800">
-                        {o.orderNumber}
+                      <td className="px-4 py-3 font-mono text-xs font-semibold text-indigo-800 whitespace-nowrap">
+                        {formatOrderBookingId(o)}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -448,7 +450,7 @@ export default function UnifiedOrdersPage({
                   {activeOrder.serviceType}
                 </span>
                 <h3 className="text-lg font-bold text-gray-800 mt-1">
-                  Order {activeOrder.orderNumber}
+                  Order {formatOrderBookingId(activeOrder)}
                 </h3>
                 <p className="text-xs text-gray-500">
                   {activeOrder.createdAt ? new Date(activeOrder.createdAt).toLocaleString() : ''}
