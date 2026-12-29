@@ -54,58 +54,42 @@ function numericCode(raw, len = 5) {
 export function formatOrderBookingId(order) {
   if (!order) return '—';
   const rawNum = String(order.orderNumber || order.id || '');
-  // Preserve if already formatted as <CODE>-YYMMDD-XXXX or 10-digit PNR
-  if (/^[A-Z]{2,4}-\d{6}-[A-Z0-9]{4,6}$/i.test(rawNum)) return rawNum.toUpperCase();
-  if (/^\d{10}$/.test(rawNum)) return rawNum;
 
   const yymmdd = toYYMMDD(order.createdAt || order.placedAt || order.date);
   const serviceType = String(order.serviceType || '').toUpperCase();
   const detailsText = `${order.itemTitle || ''} ${order.routeSummary || ''} ${order.serviceDetails?.vehicleType || ''} ${order.serviceDetails?.mode || ''} ${order.serviceDetails?.vehicleName || ''}`.toLowerCase();
 
-  if (serviceType === 'RENTAL' || detailsText.includes('rental') || detailsText.includes('outstation')) {
-    return `CRB-${yymmdd}-${numericCode(rawNum, 5)}`;
-  }
-  if (detailsText.includes('train') || detailsText.includes('irctc') || detailsText.includes('vande bharat') || detailsText.includes('express')) {
-    if (order.serviceDetails?.pnr && /^\d{10}$/.test(String(order.serviceDetails.pnr))) {
-      return String(order.serviceDetails.pnr);
-    }
-    const firstDigit = String((hashSeed(rawNum) % 8) + 1);
-    return `${firstDigit}${numericCode(rawNum, 9)}`;
-  }
-  if (detailsText.includes('flight') || detailsText.includes('air') || detailsText.includes('indigo')) {
-    const pnr = shortAlphaNum(order.serviceDetails?.pnr || `${rawNum}FL`, 6);
-    return `PNR: ${pnr} · Ref: FL-${yymmdd}-${numericCode(rawNum, 5)}`;
-  }
-  if (detailsText.includes('bike') || detailsText.includes('moto') || detailsText.includes('scooter')) {
-    return `BK-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
-  }
-  if (detailsText.includes('auto') || detailsText.includes('rickshaw')) {
-    return `AU-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
-  }
-  if (detailsText.includes('bus') || detailsText.includes('volvo') || detailsText.includes('sleeper') || detailsText.includes('rtc') || detailsText.includes('travels')) {
-    return `BS-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
-  }
-  if (detailsText.includes('metro')) {
-    return `MT-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
-  }
-  if (detailsText.includes('ship') || detailsText.includes('ferry')) {
-    return `SH-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
-  }
-  if (detailsText.includes('helicopter') || detailsText.includes('heli')) {
-    return `HL-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
-  }
+  // 1. Carrier / Parcels (FTL & Logistics): PRT + 7 digits (e.g. PRT4920183)
   if (serviceType === 'CARRIER') {
-    return `FTL-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `PRT${numericCode(rawNum, 7)}`;
   }
+
+  // 2. Vehicle Rentals (Cars & Bikes): RB + YYMMDD + 3 digits for bikes, JPS + 9 digits for cars
+  if (serviceType === 'RENTAL' || detailsText.includes('rental') || detailsText.includes('outstation')) {
+    if (detailsText.includes('bike') || detailsText.includes('scooter') || detailsText.includes('moto')) {
+      return `RB${yymmdd}${numericCode(rawNum, 3)}`;
+    }
+    return `JPS${numericCode(rawNum, 9)}`;
+  }
+
+  // 3. Parking: PKP + 8 digits (e.g. PKP84920173)
   if (serviceType === 'PARKING') {
-    return `PK-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    return `PKP${numericCode(rawNum, 8)}`;
   }
-  if (serviceType === 'DRIVER_HIRE') {
-    return `DR-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
-  }
+
+  // 4. New Vehicle Bookings: BK + YYMMDD + 4 digits (bikes) or ORD-YYMMDD-XXXXX (cars/others)
   if (serviceType === 'VEHICLE_BUY') {
-    return `VB-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+    if (detailsText.includes('bike') || detailsText.includes('scooter') || detailsText.includes('moto')) {
+      return `BK${yymmdd}${numericCode(rawNum, 4)}`;
+    }
+    return `ORD-${yymmdd}-${numericCode(rawNum, 5)}`;
   }
-  // Default Car / Cab Ride
-  return `CR-${yymmdd}-${shortAlphaNum(rawNum, 4)}`;
+
+  // 5. Driver Bookings (Hire): DRV + YYMMDD + 3 digits (e.g. DRV261229504)
+  if (serviceType === 'DRIVER_HIRE') {
+    return `DRV${yymmdd}${numericCode(rawNum, 3)}`;
+  }
+
+  // Fallback for any other order
+  return rawNum || `ORD-${yymmdd}-${numericCode(rawNum, 5)}`;
 }
