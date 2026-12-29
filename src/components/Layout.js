@@ -246,12 +246,14 @@ export default function Layout({ isSuperAdmin = false }) {
         style={{ left: sidebarW }}
       >
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setCollapsed(c => !c)}
-            className="text-white hover:text-white/80 transition text-xl border-0 bg-transparent cursor-pointer"
-          >
-            <i className={`fa ${collapsed ? 'fa-bars' : 'fa-bars'}`} />
-          </button>
+          {!isSuperAdmin && (
+            <button
+              onClick={() => setCollapsed(c => !c)}
+              className="text-white hover:text-white/80 transition text-xl border-0 bg-transparent cursor-pointer"
+            >
+              <i className={`fa ${collapsed ? 'fa-bars' : 'fa-bars'}`} />
+            </button>
+          )}
           <span className="text-white font-semibold text-sm">
             {isSuperAdmin ? 'Welcome back, Super Admin' : 'Welcome back, Admin'}
           </span>
@@ -335,7 +337,7 @@ export default function Layout({ isSuperAdmin = false }) {
 
       {/* ── Main Content ── */}
       <main
-        className="transition-all duration-300 pt-14"
+        className={`transition-all duration-300 ${isSuperAdmin ? 'pt-12' : 'pt-14'}`}
         style={{ marginLeft: sidebarW }}
       >
         <div className={isSuperAdmin ? '' : 'p-6'}>

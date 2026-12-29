@@ -2,7 +2,8 @@
 
 .sa2-shell {
   display: flex;
-  min-height: calc(100vh - 56px);
+  width: 100%;
+  min-height: calc(100vh - 48px);
   background: #f5f7fa;
   color: #0f172a;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
@@ -16,9 +17,9 @@
   border-right: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 56px);
+  height: calc(100vh - 48px);
   position: sticky;
-  top: 56px;
+  top: 48px;
   overflow-y: auto;
 }
 
