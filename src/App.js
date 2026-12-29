@@ -146,22 +146,34 @@ function renderAdminChildRoutes(fallbackPath, portalRole = 'ADMIN') {
       <Route path="address" element={<Address />} />
 
       {/* New / Used Vehicle */}
-      <Route path="New" element={<NewVehicleHub />} />
-      <Route path="New/category" element={<NewVehicleHub />} />
-      <Route path="New/category/create" element={<CategoryCreate />} />
-      <Route path="New/category/update" element={<CategoryUpdate />} />
-      <Route path="New/category/sub-category" element={<NewVehicleHub />} />
-      <Route path="New/category/sub-category/createsub-category" element={<SubCategoryCreate />} />
-      <Route path="New/sub-category/create" element={<SubCategoryCreate />} />
-      <Route path="New/sub-category/update" element={<SubCategoryUpdate />} />
-      <Route path="New/category/sub-category/edit" element={<SubCategoryUpdate />} />
-      <Route path="New/category/sub-category/products" element={<NewVehicleHub />} />
-      <Route path="New/category/sub-category/products/createproduct" element={<ProductCreateMaroon />} />
-      <Route path="New/category/sub-category/products/createproducts" element={<ProductCreateMaroon />} />
-      <Route path="New/category/sub-category/products/edit" element={<ProductCreateMaroon />} />
-      <Route path="New/category/sub-category/products/view" element={<ProductCreateMaroon />} />
-      <Route path="New/products/create" element={<ProductCreateMaroon />} />
-      <Route path="New/products/update" element={<ProductUpdate />} />
+      {(() => {
+        const wrapSa = (el) =>
+          portalRole === 'SUPER_ADMIN' ? (
+            <SuperAdminDashboard initialTab="vehicles" customContent={el} />
+          ) : (
+            el
+          );
+        return (
+          <>
+            <Route path="New" element={wrapSa(<NewVehicleHub />)} />
+            <Route path="New/category" element={wrapSa(<NewVehicleHub />)} />
+            <Route path="New/category/create" element={wrapSa(<CategoryCreate />)} />
+            <Route path="New/category/update" element={wrapSa(<CategoryUpdate />)} />
+            <Route path="New/category/sub-category" element={wrapSa(<NewVehicleHub />)} />
+            <Route path="New/category/sub-category/createsub-category" element={wrapSa(<SubCategoryCreate />)} />
+            <Route path="New/sub-category/create" element={wrapSa(<SubCategoryCreate />)} />
+            <Route path="New/sub-category/update" element={wrapSa(<SubCategoryUpdate />)} />
+            <Route path="New/category/sub-category/edit" element={wrapSa(<SubCategoryUpdate />)} />
+            <Route path="New/category/sub-category/products" element={wrapSa(<NewVehicleHub />)} />
+            <Route path="New/category/sub-category/products/createproduct" element={wrapSa(<ProductCreateMaroon />)} />
+            <Route path="New/category/sub-category/products/createproducts" element={wrapSa(<ProductCreateMaroon />)} />
+            <Route path="New/category/sub-category/products/edit" element={wrapSa(<ProductCreateMaroon />)} />
+            <Route path="New/category/sub-category/products/view" element={wrapSa(<ProductCreateMaroon />)} />
+            <Route path="New/products/create" element={wrapSa(<ProductCreateMaroon />)} />
+            <Route path="New/products/update" element={wrapSa(<ProductUpdate />)} />
+          </>
+        );
+      })()}
       <Route path="New/Reviews" element={<NewVehicleHub />} />
       <Route path="New/Orders" element={<NewVehicleHub />} />
 

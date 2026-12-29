@@ -54,7 +54,7 @@ const BOOKING_STAGES = [
 
 const WAREHOUSE_BAYS = ['Receiving', 'Storage', 'Packing', 'LOADING', 'SHIPPED'];
 
-export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onNavigate }) {
+export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onNavigate, customContent = null }) {
   const location = useLocation();
   const isCreateAction = location.pathname.toLowerCase().endsWith('/create');
   const activeGroup = SUPERADMIN_V2_GROUPS.find((g) => g.id === activeMain) || SUPERADMIN_V2_GROUPS[0];
@@ -1571,7 +1571,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
         <span className="sa2-pill sa2-pill-purple">Super Admin V2</span>
       </div>
 
-      {renderContent()}
+      {customContent ? customContent : renderContent()}
     </main>
   );
 }

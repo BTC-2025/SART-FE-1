@@ -10,6 +10,7 @@ const TAB_MAP = {
   admins: ['departments-hr', 'hire-admin'],
   users: ['users-businesses-b2b', 'all-customers'],
   orders: ['sales-orders-lifecycle', 'unified-orders'],
+  vehicles: ['vehicles-services', 'new-vehicles-catalog'],
 };
 
 function readCurrentSuperAdmin() {
@@ -21,7 +22,7 @@ function readCurrentSuperAdmin() {
   }
 }
 
-export default function SuperAdminDashboard({ initialTab = 'overview' }) {
+export default function SuperAdminDashboard({ initialTab = 'overview', customContent = null }) {
   const { mainId: paramMain, subId: paramSub } = useParams();
   const navigate = useNavigate();
   const initialPair = TAB_MAP[initialTab] || TAB_MAP.overview;
@@ -66,6 +67,7 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
         activeSub={activeSub}
         user={user}
         onNavigate={handleSelect}
+        customContent={customContent}
       />
     </div>
   );
