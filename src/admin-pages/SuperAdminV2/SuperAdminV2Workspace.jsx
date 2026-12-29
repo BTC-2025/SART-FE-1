@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { SUPERADMIN_V2_GROUPS } from './sidebarConfig';
 import B2BPassesManager from './B2BPassesManager';
+import SalesPipelineTracker from './SalesPipelineTracker';
 import {
   EXACT_DEPARTMENTS,
   VALID_DEPARTMENT_NAMES,
@@ -863,6 +864,8 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
       // ── 6. SALES, ORDERS & BOOKING LIFECYCLE ──
       case 'unified-orders':
         return <UnifiedOrdersPage />;
+      case 'sales-pipeline':
+        return <SalesPipelineTracker />;
       case 'catalog-orders':
         return <RideTransitOrdersPage />;
       case 'live-status-pipeline':
