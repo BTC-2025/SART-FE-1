@@ -16,6 +16,7 @@ import { SUPERADMIN_V2_GROUPS } from './sidebarConfig';
 import {
   EXACT_DEPARTMENTS,
   VALID_DEPARTMENT_NAMES,
+  ADMIN_ROLE_TEMPLATES,
 } from '../../config/adminPermissions';
 
 import UsedVehiclesManager from '../UsedVehicles/UsedVehiclesManager';
@@ -142,14 +143,17 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
     setHireSuccess('');
 
     const typedDept = hireForm.departmentInput.trim();
-    const matched = EXACT_DEPARTMENTS.find(
-      (d) => d.departmentName.toLowerCase() === typedDept.toLowerCase()
+    const matchedEntry = Object.entries(EXACT_DEPARTMENTS).find(
+      ([deptName]) => deptName.toLowerCase() === typedDept.toLowerCase()
     );
 
-    if (!matched) {
+    if (!matchedEntry) {
       setHireError('Department name is wrong');
       return;
     }
+
+    const [matchedDeptName, matchedAdminRole] = matchedEntry;
+    const matchedTemplate = ADMIN_ROLE_TEMPLATES[matchedAdminRole] || {};
 
     if (!hireForm.name.trim() || !hireForm.email.trim() || !hireForm.password.trim()) {
       setHireError('Name, @bnxmail.com email, and password are required.');
@@ -167,9 +171,9 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
           name: hireForm.name.trim(),
           email: hireForm.email.trim().toLowerCase(),
           password: hireForm.password,
-          departmentName: matched.departmentName,
-          adminRole: matched.adminRole,
-          workPurpose: hireForm.workPurpose.trim() || matched.description,
+          departmentName: matchedDeptName,
+          adminRole: matchedAdminRole,
+          workPurpose: hireForm.workPurpose.trim() || matchedTemplate.label || matchedDeptName,
           assignedVehicleTypes: hireForm.vehicleTypesText
             .split(',')
             .map((v) => v.trim().toUpperCase())
@@ -181,7 +185,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
         setHireError(data?.message || 'Department name is wrong');
         return;
       }
-      setHireSuccess(`Created ${data.admin.name} (${data.admin.email}) in "${matched.departmentName}" department.`);
+      setHireSuccess(`Created ${data.admin.name} (${data.admin.email}) in "${matchedDeptName}" department.`);
       setHireForm({
         name: '',
         email: '',
@@ -445,14 +449,15 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                   </tr>
                 </thead>
                 <tbody>
-                  {EXACT_DEPARTMENTS.map((dept) => {
-                    const count = rbacData.admins.filter((a) => a.adminRole === dept.adminRole).length;
+                  {Object.entries(EXACT_DEPARTMENTS).map(([departmentName, adminRole]) => {
+                    const tpl = ADMIN_ROLE_TEMPLATES[adminRole] || {};
+                    const count = rbacData.admins.filter((a) => a.adminRole === adminRole).length;
                     return (
-                      <tr key={dept.adminRole}>
-                        <td style={{ fontWeight: 700, color: '#2a1373' }}>{dept.departmentName}</td>
-                        <td><span className="sa2-pill sa2-pill-purple">{dept.adminRole}</span></td>
+                      <tr key={adminRole}>
+                        <td style={{ fontWeight: 700, color: '#2a1373' }}>{departmentName}</td>
+                        <td><span className="sa2-pill sa2-pill-purple">{adminRole}</span></td>
                         <td>{count}</td>
-                        <td style={{ color: '#475569' }}>{dept.description}</td>
+                        <td style={{ color: '#475569' }}>{tpl.label || departmentName}</td>
                       </tr>
                     );
                   })}
