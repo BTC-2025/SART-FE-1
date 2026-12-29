@@ -156,7 +156,9 @@ export function SubCategoryList() {
         buttonLabel="Create SubCategory"
         onButtonClick={() => {
           const p = window.location.pathname.toLowerCase();
-          if (p.includes("/superadmin")) {
+          if (p.includes("/superadmin/vehicles-services/catalog-subcategory")) {
+            navigate("/superadmin/vehicles-services/catalog-subcategory/create");
+          } else if (p.includes("/superadmin")) {
             navigate("/superadmin/dashboard/New/category/sub-category/createsub-category");
           } else {
             navigate("/dashboard/New/category/sub-category/createsub-category");

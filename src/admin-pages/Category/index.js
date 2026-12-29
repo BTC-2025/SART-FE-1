@@ -138,7 +138,9 @@ export function CategoryList() {
     <div>
       <PageHeader title="Category List" buttonLabel="Create Category" onButtonClick={() => {
         const p = window.location.pathname.toLowerCase();
-        if (p.includes('/superadmin')) {
+        if (p.includes('/superadmin/vehicles-services/catalog-category')) {
+          navigate('/superadmin/vehicles-services/catalog-category/create');
+        } else if (p.includes('/superadmin')) {
           navigate('/superadmin/dashboard/New/category/create');
         } else {
           navigate(p.includes('/dashboard/new') ? '/dashboard/New/category/create' : '/dashboard/category/create');

@@ -438,7 +438,9 @@ export function ProductList() {
         buttonLabel="Create Product"
         onButtonClick={() => {
           const p = window.location.pathname.toLowerCase();
-          if (p.includes("/superadmin")) {
+          if (p.includes("/superadmin/vehicles-services/catalog-products")) {
+            navigate("/superadmin/vehicles-services/catalog-products/create");
+          } else if (p.includes("/superadmin")) {
             navigate("/superadmin/dashboard/New/category/sub-category/products/createproduct");
           } else {
             navigate("/dashboard/New/category/sub-category/products/createproduct");

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   Plus,
   Trash2,
@@ -32,9 +33,10 @@ import UnifiedOrdersPage from '../UnifiedOrdersPage';
 import RideTransitOrdersPage from '../RideTransitOrdersPage';
 import TatkalMonitor from '../Tatkal/TatkalMonitor';
 import { AllUsers, Reviews, Orders, CouponCodes } from '../OtherPages';
-import { CategoryList } from '../Category';
-import { SubCategoryList } from '../SubCategory';
+import { CategoryList, CategoryCreate } from '../Category';
+import { SubCategoryList, SubCategoryCreate } from '../SubCategory';
 import { ProductList } from '../Product';
+import ProductCreateMaroon from '../Product/ProductCreateMaroon';
 
 const BOOKING_STAGES = [
   'PENDING',
@@ -51,6 +53,8 @@ const BOOKING_STAGES = [
 const WAREHOUSE_BAYS = ['Receiving', 'Storage', 'Packing', 'LOADING', 'SHIPPED'];
 
 export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onNavigate }) {
+  const location = useLocation();
+  const isCreateAction = location.pathname.toLowerCase().endsWith('/create');
   const activeGroup = SUPERADMIN_V2_GROUPS.find((g) => g.id === activeMain) || SUPERADMIN_V2_GROUPS[0];
   const activeItem = activeGroup.items.find((it) => it.id === activeSub) || activeGroup.items[0];
 
@@ -1275,11 +1279,11 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
 
       // ── 10. VEHICLES MARKETPLACE & SERVICES ──
       case 'catalog-category':
-        return <CategoryList />;
+        return isCreateAction ? <CategoryCreate /> : <CategoryList />;
       case 'catalog-subcategory':
-        return <SubCategoryList />;
+        return isCreateAction ? <SubCategoryCreate /> : <SubCategoryList />;
       case 'catalog-products':
-        return <ProductList />;
+        return isCreateAction ? <ProductCreateMaroon /> : <ProductList />;
       case 'new-vehicles-catalog':
         return <NewVehicleHub />;
       case 'used-vehicles-queue':
