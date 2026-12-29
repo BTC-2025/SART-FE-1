@@ -502,7 +502,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
               <table className="sa2-table">
                 <thead>
                   <tr>
-                    <th>Exact Department Name</th>
+                    <th>Department Name</th>
                     <th>Role Key</th>
                     <th>Assigned Admins</th>
                     <th>Scope</th>
@@ -559,7 +559,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label className="sa2-label">Exact Department Name *</label>
+                  <label className="sa2-label">Department Name *</label>
                   <input
                     className="sa2-input"
                     value={hireForm.departmentInput}
