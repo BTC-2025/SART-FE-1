@@ -29,7 +29,10 @@ import BusinessPersons from '../BusinessPersons';
 import Carriers from '../Carriers';
 import UnifiedOrdersPage from '../UnifiedOrdersPage';
 import TatkalMonitor from '../Tatkal/TatkalMonitor';
-import { AllUsers } from '../OtherPages';
+import { AllUsers, Reviews, Orders } from '../OtherPages';
+import { CategoryList } from '../Category';
+import { SubCategoryList } from '../SubCategory';
+import { ProductList } from '../Product';
 
 const BOOKING_STAGES = [
   'PENDING',
@@ -763,6 +766,8 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
       // ── 6. SALES, ORDERS & BOOKING LIFECYCLE ──
       case 'unified-orders':
         return <UnifiedOrdersPage />;
+      case 'catalog-orders':
+        return <Orders />;
       case 'live-status-pipeline':
       case 'manual-override':
         return (
@@ -1112,6 +1117,12 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
         );
 
       // ── 10. VEHICLES MARKETPLACE & SERVICES ──
+      case 'catalog-category':
+        return <CategoryList />;
+      case 'catalog-subcategory':
+        return <SubCategoryList />;
+      case 'catalog-products':
+        return <ProductList />;
       case 'new-vehicles-catalog':
         return <NewVehicleHub />;
       case 'used-vehicles-queue':
@@ -1152,6 +1163,11 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
             )}
           </div>
         );
+
+      // ── 12. SUPPORT, DISPUTES & QUALITY ──
+      case 'catalog-reviews':
+      case 'reviews-audits':
+        return <Reviews />;
 
       // ── DEFAULT MODULE VIEW FOR REMAINING SPECIALIZED ITEMS ──
       default:

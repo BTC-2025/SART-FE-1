@@ -90,6 +90,7 @@ export const SUPERADMIN_V2_GROUPS = [
     icon: ShoppingCart,
     items: [
       { id: 'unified-orders', label: 'Unified Orders Dashboard', desc: 'RIDE, CARRIER, RENTAL, PARKING, VEHICLE_BUY & DRIVER_HIRE' },
+      { id: 'catalog-orders', label: 'Orders', desc: 'All product & marketplace orders' },
       { id: 'live-status-pipeline', label: 'Live Status Pipeline', desc: 'PENDING -> CONFIRMED -> PRE_SHIPPED -> LOADING -> SHIPPED -> IN_TRANSIT -> NEAR_DELIVERY -> UNLOADING -> DELIVERED' },
       { id: 'sales-pipeline', label: 'Sales Pipeline & Lead Tracker', desc: 'B2B deals, dealership inquiries & conversion funnels' },
       { id: 'bulk-manifests', label: 'Bulk CSV Manifests', desc: 'Batch FTL cargo & corporate commute orders' },
@@ -143,6 +144,9 @@ export const SUPERADMIN_V2_GROUPS = [
     title: 'Vehicles Marketplace & Services',
     icon: Car,
     items: [
+      { id: 'catalog-category', label: 'Category', desc: 'Vehicle & product categories' },
+      { id: 'catalog-subcategory', label: 'Sub-Category', desc: 'Brands & sub-categories' },
+      { id: 'catalog-products', label: 'Products', desc: 'Vehicles & marketplace products' },
       { id: 'new-vehicles-catalog', label: 'New Vehicles Catalog', desc: 'Category -> Brand -> Model hierarchy & Admin-only launches' },
       { id: 'used-vehicles-queue', label: 'Used Vehicles Approval Queue', desc: 'User-listed /store/BuyUsedCars moderation' },
       { id: 'spare-parts', label: 'Spare Parts & Compatibility', desc: 'Type -> Brand -> Model -> Year/Variant matrix + RMA returns' },
@@ -172,6 +176,7 @@ export const SUPERADMIN_V2_GROUPS = [
     items: [
       { id: 'ticketing-desk', label: 'Unified Ticketing Desk', desc: 'Auto-routed across the 12 admin roles with SLA timers' },
       { id: 'disputes-claims', label: 'Disputes & Cargo Claims', desc: 'Fare waivers, damaged FTL goods & insurance claims' },
+      { id: 'catalog-reviews', label: 'Reviews', desc: 'Customer & marketplace product reviews' },
       { id: 'reviews-audits', label: 'Reviews & Mystery Audits', desc: 'Rating moderation & warehouse/yard spot checks' },
     ],
   },
