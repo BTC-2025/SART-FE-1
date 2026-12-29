@@ -27,6 +27,7 @@ import Footer from '@/components/Footer';
 
 import SubNavbar from '@/components/SubNavbar';
 import UserSideBitTool from '@/components/UserSideBitTool';
+import AdBannerStrip from '@/components/AdBannerStrip';
 
 export default function Home() {
   const { activeTab, setActiveTab, setActiveRideMode, isBitToolOpen } = useSartStore();
@@ -113,6 +114,7 @@ export default function Home() {
       />
 
       <main className={`web-main-content ${isBitToolOpen ? (activeBitToolPanel ? 'has-bittool-panel' : 'has-bittool-strip') : ''}`}>
+        <AdBannerStrip portal="USER_APP" />
         <HomeTab />
         <StoreTab />
         <BookingsTab />

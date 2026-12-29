@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
-import { ADMIN_ROLE_TEMPLATES, ALL_PERMISSIONS, VEHICLE_SCOPES } from '@/config/adminPermissions';
+import {
+  ADMIN_ROLE_TEMPLATES,
+  ALL_PERMISSIONS,
+  EXACT_DEPARTMENTS,
+  VEHICLE_SCOPES,
+} from '@/config/adminPermissions';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,61 +22,10 @@ interface StoreShape {
 }
 
 function defaultStore(): StoreShape {
-  const now = new Date().toISOString();
   return {
     admins: [],
     presence: [],
-    payouts: [
-      {
-        transactionId: 'TXN_PAY_908234',
-        payeeType: 'CAPTAIN',
-        payeeName: 'Karthik Rajan',
-        requestedAmount: 4500,
-        platformFee: 0,
-        tdsDeducted: 0,
-        netTransferAmount: 4500,
-        fromAccount: {
-          accountType: 'PLATFORM_ESCROW',
-          accountLabel: 'SART HDFC Escrow A/C',
-          maskedAccountNo: 'XXXX XXXX 4412',
-        },
-        toAccount: {
-          method: 'UPI',
-          accountHolderName: 'Karthik Rajan',
-          bankName: 'SBI',
-          maskedAccountNoOrUpi: 'karthik@ybl',
-        },
-        status: 'PENDING',
-        utrNumber: null,
-        processedBy: null,
-        createdAt: now,
-      },
-      {
-        transactionId: 'TXN_PAY_908235',
-        payeeType: 'PRIMARY_BUSINESS',
-        payeeName: 'Vellore Freight Logistics Pvt Ltd',
-        requestedAmount: 28000,
-        platformFee: 280,
-        tdsDeducted: 280,
-        netTransferAmount: 27440,
-        fromAccount: {
-          accountType: 'SART_BUSINESS_BANK',
-          accountLabel: 'SART ICICI Settlement A/C',
-          maskedAccountNo: 'XXXX XXXX 8810',
-        },
-        toAccount: {
-          method: 'NEFT',
-          accountHolderName: 'Vellore Freight Logistics Pvt Ltd',
-          bankName: 'ICICI',
-          ifscCode: 'ICIC0001024',
-          maskedAccountNoOrUpi: 'XXXX XXXX 8921',
-        },
-        status: 'PENDING',
-        utrNumber: null,
-        processedBy: null,
-        createdAt: now,
-      },
-    ],
+    payouts: [],
     auditLogs: [],
     notifications: [],
   };
@@ -133,7 +87,20 @@ export async function POST(req: NextRequest) {
       const name = String(body.name || '').trim();
       const email = String(body.email || '').trim().toLowerCase();
       const mobile = String(body.mobile || '').trim();
-      const adminRole = String(body.adminRole || 'CUSTOM_ADMIN');
+      const departmentInput = String(body.department || '').trim();
+
+      let adminRole = String(body.adminRole || '');
+      if (departmentInput) {
+        if (!Object.prototype.hasOwnProperty.call(EXACT_DEPARTMENTS, departmentInput)) {
+          return NextResponse.json(
+            { success: false, message: 'Department name is wrong' },
+            { status: 400 }
+          );
+        }
+        adminRole = (EXACT_DEPARTMENTS as Record<string, string>)[departmentInput];
+      }
+      if (!adminRole) adminRole = 'PASSES_ADMIN';
+
       if (!name || !email.endsWith('@bnxmail.com')) {
         return NextResponse.json(
           { success: false, message: 'Name and @bnxmail.com email are required.' },
@@ -162,6 +129,7 @@ export async function POST(req: NextRequest) {
         email,
         mobile,
         role: 'ADMIN',
+        department: departmentInput || template?.department || '',
         adminRole,
         purpose: String(body.purpose || template?.label || adminRole),
         permissions,

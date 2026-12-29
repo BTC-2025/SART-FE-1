@@ -4,7 +4,6 @@ import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAdminPresence } from '../hooks/useAdminPresence';
 import { getAllowedSidebarPaths } from '../config/adminPermissions';
-import SuperAdminSidebar from '../admin-pages/SuperAdmin/SuperAdminSidebar';
 import '../admin-pages/adminNeonTheme.css';
 import logo from '../assets/logo1.png';
 
@@ -163,14 +162,12 @@ export default function Layout({ isSuperAdmin = false }) {
     navigate('/login');
   };
 
-  const sidebarW = isSuperAdmin ? 256 : collapsed ? 60 : 250;
+  const sidebarW = isSuperAdmin ? 0 : collapsed ? 60 : 250;
 
   return (
     <div className={`min-h-screen ${isSuperAdmin ? 'bg-[#f5f7fa] text-slate-900' : 'sart-neon-portal'}`}>
       {/* ── Sidebar ── */}
-      {isSuperAdmin ? (
-        <SuperAdminSidebar user={presenceIdentity} />
-      ) : (
+      {isSuperAdmin ? null : (
       <aside
         className="fixed top-0 left-0 h-screen sidebar-scroll z-50 transition-all duration-300 flex flex-col sart-neon-sidebar"
         style={{ width: sidebarW }}
@@ -341,7 +338,7 @@ export default function Layout({ isSuperAdmin = false }) {
         className="transition-all duration-300 pt-14"
         style={{ marginLeft: sidebarW }}
       >
-        <div className="p-6">
+        <div className={isSuperAdmin ? '' : 'p-6'}>
           <Outlet />
         </div>
       </main>
