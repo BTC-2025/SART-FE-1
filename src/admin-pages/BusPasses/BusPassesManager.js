@@ -515,11 +515,11 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
         <h2 className="text-base font-bold text-[#52378A] mb-4">
           {isSuperAdmin ? "Create & Publish Master Bus Pass" : "Create State Local Bus Pass (Submit to Super Admin)"}
         </h2>
-        <form onSubmit={handleCreatePass} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form onSubmit={handleCreatePass} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">State *</label>
+            <label className="block text-[11px] font-bold text-gray-700 mb-1">State *</label>
             <select
-              className="kanchira-input"
+              className="kanchira-input w-full"
               value={form.state}
               onChange={(e) => setForm({ ...form, state: e.target.value })}
             >
@@ -530,9 +530,9 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Duration *</label>
+            <label className="block text-[11px] font-bold text-gray-700 mb-1">Duration *</label>
             <select
-              className="kanchira-input"
+              className="kanchira-input w-full"
               value={form.durationType}
               onChange={(e) => setForm({ ...form, durationType: e.target.value })}
             >
@@ -543,9 +543,9 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Bus Type *</label>
+            <label className="block text-[11px] font-bold text-gray-700 mb-1">Bus Type *</label>
             <select
-              className="kanchira-input"
+              className="kanchira-input w-full"
               value={form.busType}
               onChange={(e) => setForm({ ...form, busType: e.target.value })}
             >
@@ -555,11 +555,11 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Pass Name *</label>
+            <label className="block text-[11px] font-bold text-gray-700 mb-1">Pass Name *</label>
             <input
               type="text"
               required
-              className="kanchira-input"
+              className="kanchira-input w-full"
               placeholder="e.g., Vajra Gold Day Pass"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -567,13 +567,13 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Total Fare (₹) *</label>
+            <label className="block text-[11px] font-bold text-gray-700 mb-1">Total Fare (₹) *</label>
             <input
               type="number"
               required
               min="1"
               step="0.5"
-              className="kanchira-input"
+              className="kanchira-input w-full"
               placeholder="e.g., 175"
               value={form.price}
               onChange={(e) => setForm({ ...form, price: e.target.value })}
@@ -581,17 +581,17 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Exclusion Note (Optional)</label>
+            <label className="block text-[11px] font-bold text-gray-700 mb-1">Exclusion Note (Optional)</label>
             <input
               type="text"
-              className="kanchira-input"
-              placeholder="e.g., This pass cannot be used for Airport Buses."
+              className="kanchira-input w-full"
+              placeholder="e.g., No Airport Buses"
               value={form.exclusionNote}
               onChange={(e) => setForm({ ...form, exclusionNote: e.target.value })}
             />
           </div>
 
-          <div className="md:col-span-3 flex items-center justify-between pt-2">
+          <div className="col-span-2 sm:col-span-3 lg:col-span-6 flex items-center justify-between pt-2">
             <span className="text-xs text-gray-500">
               Scope locked to <strong>STATE_LOCAL_ONLY</strong> • Allowed:{" "}
               <strong>{form.busType === "AC" ? "Ordinary, Non-AC, AC" : "Ordinary, Non-AC"}</strong>
