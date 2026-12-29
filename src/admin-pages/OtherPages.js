@@ -40,11 +40,11 @@ import {
 // Backend: GET /getReviews → { data: [...] }  →  res.data.data  ✅
 // ══════════════════════════════════════════════════════════════════
 export function Reviews() {
-  const navigate = useNavigate();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState(null);
   const [editReview, setEditReview] = useState(null);
+  const [showCreate, setShowCreate] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -101,13 +101,23 @@ export function Reviews() {
   const columns = [
     {
       key: "image",
-      label: "Image",
+      label: "GIF / Image",
       render: (r) =>
-        r.images?.[0] ? (
-          <img src={r.images[0]} alt="" className="img-preview" />
+        r.images?.[0] || r.gifUrl ? (
+          <img src={r.images?.[0] || r.gifUrl} alt="" className="img-preview" />
         ) : (
           "—"
         ),
+    },
+    {
+      key: "targetName",
+      label: "Vehicle / Spare Part",
+      searchable: true,
+      render: (r) => (
+        <span className="font-semibold text-xs text-indigo-900">
+          {r.targetName || r.productId?.name || r.vehicleModel || "—"}
+        </span>
+      ),
     },
     {
       key: "userId",
@@ -137,12 +147,23 @@ export function Reviews() {
     },
   ];
 
+  if (showCreate) {
+    return (
+      <ReviewCreate
+        onDone={() => {
+          setShowCreate(false);
+          load();
+        }}
+      />
+    );
+  }
+
   return (
     <div>
       <PageHeader
         title="Reviews"
         buttonLabel="Create Review"
-        onButtonClick={() => navigate("/dashboard/reviews/create")}
+        onButtonClick={() => setShowCreate(true)}
       />
 
       {loading ? (
@@ -248,36 +269,110 @@ export function Reviews() {
   );
 }
 
-export function ReviewCreate() {
+export function ReviewCreate({ onDone = null } = {}) {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ rating: 5, text: "", productId: "" });
-  const [products, setProducts] = useState([]);
+  const [form, setForm] = useState({
+    targetScope: "ALL",
+    vehicleQuery: "",
+    rating: 5,
+    text: "",
+    productId: "",
+    mediaUrl: "",
+  });
+  const [catalogItems, setCatalogItems] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    getProducts()
-      .then((res) => {
-        const list = Array.isArray(res?.data?.products)
-          ? res.data.products
-          : Array.isArray(res?.data?.data)
-          ? res.data.data
-          : Array.isArray(res?.data)
-          ? res.data
-          : [];
-        setProducts(list);
-      })
-      .catch(() => setProducts([]));
+    Promise.all([
+      getProducts().catch(() => ({ data: [] })),
+      fetch("/api/used-vehicles").then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),
+    ]).then(([prodRes, usedRes]) => {
+      const prods = Array.isArray(prodRes?.data?.products)
+        ? prodRes.data.products
+        : Array.isArray(prodRes?.data?.data)
+        ? prodRes.data.data
+        : Array.isArray(prodRes?.data)
+        ? prodRes.data
+        : [];
+      const used = Array.isArray(usedRes?.data) ? usedRes.data : [];
+
+      const mapped = [
+        ...prods.map((p) => {
+          const isSpare = String(p.category || p.vehicleType || p.name || "")
+            .toLowerCase()
+            .includes("spare");
+          return {
+            id: p._id || p.id || "",
+            modelName: p.modelName || p.name || "",
+            brand: p.brand || "",
+            type: isSpare ? "SPARE_PART" : "VEHICLE",
+          };
+        }),
+        ...used.map((u) => ({
+          id: u.vehicleId || u.id || "",
+          modelName: u.model || u.vehicleName || "",
+          brand: u.brand || "",
+          type: "VEHICLE",
+        })),
+      ].filter((it) => it.id || it.modelName);
+
+      setCatalogItems(mapped);
+    });
   }, []);
+
+  const q = form.vehicleQuery.trim().toLowerCase();
+  const matchedItem = q
+    ? catalogItems.find((item) => {
+        if (form.targetScope !== "ALL" && item.type !== form.targetScope) return false;
+        return (
+          String(item.id).toLowerCase() === q ||
+          String(item.modelName).toLowerCase() === q ||
+          String(item.modelName).toLowerCase().includes(q)
+        );
+      })
+    : null;
+
+  const handleMediaFile = (ev) => {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setForm((p) => ({ ...p, mediaUrl: reader.result }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleClose = () => {
+    if (onDone) {
+      onDone();
+    } else {
+      navigate("/dashboard/reviews");
+    }
+  };
 
   const handleSubmit = async (ev) => {
     ev.preventDefault();
+    if (!matchedItem) {
+      toast.error("Please enter a valid Vehicle ID, Model Name, or Spare Part from the catalog.");
+      return;
+    }
     setLoading(true);
     try {
-      await addReview(form);
+      await addReview({
+        rating: form.rating,
+        text: form.text,
+        productId: matchedItem.id,
+        targetType: matchedItem.type,
+        targetName: matchedItem.modelName,
+        images: form.mediaUrl ? [form.mediaUrl] : [],
+        gifUrl: form.mediaUrl || "",
+      });
       toast.success("Review created!");
-      navigate("/dashboard/reviews");
+      handleClose();
     } catch {
-      toast.error("Failed.");
+      toast.error("Failed to create review.");
     } finally {
       setLoading(false);
     }
@@ -287,29 +382,54 @@ export function ReviewCreate() {
     <div>
       <PageHeader
         title="Create Review"
-        backPath="/dashboard/reviews"
+        backPath={onDone ? null : "/dashboard/reviews"}
         navigate={navigate}
       />
       <FormCard
-        title="New Review"
+        title="Add Review (Vehicle / Spare Part + GIF / Image)"
         onSubmit={handleSubmit}
-        onCancel={() => navigate("/dashboard/reviews")}
-        submitLabel="Create"
+        onCancel={handleClose}
+        submitLabel="Create Review"
         loading={loading}
       >
-        <Field label="Product Name">
+        <Field label="Target Type">
           <select
-            className="kanchira-input"
-            value={form.productId}
-            onChange={(e) => setForm({ ...form, productId: e.target.value })}
+            className="kanchira-input w-full"
+            value={form.targetScope}
+            onChange={(e) => setForm({ ...form, targetScope: e.target.value })}
           >
-            <option value="">Select Product Name</option>
-            {products.map((p) => (
-              <option key={p._id} value={p._id}>
-                {p.name}
-              </option>
-            ))}
+            <option value="ALL">All Vehicles &amp; Spare Parts</option>
+            <option value="VEHICLE">Vehicles (New / Used)</option>
+            <option value="SPARE_PART">Spare Parts</option>
           </select>
+        </Field>
+        <Field label="Vehicle ID or Model Name / Spare Part" required>
+          <input
+            type="text"
+            className="kanchira-input w-full"
+            placeholder="Enter Vehicle ID (e.g. VEH-2026-...) or Model / Spare Part Name"
+            value={form.vehicleQuery}
+            onChange={(e) => setForm({ ...form, vehicleQuery: e.target.value })}
+          />
+          {form.vehicleQuery.trim() && (
+            <p className={`text-xs mt-1 font-semibold ${matchedItem ? "text-green-700" : "text-red-600"}`}>
+              {matchedItem
+                ? `Matched ${matchedItem.type === "SPARE_PART" ? "Spare Part" : "Vehicle"}: ${matchedItem.modelName} (${matchedItem.id})`
+                : "No matching Vehicle ID, Model Name, or Spare Part found."}
+            </p>
+          )}
+        </Field>
+        <Field label="Upload GIF or Image">
+          <div className="flex items-center gap-3 flex-wrap">
+            <label className="cursor-pointer inline-flex items-center gap-2 border-2 border-dashed border-slate-300 rounded-lg px-4 py-2 text-xs font-semibold text-slate-600 hover:border-indigo-500">
+              <i className="fa fa-upload" />
+              <span>{form.mediaUrl ? "Change GIF / Image" : "Choose GIF / Image"}</span>
+              <input type="file" accept="image/*,.gif" className="hidden" onChange={handleMediaFile} />
+            </label>
+            {form.mediaUrl && (
+              <img src={form.mediaUrl} alt="Review GIF/Image" className="img-preview" />
+            )}
+          </div>
         </Field>
         <Field label="Rating">
           <div className="flex gap-2">
@@ -329,8 +449,9 @@ export function ReviewCreate() {
         </Field>
         <Field label="Review">
           <textarea
-            className="kanchira-input"
+            className="kanchira-input w-full"
             rows={4}
+            placeholder="Write review for this vehicle or spare part..."
             value={form.text}
             onChange={(e) => setForm({ ...form, text: e.target.value })}
           />
