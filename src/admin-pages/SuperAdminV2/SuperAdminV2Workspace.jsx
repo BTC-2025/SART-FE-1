@@ -693,8 +693,10 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
           </div>
         );
       case 'kyc-queue':
-      case 'business-b2b-kyc':
         return <BusinessPersons />;
+      case 'b2b-clients':
+      case 'business-b2b-kyc':
+        return <BusinessPersons accountTypeFilter="b2b" />;
       case 'captains-drivers':
         return <RideCaptainsPage />;
 

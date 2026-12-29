@@ -62,6 +62,12 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
 
   const scopedItems = items.filter((u) => {
     if (!accountTypeFilter) return true;
+    if (accountTypeFilter === "b2b") {
+      return (
+        (u.accountType || "").toLowerCase() === "b2b" ||
+        String(u.businessType || "").toLowerCase().includes("b2b")
+      );
+    }
     return (u.accountType || "secondary").toLowerCase() === accountTypeFilter.toLowerCase();
   });
 
@@ -81,7 +87,9 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
             ? "Primary Business Person Details"
             : accountTypeFilter === "secondary"
               ? "Secondary Business Person Details"
-              : "Business Person Details"}
+              : accountTypeFilter === "b2b"
+                ? "B2B Business Person Details"
+                : "Business Person Details"}
         </h1>
         <div
           className="bg-white rounded-xl px-4 py-2 shadow-sm text-sm font-medium"
@@ -136,7 +144,9 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="text-center py-8 text-gray-500">
-                      No business registrations found.
+                      {accountTypeFilter === "b2b"
+                        ? "No B2B business registrations found."
+                        : "No business registrations found."}
                     </td>
                   </tr>
                 ) : (
