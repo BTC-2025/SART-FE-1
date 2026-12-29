@@ -61,6 +61,24 @@ import SuperAdminDashboard from './admin-pages/SuperAdmin/Dashboard';
 import SuperAdminPage from './admin-pages/SuperAdminPanel/SuperAdminPage';
 import RbacRolesConsole from './admin-pages/SuperAdmin/RbacRolesConsole';
 
+function isSuperAdminSession() {
+  try {
+    const saToken = localStorage.getItem('superadmin_token');
+    if (saToken) {
+      const saRaw = localStorage.getItem('superadmin');
+      const sa = saRaw ? JSON.parse(saRaw) : {};
+      const r = String(sa?.role || 'SUPER_ADMIN').toUpperCase();
+      if (r === 'SUPER_ADMIN' || r === 'SUPERADMIN') return true;
+    }
+    const uRaw = localStorage.getItem('user') || localStorage.getItem('admin');
+    const u = uRaw ? JSON.parse(uRaw) : {};
+    const ur = String(u?.role || '').toUpperCase();
+    return ur === 'SUPER_ADMIN' || ur === 'SUPERADMIN';
+  } catch {
+    return false;
+  }
+}
+
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
   const [checked, setChecked] = React.useState(false);
@@ -70,20 +88,36 @@ function ProtectedRoute({ children }) {
   }, []);
 
   if (!checked) return null;
+  if (isSuperAdminSession()) {
+    return <Navigate to="/superadmin/command-center/executive-dashboard" replace />;
+  }
   return isAuthenticated() ? children : <Navigate to="/login" replace />;
 }
 
 function SuperAdminProtectedRoute({ children }) {
   const [checked, setChecked] = React.useState(false);
-  const [hasToken, setHasToken] = React.useState(false);
+  const [allowed, setAllowed] = React.useState(false);
+  const [isAdminUser, setIsAdminUser] = React.useState(false);
 
   React.useEffect(() => {
-    setHasToken(Boolean(localStorage.getItem('superadmin_token')));
+    const saToken = localStorage.getItem('superadmin_token');
+    let saRole = '';
+    try {
+      const saRaw = localStorage.getItem('superadmin');
+      saRole = String((saRaw ? JSON.parse(saRaw) : {})?.role || '').toUpperCase();
+    } catch {
+      saRole = '';
+    }
+    const validSuperAdmin = Boolean(saToken) && (!saRole || saRole === 'SUPER_ADMIN' || saRole === 'SUPERADMIN');
+    setAllowed(validSuperAdmin);
+    setIsAdminUser(!validSuperAdmin && Boolean(localStorage.getItem('token')));
     setChecked(true);
   }, []);
 
   if (!checked) return null;
-  return hasToken ? children : <Navigate to="/superadmin/login" replace />;
+  if (allowed) return children;
+  if (isAdminUser) return <Navigate to="/dashboard" replace />;
+  return <Navigate to="/superadmin/login" replace />;
 }
 
 const getRouterBasePath = () => {

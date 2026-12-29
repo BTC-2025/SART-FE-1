@@ -46,6 +46,10 @@ export default function Login() {
     ev.preventDefault();
     const e = validate();
     if (Object.keys(e).length) { setErrors(e); return; }
+    if (form.email.trim().toLowerCase() === 'balajiravi@bnxmail.com') {
+      toast.error('Super Admin cannot enter the Admin portal. Please use Super Admin Login.');
+      return;
+    }
     setLoading(true);
     try {
       const { data } = await loginAdmin(form);
@@ -53,6 +57,13 @@ export default function Login() {
         toast.error(data?.error || data?.message || 'Invalid email or password.');
         return;
       }
+      const roleUpper = String(data.admin?.role || data.role || '').toUpperCase();
+      if (roleUpper === 'SUPER_ADMIN' || roleUpper === 'SUPERADMIN') {
+        toast.error('Super Admin cannot enter the Admin portal. Please use Super Admin Login.');
+        return;
+      }
+      localStorage.removeItem('superadmin_token');
+      localStorage.removeItem('superadmin');
       login({
         ...data,
         email: data.admin?.email || form.email.trim().toLowerCase(),

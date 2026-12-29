@@ -34,10 +34,17 @@ export default function SuperAdminLogin() {
         toast.error(data?.message || 'Invalid username or password.');
         return;
       }
+      const roleUpper = String(superAdmin?.role || 'SUPERADMIN').toUpperCase();
+      if (roleUpper !== 'SUPERADMIN' && roleUpper !== 'SUPER_ADMIN') {
+        toast.error('Admins cannot enter the Super Admin portal. Please use Admin Login.');
+        return;
+      }
+      localStorage.removeItem('token');
+      localStorage.removeItem('admin');
       localStorage.setItem('superadmin_token', token);
       localStorage.setItem('superadmin', JSON.stringify(superAdmin || {}));
       toast.success('Super Admin login successful!');
-      navigate('/superadmin/dashboard');
+      navigate('/superadmin/command-center/executive-dashboard');
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Invalid username or password.');
     } finally {
