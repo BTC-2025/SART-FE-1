@@ -62,7 +62,8 @@ export default function SuperAdminLogin() {
             <div>
               <input
                 type="text"
-                className="kanchira-input"
+                className="kanchira-input w-full"
+                style={{ width: '100%' }}
                 placeholder="Username"
                 autoCapitalize="none"
                 value={form.username}
@@ -73,7 +74,8 @@ export default function SuperAdminLogin() {
             <div className="relative">
               <input
                 type={showPwd ? 'text' : 'password'}
-                className="kanchira-input"
+                className="kanchira-input w-full pr-10"
+                style={{ width: '100%' }}
                 placeholder="Password"
                 autoComplete="current-password"
                 value={form.password}

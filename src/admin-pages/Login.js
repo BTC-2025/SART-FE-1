@@ -115,7 +115,8 @@ export default function Login() {
               <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
               <input
                 type="email"
-                className="kanchira-input"
+                className="kanchira-input w-full"
+                style={{ width: '100%' }}
                 value={form.email}
                 onChange={e => setForm({ ...form, email: e.target.value })}
                 onBlur={() => setErrors(validate())}
@@ -129,7 +130,8 @@ export default function Login() {
               <div className="relative">
                 <input
                   type={showPwd ? 'text' : 'password'}
-                  className="kanchira-input pr-10"
+                  className="kanchira-input pr-10 w-full"
+                  style={{ width: '100%' }}
                   value={form.password}
                   onChange={e => setForm({ ...form, password: e.target.value })}
                   placeholder="••••••••"
