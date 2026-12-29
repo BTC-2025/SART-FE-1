@@ -288,16 +288,20 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
 
   const handleCreateBus = async (e) => {
     e.preventDefault();
-    if (!busForm.busId.trim() || !busForm.busNumber.trim()) {
-      toast.error("Please enter Bus ID and Bus Number.");
+    if (!busForm.busId.trim()) {
+      toast.error("Please enter Bus ID.");
       return;
     }
     setSavingBus(true);
     try {
+      const payload = {
+        ...busForm,
+        busNumber: busForm.busNumber.trim() || busForm.busId.trim(),
+      };
       const res = await fetch(`${API_URL}/buses`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(busForm),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -771,31 +775,21 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
             <h2 className="text-base font-bold text-[#52378A] mb-4">
               Register Local Bus &amp; Generate QR Sticker
             </h2>
-            <form onSubmit={handleCreateBus} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <form onSubmit={handleCreateBus} className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">Bus ID (Unique) *</label>
                 <input
                   type="text"
-                  className="kanchira-input"
+                  className="kanchira-input w-full"
                   placeholder="e.g., KA-01-F-1234"
                   value={busForm.busId}
                   onChange={(e) => setBusForm({ ...busForm, busId: e.target.value })}
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Bus Route / Number *</label>
-                <input
-                  type="text"
-                  className="kanchira-input"
-                  placeholder="e.g., 335E"
-                  value={busForm.busNumber}
-                  onChange={(e) => setBusForm({ ...busForm, busNumber: e.target.value })}
-                />
-              </div>
-              <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">State *</label>
                 <select
-                  className="kanchira-input"
+                  className="kanchira-input w-full"
                   value={busForm.state}
                   onChange={(e) => setBusForm({ ...busForm, state: e.target.value })}
                 >
@@ -804,7 +798,7 @@ export default function BusPassesManager({ isSuperAdmin = false, initialTab = nu
                   ))}
                 </select>
               </div>
-              <div className="md:col-span-3 flex flex-wrap items-center gap-6 pt-1">
+              <div className="md:col-span-2 flex flex-wrap items-center gap-6 pt-1">
                 <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
                   <input
                     type="checkbox"
