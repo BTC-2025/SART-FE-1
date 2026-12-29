@@ -374,7 +374,7 @@ export default function UnifiedOrdersPage({
                 <th className="px-2.5 py-2.5">#</th>
                 <th className="px-2.5 py-2.5 whitespace-nowrap">Order #</th>
                 <th className="px-2.5 py-2.5 whitespace-nowrap">Service</th>
-                <th className="px-2.5 py-2.5 whitespace-nowrap">Customer</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap max-w-[135px]">Customer</th>
                 <th className="px-2.5 py-2.5 max-w-[160px]">Route / Item</th>
                 <th className="px-2.5 py-2.5 whitespace-nowrap">Business</th>
                 <th className="px-2.5 py-2.5 whitespace-nowrap">Total</th>
@@ -408,8 +408,10 @@ export default function UnifiedOrdersPage({
                           {o.serviceType}
                         </span>
                       </td>
-                      <td className="px-2.5 py-2.5 whitespace-nowrap">
-                        <div className="font-medium text-gray-800">{o.customerName || 'Customer'}</div>
+                      <td className="px-2.5 py-2.5 max-w-[135px]">
+                        <div className="font-medium text-gray-800 truncate" title={o.customerName || 'Customer'}>
+                          {o.customerName || 'Customer'}
+                        </div>
                         <div className="font-mono text-[10.5px] text-gray-500 whitespace-nowrap">
                           {maskMobile(o.customerPhone)}
                         </div>
