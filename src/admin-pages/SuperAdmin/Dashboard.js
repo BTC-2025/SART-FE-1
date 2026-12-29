@@ -568,7 +568,7 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                       </button>
                     </div>
                     <select
-                      className="kanchira-input text-black"
+                      className="kanchira-input text-black md:col-span-2"
                       value={adminForm.adminRole}
                       onChange={(e) => {
                         const nextRole = e.target.value;
@@ -589,7 +589,7 @@ export default function SuperAdminDashboard({ initialTab = 'overview' }) {
                     <button
                       type="submit"
                       disabled={creatingAdmin}
-                      className="px-5 py-2 text-xs font-bold cursor-pointer sart-neon-pill-btn w-full md:col-span-2"
+                      className="px-5 py-2 text-xs font-bold cursor-pointer sart-neon-pill-btn w-full"
                     >
                       {creatingAdmin ? 'Adding...' : 'Add Admin'}
                     </button>
