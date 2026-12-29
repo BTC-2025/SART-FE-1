@@ -152,12 +152,11 @@ export default function RideCaptainsPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
           { label: 'Total Captains', value: counts.ALL, icon: 'fa-users' },
           { label: 'Pending Approval', value: counts.PENDING, icon: 'fa-clock-o' },
           { label: 'Approved Captains', value: counts.APPROVED, icon: 'fa-check-circle' },
-          { label: 'Bike / Auto / Car', value: `${counts.BIKE} / ${counts.AUTO} / ${counts.CAR}`, icon: 'fa-car' },
         ].map((card) => (
           <div
             key={card.label}
