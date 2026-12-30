@@ -87,7 +87,8 @@ export async function POST(req: NextRequest) {
       const name = String(body.name || '').trim();
       const email = String(body.email || '').trim().toLowerCase();
       const mobile = String(body.mobile || '').trim();
-      const departmentInput = String(body.department || '').trim();
+      const password = String(body.password || '');
+      const departmentInput = String(body.department || body.departmentName || '').trim();
 
       let adminRole = String(body.adminRole || '');
       if (departmentInput) {
@@ -128,10 +129,11 @@ export async function POST(req: NextRequest) {
         name,
         email,
         mobile,
+        password,
         role: 'ADMIN',
         department: departmentInput || template?.department || '',
         adminRole,
-        purpose: String(body.purpose || template?.label || adminRole),
+        purpose: String(body.purpose || body.workPurpose || template?.label || adminRole),
         permissions,
         assignedVehicleTypes,
         isActive: true,
@@ -236,8 +238,14 @@ export async function PATCH(req: NextRequest) {
       }
       if (!admin) return NextResponse.json({ success: false, message: 'Admin not found' }, { status: 404 });
       if (body.name) admin.name = String(body.name).trim();
+      if (body.email) admin.email = String(body.email).trim().toLowerCase();
+      if (typeof body.mobile === 'string') admin.mobile = body.mobile.trim();
+      if (typeof body.password === 'string' && body.password.trim()) admin.password = body.password;
+      if (typeof body.department === 'string' && body.department.trim()) admin.department = body.department.trim();
+      if (typeof body.departmentName === 'string' && body.departmentName.trim()) admin.department = body.departmentName.trim();
       if (body.adminRole) admin.adminRole = body.adminRole;
       if (typeof body.purpose === 'string') admin.purpose = body.purpose;
+      if (typeof body.workPurpose === 'string') admin.purpose = body.workPurpose;
       if (Array.isArray(body.permissions)) admin.permissions = body.permissions;
       if (Array.isArray(body.assignedVehicleTypes)) admin.assignedVehicleTypes = body.assignedVehicleTypes;
       if (typeof body.isActive === 'boolean') admin.isActive = body.isActive;
@@ -285,6 +293,38 @@ export async function PATCH(req: NextRequest) {
   } catch (err: unknown) {
     return NextResponse.json(
       { success: false, message: err instanceof Error ? err.message : 'Update failed' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const id = req.nextUrl.searchParams.get('id') || '';
+    if (!id) {
+      return NextResponse.json({ success: false, message: 'Admin id is required' }, { status: 400 });
+    }
+    const store = readStore();
+    const idx = store.admins.findIndex((a) => a.id === id);
+    if (idx === -1) {
+      return NextResponse.json({ success: false, message: 'Admin not found' }, { status: 404 });
+    }
+    const [removed] = store.admins.splice(idx, 1);
+    const now = new Date().toISOString();
+    store.auditLogs.unshift({
+      id: `LOG-${Date.now()}`,
+      actorRole: 'SUPER_ADMIN',
+      actorEmail: 'balajiravi@bnxmail.com',
+      action: 'ADMIN_DELETED',
+      targetId: removed.id,
+      details: { email: removed.email, name: removed.name },
+      createdAt: now,
+    });
+    writeStore(store);
+    return NextResponse.json({ success: true, deletedId: removed.id });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { success: false, message: err instanceof Error ? err.message : 'Delete failed' },
       { status: 500 }
     );
   }

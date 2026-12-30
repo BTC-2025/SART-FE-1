@@ -14,6 +14,7 @@ import {
   Unlock,
   Eye,
   EyeOff,
+  Pencil,
 } from 'lucide-react';
 import { SUPERADMIN_V2_GROUPS } from './sidebarConfig';
 import B2BPassesManager from './B2BPassesManager';
@@ -74,11 +75,14 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
   const [hireForm, setHireForm] = useState({
     name: '',
     email: '',
+    mobile: '',
     password: '',
     departmentInput: '',
     vehicleTypesText: 'ALL',
     workPurpose: '',
   });
+  const [editingAdminId, setEditingAdminId] = useState(null);
+  const [visiblePasswords, setVisiblePasswords] = useState({});
   const [hireError, setHireError] = useState('');
   const [hireSuccess, setHireSuccess] = useState('');
   const [hireSubmitting, setHireSubmitting] = useState(false);
@@ -178,7 +182,7 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
     const [matchedDeptName, matchedAdminRole] = matchedEntry;
     const matchedTemplate = ADMIN_ROLE_TEMPLATES[matchedAdminRole] || {};
 
-    if (!hireForm.name.trim() || !hireForm.email.trim() || !hireForm.password.trim()) {
+    if (!hireForm.name.trim() || !hireForm.email.trim() || (!editingAdminId && !hireForm.password.trim())) {
       setHireError('Name, @bnxmail.com email, and password are required.');
       return;
     }
@@ -186,16 +190,20 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
     setHireSubmitting(true);
     try {
       const res = await fetch('/api/admin/rbac', {
-        method: 'POST',
+        method: editingAdminId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'CREATE_ADMIN',
+          action: editingAdminId ? 'UPDATE_ADMIN' : 'CREATE_ADMIN',
+          ...(editingAdminId ? { id: editingAdminId } : {}),
           actorEmail: user?.email || 'balajiravi@bnxmail.com',
           name: hireForm.name.trim(),
           email: hireForm.email.trim().toLowerCase(),
-          password: hireForm.password,
+          mobile: hireForm.mobile.trim(),
+          ...(hireForm.password ? { password: hireForm.password } : {}),
+          department: matchedDeptName,
           departmentName: matchedDeptName,
           adminRole: matchedAdminRole,
+          purpose: hireForm.workPurpose.trim() || matchedTemplate.label || matchedDeptName,
           workPurpose: hireForm.workPurpose.trim() || matchedTemplate.label || matchedDeptName,
           assignedVehicleTypes: hireForm.vehicleTypesText
             .split(',')
@@ -208,10 +216,16 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
         setHireError(data?.message || 'Department name is wrong');
         return;
       }
-      setHireSuccess(`Created ${data.admin.name} (${data.admin.email}) in "${matchedDeptName}" department.`);
+      setHireSuccess(
+        editingAdminId
+          ? `Updated ${data.admin.name} (${data.admin.email}) in "${matchedDeptName}" department.`
+          : `Created ${data.admin.name} (${data.admin.email}) in "${matchedDeptName}" department.`
+      );
+      setEditingAdminId(null);
       setHireForm({
         name: '',
         email: '',
+        mobile: '',
         password: '',
         departmentInput: '',
         vehicleTypesText: 'ALL',
@@ -219,9 +233,58 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
       });
       loadRbac();
     } catch (err) {
-      setHireError(err?.message || 'Failed to create admin');
+      setHireError(err?.message || 'Failed to save admin');
     } finally {
       setHireSubmitting(false);
+    }
+  };
+
+  const handleEditAdmin = (admin) => {
+    setHireError('');
+    setHireSuccess('');
+    setEditingAdminId(admin.id);
+    setHireForm({
+      name: admin.name || '',
+      email: admin.email || '',
+      mobile: admin.mobile || '',
+      password: admin.password || '',
+      departmentInput:
+        admin.department ||
+        Object.entries(EXACT_DEPARTMENTS).find(([, roleKey]) => roleKey === admin.adminRole)?.[0] ||
+        '',
+      vehicleTypesText: Array.isArray(admin.assignedVehicleTypes)
+        ? admin.assignedVehicleTypes.join(', ')
+        : 'ALL',
+      workPurpose: admin.purpose || '',
+    });
+  };
+
+  const handleDeleteAdmin = async (adminOrId) => {
+    const id = typeof adminOrId === 'string' ? adminOrId : adminOrId?.id;
+    const label = typeof adminOrId === 'string' ? id : `${adminOrId?.name} (${adminOrId?.email})`;
+    if (!id || !window.confirm(`Delete admin "${label}"?`)) return;
+    try {
+      const res = await fetch(`/api/admin/rbac?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (res.ok && data?.success) {
+        if (editingAdminId === id) {
+          setEditingAdminId(null);
+          setHireForm({
+            name: '',
+            email: '',
+            mobile: '',
+            password: '',
+            departmentInput: '',
+            vehicleTypesText: 'ALL',
+            workPurpose: '',
+          });
+        }
+        loadRbac();
+      }
+    } catch {
+      // ignore
     }
   };
 
@@ -234,19 +297,6 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
         actorEmail: user?.email || 'balajiravi@bnxmail.com',
         adminId,
         updates: { [field]: value },
-      }),
-    });
-    loadRbac();
-  };
-
-  const handleDeleteAdmin = async (adminId) => {
-    await fetch('/api/admin/rbac', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'DELETE_ADMIN',
-        actorEmail: user?.email || 'balajiravi@bnxmail.com',
-        adminId,
       }),
     });
     loadRbac();
@@ -611,6 +661,15 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
+                  <label className="sa2-label">Mobile Number</label>
+                  <input
+                    className="sa2-input"
+                    value={hireForm.mobile}
+                    onChange={(e) => setHireForm((p) => ({ ...p, mobile: e.target.value }))}
+                    placeholder="e.g. +91 98401 00000"
+                  />
+                </div>
+                <div>
                   <label className="sa2-label">Assigned Vehicle Scope</label>
                   <input
                     className="sa2-input"
@@ -619,15 +678,16 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                     placeholder="ALL or CAR, BIKE, BUS"
                   />
                 </div>
-                <div>
-                  <label className="sa2-label">Work Purpose / Responsibilities</label>
-                  <input
-                    className="sa2-input"
-                    value={hireForm.workPurpose}
-                    onChange={(e) => setHireForm((p) => ({ ...p, workPurpose: e.target.value }))}
-                    placeholder="Optional custom note"
-                  />
-                </div>
+              </div>
+
+              <div>
+                <label className="sa2-label">Work Purpose / Responsibilities</label>
+                <input
+                  className="sa2-input"
+                  value={hireForm.workPurpose}
+                  onChange={(e) => setHireForm((p) => ({ ...p, workPurpose: e.target.value }))}
+                  placeholder="Optional custom note"
+                />
               </div>
 
               {hireError && (
@@ -643,12 +703,138 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
                 </div>
               )}
 
-              <div>
+              <div style={{ display: 'flex', gap: 10 }}>
                 <button type="submit" className="sa2-btn-primary" disabled={hireSubmitting}>
-                  <Plus size={14} /> {hireSubmitting ? 'Creating...' : 'Create Admin Account'}
+                  <Plus size={14} />{' '}
+                  {hireSubmitting
+                    ? editingAdminId
+                      ? 'Updating...'
+                      : 'Creating...'
+                    : editingAdminId
+                      ? 'Update Admin Account'
+                      : 'Create Admin Account'}
                 </button>
+                {editingAdminId && (
+                  <button
+                    type="button"
+                    className="sa2-btn-secondary"
+                    onClick={() => {
+                      setEditingAdminId(null);
+                      setHireForm({
+                        name: '',
+                        email: '',
+                        mobile: '',
+                        password: '',
+                        departmentInput: '',
+                        vehicleTypesText: 'ALL',
+                        workPurpose: '',
+                      });
+                    }}
+                  >
+                    Cancel Edit
+                  </button>
+                )}
               </div>
             </form>
+
+            {/* Created Admins List (visible below the form) */}
+            <div style={{ marginTop: 24, borderTop: '1px solid #e2e8f0', paddingTop: 18 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>
+                  Created Admins ({rbacData.admins.length})
+                </h4>
+              </div>
+              <div className="sa2-table-wrap">
+                <table className="sa2-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Name</th>
+                      <th>Department</th>
+                      <th>Email</th>
+                      <th>Mobile</th>
+                      <th>Password</th>
+                      <th>Login At</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rbacData.admins.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: 'center', color: '#64748b', padding: 18 }}>
+                          No admins created yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      rbacData.admins.map((adm, idx) => {
+                        const latestSession = rbacData.presence.find(
+                          (s) => String(s.adminEmail || '').toLowerCase() === String(adm.email || '').toLowerCase()
+                        );
+                        const loginAtStr = latestSession?.loginAt
+                          ? new Date(latestSession.loginAt).toLocaleString('en-IN')
+                          : 'Not logged in yet';
+                        const isPwdShown = visiblePasswords[adm.id] !== false;
+                        return (
+                          <tr key={adm.id}>
+                            <td>{idx + 1}</td>
+                            <td style={{ fontWeight: 600 }}>{adm.name}</td>
+                            <td>
+                              <span className="sa2-pill sa2-pill-purple">
+                                {adm.department || adm.adminRole}
+                              </span>
+                            </td>
+                            <td>{adm.email}</td>
+                            <td>{adm.mobile || '—'}</td>
+                            <td>
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                <span style={{ fontFamily: 'monospace', fontSize: 12 }}>
+                                  {adm.password ? (isPwdShown ? adm.password : '••••••••') : '—'}
+                                </span>
+                                {adm.password && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setVisiblePasswords((p) => ({ ...p, [adm.id]: !isPwdShown }))
+                                    }
+                                    style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', padding: 0 }}
+                                    title={isPwdShown ? 'Hide password' : 'Show password'}
+                                  >
+                                    {isPwdShown ? <EyeOff size={14} /> : <Eye size={14} />}
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                            <td style={{ fontSize: 12, color: '#475569' }}>{loginAtStr}</td>
+                            <td>
+                              <div style={{ display: 'flex', gap: 6 }}>
+                                <button
+                                  type="button"
+                                  className="sa2-btn-secondary"
+                                  style={{ padding: '4px 8px' }}
+                                  onClick={() => handleEditAdmin(adm)}
+                                  title="Edit Admin"
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="sa2-btn-danger"
+                                  style={{ padding: '4px 8px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 6 }}
+                                  onClick={() => handleDeleteAdmin(adm)}
+                                  title="Delete Admin"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         );
 
