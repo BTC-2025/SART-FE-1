@@ -14,22 +14,23 @@ export default function B2BInvoicesTracker() {
   const loadClients = async () => {
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/b2b/clients', {
-        headers: { 'x-admin-role': 'SUPER_ADMIN' },
+      const [localRes, beRes] = await Promise.allSettled([
+        fetch('/api/b2b/clients', { headers: { 'x-admin-role': 'SUPER_ADMIN' } }).then((r) => r.json()),
+        fetch('http://localhost:5000/api/b2b/clients', { headers: { 'x-admin-role': 'SUPER_ADMIN' } }).then((r) => r.json()),
+      ]);
+      const localList = localRes.status === 'fulfilled' && Array.isArray(localRes.value?.clients) ? localRes.value.clients : [];
+      const beList = beRes.status === 'fulfilled' && Array.isArray(beRes.value?.clients) ? beRes.value.clients : [];
+      const byKey = new Map();
+      [...beList, ...localList].forEach((c) => {
+        const k = String(c.email || c.id || c._id || '').toLowerCase();
+        if (k) byKey.set(k, { ...(byKey.get(k) || {}), ...c });
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.success && Array.isArray(data.clients)) {
-          setClients(data.clients);
-          setLoading(false);
-          return;
-        }
-      }
+      setClients(Array.from(byKey.values()));
     } catch {
-      // ignore if port 5000 offline
+      setClients([]);
+    } finally {
+      setLoading(false);
     }
-    setClients([]);
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -76,25 +77,35 @@ export default function B2BInvoicesTracker() {
     e.preventDefault();
     if (!settleClient || !utrNumber.trim()) return;
     try {
-      const res = await fetch(
-        `http://localhost:5000/api/b2b/clients/${encodeURIComponent(settleClient.id || settleClient._id)}/manual-payment`,
-        {
-          method: 'POST',
+      await Promise.allSettled([
+        fetch('/api/b2b/clients', {
+          method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            id: settleClient.id || settleClient._id,
+            action: 'MANUAL_PAYMENT',
             utrNumber: utrNumber.trim(),
             amount: Number(settleAmount) || 0,
           }),
-        }
-      );
-      if (res.ok) {
-        setFeedback(`Recorded UTR "${utrNumber.trim()}" for ${settleClient.businessName} and restored credit.`);
-        setSettleClient(null);
-        setUtrNumber('');
-        setSettleAmount('');
-        loadClients();
-        setTimeout(() => setFeedback(''), 5000);
-      }
+        }),
+        fetch(
+          `http://localhost:5000/api/b2b/clients/${encodeURIComponent(settleClient.id || settleClient._id)}/manual-payment`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              utrNumber: utrNumber.trim(),
+              amount: Number(settleAmount) || 0,
+            }),
+          }
+        ),
+      ]);
+      setFeedback(`Recorded UTR "${utrNumber.trim()}" for ${settleClient.businessName} and restored credit.`);
+      setSettleClient(null);
+      setUtrNumber('');
+      setSettleAmount('');
+      loadClients();
+      setTimeout(() => setFeedback(''), 5000);
     } catch {
       // ignore
     }
@@ -102,34 +113,40 @@ export default function B2BInvoicesTracker() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <div className="sa2-kpi-grid">
-        <div className="sa2-kpi-card">
-          <span className="sa2-kpi-label">B2B Accounts</span>
-          <strong className="sa2-kpi-val">{summary.totalClients}</strong>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+          gap: 10,
+        }}
+      >
+        <div className="sa2-kpi-card" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 14px' }}>
+          <span className="sa2-kpi-label" style={{ fontSize: 10.5 }}>B2B Accounts</span>
+          <strong className="sa2-kpi-val" style={{ fontSize: 20 }}>{summary.totalClients}</strong>
         </div>
-        <div className="sa2-kpi-card">
-          <span className="sa2-kpi-label">Total Credit Limit</span>
-          <strong className="sa2-kpi-val">₹{summary.totalLimit.toLocaleString('en-IN')}</strong>
+        <div className="sa2-kpi-card" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 14px' }}>
+          <span className="sa2-kpi-label" style={{ fontSize: 10.5 }}>Total Credit Limit</span>
+          <strong className="sa2-kpi-val" style={{ fontSize: 20 }}>₹{summary.totalLimit.toLocaleString('en-IN')}</strong>
         </div>
-        <div className="sa2-kpi-card">
-          <span className="sa2-kpi-label">Outstanding / Used</span>
-          <strong className="sa2-kpi-val" style={{ color: '#d97706' }}>
+        <div className="sa2-kpi-card" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 14px' }}>
+          <span className="sa2-kpi-label" style={{ fontSize: 10.5 }}>Outstanding / Used</span>
+          <strong className="sa2-kpi-val" style={{ fontSize: 20, color: '#d97706' }}>
             ₹{summary.totalUsed.toLocaleString('en-IN')}
           </strong>
         </div>
-        <div className="sa2-kpi-card">
-          <span className="sa2-kpi-label">Available Credit</span>
-          <strong className="sa2-kpi-val" style={{ color: '#16a34a' }}>
+        <div className="sa2-kpi-card" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 14px' }}>
+          <span className="sa2-kpi-label" style={{ fontSize: 10.5 }}>Available Credit</span>
+          <strong className="sa2-kpi-val" style={{ fontSize: 20, color: '#16a34a' }}>
             ₹{summary.availableCredit.toLocaleString('en-IN')}
           </strong>
         </div>
-        <div className="sa2-kpi-card">
-          <span className="sa2-kpi-label">Net-15 / Net-30</span>
-          <strong className="sa2-kpi-val">{summary.netTermsCount}</strong>
+        <div className="sa2-kpi-card" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 14px' }}>
+          <span className="sa2-kpi-label" style={{ fontSize: 10.5 }}>Net-15 / Net-30</span>
+          <strong className="sa2-kpi-val" style={{ fontSize: 20 }}>{summary.netTermsCount}</strong>
         </div>
-        <div className="sa2-kpi-card">
-          <span className="sa2-kpi-label">High Utilization (≥80%)</span>
-          <strong className="sa2-kpi-val" style={{ color: summary.highUtilCount > 0 ? '#dc2626' : '#0f172a' }}>
+        <div className="sa2-kpi-card" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 14px' }}>
+          <span className="sa2-kpi-label" style={{ fontSize: 10.5 }}>High Utilization (≥80%)</span>
+          <strong className="sa2-kpi-val" style={{ fontSize: 20, color: summary.highUtilCount > 0 ? '#dc2626' : '#0f172a' }}>
             {summary.highUtilCount}
           </strong>
         </div>

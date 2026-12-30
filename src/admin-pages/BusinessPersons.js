@@ -49,29 +49,39 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
   const load = async () => {
     setLoading(true);
     try {
-      const [bizRes, b2bRes] = await Promise.allSettled([
+      const [bizRes, b2b3005Res, b2b5000Res] = await Promise.allSettled([
         getAllBusinessUsers(),
         accountTypeFilter === "b2b"
+          ? fetch("/api/b2b/clients", {
+            headers: { "x-admin-role": isSuperAdminView ? "SUPER_ADMIN" : "ADMIN" },
+          }).then((r) => r.json())
+          : Promise.resolve({ clients: [] }),
+        accountTypeFilter === "b2b"
           ? fetch("http://localhost:5000/api/b2b/clients", {
-              headers: { "x-admin-role": isSuperAdminView ? "SUPER_ADMIN" : "ADMIN" },
-            }).then((r) => r.json())
+            headers: { "x-admin-role": isSuperAdminView ? "SUPER_ADMIN" : "ADMIN" },
+          }).then((r) => r.json())
           : Promise.resolve({ clients: [] }),
       ]);
       const bizList =
         bizRes.status === "fulfilled" && Array.isArray(bizRes.value?.data?.businessUsers)
           ? bizRes.value.data.businessUsers
           : [];
-      const b2bClients =
-        b2bRes.status === "fulfilled" && Array.isArray(b2bRes.value?.clients)
-          ? b2bRes.value.clients.map((c) => ({
-              ...c,
-              fullName: `${c.businessName}${c.ownerName && c.ownerName !== c.businessName ? ` (${c.ownerName})` : ""}`,
-              phone: c.mobile,
-              panNumber: c.pan,
-              approvalStatus: String(c.status || "PENDING").toLowerCase(),
-              isB2BBackendRecord: true,
-            }))
+      const b2b3005 =
+        b2b3005Res.status === "fulfilled" && Array.isArray(b2b3005Res.value?.clients)
+          ? b2b3005Res.value.clients
           : [];
+      const b2b5000 =
+        b2b5000Res.status === "fulfilled" && Array.isArray(b2b5000Res.value?.clients)
+          ? b2b5000Res.value.clients
+          : [];
+      const b2bClients = [...b2b5000, ...b2b3005].map((c) => ({
+        ...c,
+        fullName: `${c.businessName}${c.ownerName && c.ownerName !== c.businessName ? ` (${c.ownerName})` : ""}`,
+        phone: c.mobile,
+        panNumber: c.pan,
+        approvalStatus: String(c.status || "PENDING").toLowerCase(),
+        isB2BBackendRecord: true,
+      }));
 
       const mergedMap = new Map();
       [...bizList, ...b2bClients].forEach((u) => {
@@ -186,7 +196,7 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-      }).catch(() => {});
+      }).catch(() => { });
     }
     const next = {
       ...b2bTerms,
@@ -198,7 +208,7 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
     setB2bTerms(next);
     try {
       localStorage.setItem("sart_b2b_commercial_terms", JSON.stringify(next));
-    } catch {}
+    } catch { }
     toast.success("B2B Credit Limit & Rate Card updated!");
     setEditingTermsRow(null);
     load();
