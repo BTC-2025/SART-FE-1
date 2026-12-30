@@ -18,7 +18,6 @@ import SupportTab from '@/components/tabs/SupportTab';
 import FavoritesTab from '@/components/tabs/FavoritesTab';
 import CitySelectorModal from '@/components/modals/CitySelectorModal';
 import BookingsRegistryModal from '@/components/BookingsRegistryModal';
-import DriversBookingModal from '@/components/DriversBookingModal';
 import CommunityModal from '@/components/CommunityModal';
 import MechanicModal from '@/components/MechanicModal';
 import ParkingBookingModal from '@/components/ParkingBookingModal';
@@ -124,12 +123,11 @@ export default function Home() {
         <FavoritesTab />
 
         {/* Service Sub-Pages (Rendered as Tabs) */}
-        <div className={`tab-screen ${['ride', 'carrier', 'rental', 'drivers', 'community', 'mechanic', 'parking'].includes(activeTab) ? 'active' : ''}`} id="tab-service-pages">
+        <div className={`tab-screen ${['ride', 'carrier', 'rental', 'community', 'mechanic', 'parking'].includes(activeTab) ? 'active' : ''}`} id="tab-service-pages">
           <React.Suspense fallback={null}>
             <RideBookingModal isOpen={activeTab === 'ride'} onClose={() => setActiveTab('home')} />
             <CarrierBookingModal isOpen={activeTab === 'carrier'} onClose={() => setActiveTab('home')} />
             <RentalBookingModal isOpen={activeTab === 'rental'} onClose={() => setActiveTab('home')} />
-            <DriversBookingModal isOpen={activeTab === 'drivers'} onClose={() => setActiveTab('home')} />
             <CommunityModal isOpen={activeTab === 'community'} onClose={() => setActiveTab('home')} />
             <MechanicModal isOpen={activeTab === 'mechanic'} onClose={() => setActiveTab('home')} />
             <ParkingBookingModal isOpen={activeTab === 'parking'} onClose={() => setActiveTab('home')} />
