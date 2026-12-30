@@ -20,6 +20,7 @@ import { SUPERADMIN_V2_GROUPS } from './sidebarConfig';
 import B2BPassesManager from './B2BPassesManager';
 import SalesPipelineTracker from './SalesPipelineTracker';
 import MultiBranchControls from './MultiBranchControls';
+import B2BInvoicesTracker from './B2BInvoicesTracker';
 import {
   EXACT_DEPARTMENTS,
   VALID_DEPARTMENT_NAMES,
@@ -1696,6 +1697,8 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
         return <SparePartsHub />;
 
       // ── 11. FINANCE & FTL CARRIER ──
+      case 'b2b-invoices':
+        return <B2BInvoicesTracker />;
       case 'captain-business-payouts':
         return (
           <div className="sa2-card">
