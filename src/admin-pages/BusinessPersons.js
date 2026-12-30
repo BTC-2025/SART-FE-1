@@ -9,6 +9,10 @@ import {
 } from "../services/api";
 
 export default function BusinessPersons({ accountTypeFilter = "" }) {
+  const isSuperAdminView =
+    typeof window !== "undefined" &&
+    (Boolean(localStorage.getItem("superadmin_token")) ||
+      window.location.pathname.toLowerCase().includes("/superadmin"));
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -49,7 +53,7 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
         getAllBusinessUsers(),
         accountTypeFilter === "b2b"
           ? fetch("http://localhost:5000/api/b2b/clients", {
-              headers: { "x-admin-role": "SUPER_ADMIN" },
+              headers: { "x-admin-role": isSuperAdminView ? "SUPER_ADMIN" : "ADMIN" },
             }).then((r) => r.json())
           : Promise.resolve({ clients: [] }),
       ]);
@@ -287,7 +291,7 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
 
       <div className="kanchira-card w-full">
         <div className="flex justify-end items-center gap-2 mb-4 flex-wrap">
-          {accountTypeFilter === "b2b" && (
+          {accountTypeFilter === "b2b" && isSuperAdminView && (
             <button
               type="button"
               onClick={() => setIsAddB2BOpen(true)}
@@ -375,10 +379,10 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
                         <td className="px-2 py-2">
                           <div className="font-semibold text-[11px]">{ownerName}</div>
                         </td>
-                        <td className="px-2 py-2 whitespace-nowrap">{maskMobile(row.phone)}</td>
+                        <td className="px-2 py-2 whitespace-nowrap">{isSuperAdminView ? (row.phone || "—") : maskMobile(row.phone)}</td>
                         <td className="px-2 py-2 whitespace-nowrap">{row.email}</td>
-                        <td className="px-2 py-2 font-mono text-[10.5px] whitespace-nowrap">{maskPan(row.panNumber)}</td>
-                        <td className="px-2 py-2 font-mono text-[10.5px] whitespace-nowrap">{maskGstin(row.gstin)}</td>
+                        <td className="px-2 py-2 font-mono text-[10.5px] whitespace-nowrap">{isSuperAdminView ? (row.panNumber || "—") : maskPan(row.panNumber)}</td>
+                        <td className="px-2 py-2 font-mono text-[10.5px] whitespace-nowrap">{isSuperAdminView ? (row.gstin || "—") : maskGstin(row.gstin)}</td>
                         {accountTypeFilter === "b2b" && (
                           <>
                             <td className="px-2 py-2 whitespace-nowrap">
@@ -437,14 +441,16 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
                             )}
                             {accountTypeFilter === "b2b" && (
                               <>
-                                <button
-                                  type="button"
-                                  className="btn-icon bg-indigo-600 hover:bg-indigo-700 text-white"
-                                  title="Edit Credit Limit & Rate Card"
-                                  onClick={() => handleOpenTermsModal(row)}
-                                >
-                                  <i className="fa fa-sliders text-xs" />
-                                </button>
+                                {isSuperAdminView && (
+                                  <button
+                                    type="button"
+                                    className="btn-icon bg-indigo-600 hover:bg-indigo-700 text-white"
+                                    title="Edit Credit Limit & Rate Card"
+                                    onClick={() => handleOpenTermsModal(row)}
+                                  >
+                                    <i className="fa fa-sliders text-xs" />
+                                  </button>
+                                )}
                                 {row.isB2BBackendRecord && (
                                   <button
                                     type="button"
