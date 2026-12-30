@@ -26,12 +26,57 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
     billingCycle: "NET-30",
     rateDiscountPercent: 10,
   });
+  const [isAddB2BOpen, setIsAddB2BOpen] = useState(false);
+  const [addB2BForm, setAddB2BForm] = useState({
+    accountType: "PRIMARY",
+    businessName: "",
+    ownerName: "",
+    mobile: "",
+    email: "",
+    pan: "",
+    gstin: "",
+    creditLimit: 500000,
+    billingCycle: "NET-30",
+    discountPercent: 10,
+  });
+  const [paymentModalRow, setPaymentModalRow] = useState(null);
+  const [paymentForm, setPaymentForm] = useState({ utrNumber: "", amount: 0 });
 
   const load = async () => {
     setLoading(true);
     try {
-      const res = await getAllBusinessUsers();
-      setItems(Array.isArray(res.data?.businessUsers) ? res.data.businessUsers : []);
+      const [bizRes, b2bRes] = await Promise.allSettled([
+        getAllBusinessUsers(),
+        accountTypeFilter === "b2b"
+          ? fetch("http://localhost:5000/api/b2b/clients", {
+              headers: { "x-admin-role": "SUPER_ADMIN" },
+            }).then((r) => r.json())
+          : Promise.resolve({ clients: [] }),
+      ]);
+      const bizList =
+        bizRes.status === "fulfilled" && Array.isArray(bizRes.value?.data?.businessUsers)
+          ? bizRes.value.data.businessUsers
+          : [];
+      const b2bClients =
+        b2bRes.status === "fulfilled" && Array.isArray(b2bRes.value?.clients)
+          ? b2bRes.value.clients.map((c) => ({
+              ...c,
+              fullName: `${c.businessName}${c.ownerName && c.ownerName !== c.businessName ? ` (${c.ownerName})` : ""}`,
+              phone: c.mobile,
+              panNumber: c.pan,
+              approvalStatus: String(c.status || "PENDING").toLowerCase(),
+              isB2BBackendRecord: true,
+            }))
+          : [];
+
+      const mergedMap = new Map();
+      [...bizList, ...b2bClients].forEach((u) => {
+        const key = String(u.email || u._id || u.id || "").toLowerCase();
+        if (!key) return;
+        const prev = mergedMap.get(key) || {};
+        mergedMap.set(key, { ...prev, ...u });
+      });
+      setItems(Array.from(mergedMap.values()));
     } catch {
       toast.error("Failed to load business users.");
       setItems([]);
@@ -44,9 +89,19 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
     load();
   }, []);
 
-  const handleApprove = async (id) => {
+  const handleApprove = async (rowOrId) => {
+    const row = typeof rowOrId === "object" ? rowOrId : items.find((i) => i._id === rowOrId);
+    const id = typeof rowOrId === "object" ? rowOrId._id : rowOrId;
     try {
-      await approveBusinessUser(id);
+      if (row?.isB2BBackendRecord) {
+        await fetch(`http://localhost:5000/api/b2b/clients/${encodeURIComponent(id)}/status`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "APPROVED" }),
+        });
+      } else {
+        await approveBusinessUser(id);
+      }
       toast.success("Business user approved! Dashboard access granted.");
       load();
     } catch {
@@ -54,19 +109,37 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
     }
   };
 
-  const handleReject = async (id) => {
+  const handleReject = async (rowOrId) => {
+    const row = typeof rowOrId === "object" ? rowOrId : items.find((i) => i._id === rowOrId);
+    const id = typeof rowOrId === "object" ? rowOrId._id : rowOrId;
     try {
-      await rejectBusinessUser(id);
-      toast.info("Business user access revoked.");
+      if (row?.isB2BBackendRecord) {
+        await fetch(`http://localhost:5000/api/b2b/clients/${encodeURIComponent(id)}/status`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "SUSPENDED" }),
+        });
+      } else {
+        await rejectBusinessUser(id);
+      }
+      toast.info("Business user access suspended.");
       load();
     } catch {
       toast.error("Action failed.");
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (rowOrId) => {
+    const row = typeof rowOrId === "object" ? rowOrId : items.find((i) => i._id === rowOrId);
+    const id = typeof rowOrId === "object" ? rowOrId._id : rowOrId;
     try {
-      await deleteBusinessUser(id);
+      if (row?.isB2BBackendRecord) {
+        await fetch(`http://localhost:5000/api/b2b/clients/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
+      } else {
+        await deleteBusinessUser(id);
+      }
       toast.success("Business user deleted!");
       load();
     } catch {
@@ -86,25 +159,36 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
 
   const handleOpenTermsModal = (row) => {
     const existing = b2bTerms[row._id] || {
-      creditLimit: 500000,
-      creditUsed: 0,
-      billingCycle: "NET-30",
-      rateDiscountPercent: 10,
+      creditLimit: row.creditLimit ?? 500000,
+      creditUsed: row.creditUsed ?? 0,
+      billingCycle: row.billingCycle || "NET-30",
+      rateDiscountPercent: row.discountPercent ?? 10,
     };
     setTermsForm(existing);
     setEditingTermsRow(row);
   };
 
-  const handleSaveTerms = (e) => {
+  const handleSaveTerms = async (e) => {
     e.preventDefault();
     if (!editingTermsRow) return;
+    const payload = {
+      creditLimit: Number(termsForm.creditLimit) || 0,
+      creditUsed: Number(termsForm.creditUsed) || 0,
+      billingCycle: termsForm.billingCycle || "NET-30",
+      discountPercent: Number(termsForm.rateDiscountPercent) || 0,
+    };
+    if (editingTermsRow.isB2BBackendRecord) {
+      await fetch(`http://localhost:5000/api/b2b/clients/${encodeURIComponent(editingTermsRow._id)}/terms`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    }
     const next = {
       ...b2bTerms,
       [editingTermsRow._id]: {
-        creditLimit: Number(termsForm.creditLimit) || 0,
-        creditUsed: Number(termsForm.creditUsed) || 0,
-        billingCycle: termsForm.billingCycle || "NET-30",
-        rateDiscountPercent: Number(termsForm.rateDiscountPercent) || 0,
+        ...payload,
+        rateDiscountPercent: payload.discountPercent,
       },
     };
     setB2bTerms(next);
@@ -113,6 +197,64 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
     } catch {}
     toast.success("B2B Credit Limit & Rate Card updated!");
     setEditingTermsRow(null);
+    load();
+  };
+
+  const handleAddB2BClient = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("http://localhost:5000/api/b2b/clients/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(addB2BForm),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        toast.error(data?.message || "Failed to add B2B client");
+        return;
+      }
+      toast.success("B2B Corporate Client added!");
+      setIsAddB2BOpen(false);
+      setAddB2BForm({
+        accountType: "PRIMARY",
+        businessName: "",
+        ownerName: "",
+        mobile: "",
+        email: "",
+        pan: "",
+        gstin: "",
+        creditLimit: 500000,
+        billingCycle: "NET-30",
+        discountPercent: 10,
+      });
+      load();
+    } catch {
+      toast.error("Unable to reach port 5000 backend.");
+    }
+  };
+
+  const handleRecordManualPayment = async (e) => {
+    e.preventDefault();
+    if (!paymentModalRow || !paymentForm.utrNumber.trim()) return;
+    try {
+      const res = await fetch(
+        `http://localhost:5000/api/b2b/clients/${encodeURIComponent(paymentModalRow._id)}/manual-payment`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(paymentForm),
+        }
+      );
+      if (res.ok) {
+        toast.success("Manual payment recorded & credit restored!");
+        setPaymentModalRow(null);
+        load();
+      } else {
+        toast.error("Failed to record payment");
+      }
+    } catch {
+      toast.error("Unable to reach port 5000 backend.");
+    }
   };
 
   const filtered = scopedItems.filter((u) => {
@@ -144,7 +286,16 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
       </div>
 
       <div className="kanchira-card w-full">
-        <div className="flex justify-end mb-4">
+        <div className="flex justify-end items-center gap-2 mb-4 flex-wrap">
+          {accountTypeFilter === "b2b" && (
+            <button
+              type="button"
+              onClick={() => setIsAddB2BOpen(true)}
+              className="px-3 py-1.5 rounded-lg border-0 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer"
+            >
+              + Add B2B Client
+            </button>
+          )}
           <input
             type="text"
             className="kanchira-input border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white"
@@ -207,10 +358,10 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
                     const ownerName =
                       row.fullName || `${row.firstName || ""} ${row.lastName || ""}`.trim() || row.name || "—";
                     const terms = b2bTerms[row._id] || {
-                      creditLimit: 500000,
-                      creditUsed: 0,
-                      billingCycle: "NET-30",
-                      rateDiscountPercent: 10,
+                      creditLimit: row.creditLimit ?? 500000,
+                      creditUsed: row.creditUsed ?? 0,
+                      billingCycle: row.billingCycle || "NET-30",
+                      rateDiscountPercent: row.discountPercent ?? 10,
                     };
                     return (
                       <tr key={row._id || idx} className="text-[11px]">
@@ -269,26 +420,51 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
                                 type="button"
                                 className="btn-icon bg-green-600 hover:bg-green-700 text-white"
                                 title="Approve & Grant Dashboard Access"
-                                onClick={() => handleApprove(row._id)}
+                                onClick={() => handleApprove(row)}
                               >
                                 <i className="fa fa-check text-xs" />
                               </button>
                             )}
-                            {accountTypeFilter === "b2b" && (
+                            {isApproved && accountTypeFilter === "b2b" && (
                               <button
                                 type="button"
-                                className="btn-icon bg-indigo-600 hover:bg-indigo-700 text-white"
-                                title="Edit Credit Limit & Rate Card"
-                                onClick={() => handleOpenTermsModal(row)}
+                                className="btn-icon bg-amber-500 hover:bg-amber-600 text-white"
+                                title="Suspend Client"
+                                onClick={() => handleReject(row)}
                               >
-                                <i className="fa fa-sliders text-xs" />
+                                <i className="fa fa-pause text-xs" />
                               </button>
+                            )}
+                            {accountTypeFilter === "b2b" && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn-icon bg-indigo-600 hover:bg-indigo-700 text-white"
+                                  title="Edit Credit Limit & Rate Card"
+                                  onClick={() => handleOpenTermsModal(row)}
+                                >
+                                  <i className="fa fa-sliders text-xs" />
+                                </button>
+                                {row.isB2BBackendRecord && (
+                                  <button
+                                    type="button"
+                                    className="btn-icon bg-emerald-600 hover:bg-emerald-700 text-white"
+                                    title="Record Manual UTR Payment"
+                                    onClick={() => {
+                                      setPaymentForm({ utrNumber: "", amount: terms.creditUsed || 0 });
+                                      setPaymentModalRow(row);
+                                    }}
+                                  >
+                                    <i className="fa fa-indian-rupee-sign text-xs" />
+                                  </button>
+                                )}
+                              </>
                             )}
                             <button
                               type="button"
                               className="btn-danger btn-icon"
                               title="Delete"
-                              onClick={() => handleDelete(row._id)}
+                              onClick={() => handleDelete(row)}
                             >
                               <i className="fa fa-trash text-xs" />
                             </button>
@@ -303,6 +479,221 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
           </div>
         )}
       </div>
+
+      {isAddB2BOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setIsAddB2BOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-slate-900">Add B2B Corporate Client</h3>
+              <button
+                type="button"
+                className="text-slate-400 hover:text-slate-600 text-xl border-0 bg-transparent cursor-pointer"
+                onClick={() => setIsAddB2BOpen(false)}
+              >
+                &times;
+              </button>
+            </div>
+            <form onSubmit={handleAddB2BClient} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Account Type</label>
+                  <select
+                    className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    value={addB2BForm.accountType}
+                    onChange={(e) => setAddB2BForm((p) => ({ ...p, accountType: e.target.value }))}
+                  >
+                    <option value="PRIMARY">PRIMARY (GST)</option>
+                    <option value="SECONDARY">SECONDARY (Non-GST)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Billing Cycle</label>
+                  <select
+                    className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    value={addB2BForm.billingCycle}
+                    onChange={(e) => setAddB2BForm((p) => ({ ...p, billingCycle: e.target.value }))}
+                  >
+                    <option value="PREPAID">PREPAID</option>
+                    <option value="NET-15">NET-15</option>
+                    <option value="NET-30">NET-30</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Business Name *</label>
+                  <input
+                    type="text"
+                    required
+                    className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    value={addB2BForm.businessName}
+                    onChange={(e) => setAddB2BForm((p) => ({ ...p, businessName: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Owner Name *</label>
+                  <input
+                    type="text"
+                    required
+                    className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    value={addB2BForm.ownerName}
+                    onChange={(e) => setAddB2BForm((p) => ({ ...p, ownerName: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Mobile *</label>
+                  <input
+                    type="text"
+                    required
+                    className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    value={addB2BForm.mobile}
+                    onChange={(e) => setAddB2BForm((p) => ({ ...p, mobile: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+                  <input
+                    type="email"
+                    required
+                    className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    value={addB2BForm.email}
+                    onChange={(e) => setAddB2BForm((p) => ({ ...p, email: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">PAN *</label>
+                  <input
+                    type="text"
+                    required
+                    className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    value={addB2BForm.pan}
+                    onChange={(e) => setAddB2BForm((p) => ({ ...p, pan: e.target.value.toUpperCase() }))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">GSTIN (Optional for Secondary)</label>
+                  <input
+                    type="text"
+                    className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    value={addB2BForm.gstin}
+                    onChange={(e) => setAddB2BForm((p) => ({ ...p, gstin: e.target.value.toUpperCase() }))}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Credit Limit (₹)</label>
+                  <input
+                    type="number"
+                    className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    value={addB2BForm.creditLimit}
+                    onChange={(e) => setAddB2BForm((p) => ({ ...p, creditLimit: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Rate Card Discount (%)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={50}
+                    className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    value={addB2BForm.discountPercent}
+                    onChange={(e) => setAddB2BForm((p) => ({ ...p, discountPercent: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 bg-white cursor-pointer"
+                  onClick={() => setIsAddB2BOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg border-0 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer"
+                >
+                  Save B2B Client
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {paymentModalRow && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setPaymentModalRow(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-slate-900">
+                Record Manual Payment — {paymentModalRow.businessName || paymentModalRow.fullName}
+              </h3>
+              <button
+                type="button"
+                className="text-slate-400 hover:text-slate-600 text-xl border-0 bg-transparent cursor-pointer"
+                onClick={() => setPaymentModalRow(null)}
+              >
+                &times;
+              </button>
+            </div>
+            <form onSubmit={handleRecordManualPayment} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">UTR / Bank Reference *</label>
+                <input
+                  type="text"
+                  required
+                  className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                  value={paymentForm.utrNumber}
+                  onChange={(e) => setPaymentForm((p) => ({ ...p, utrNumber: e.target.value }))}
+                  placeholder="e.g. UTR436492018374"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Amount Settled (₹)</label>
+                <input
+                  type="number"
+                  required
+                  className="kanchira-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                  value={paymentForm.amount}
+                  onChange={(e) => setPaymentForm((p) => ({ ...p, amount: e.target.value }))}
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 bg-white cursor-pointer"
+                  onClick={() => setPaymentModalRow(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg border-0 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer"
+                >
+                  Mark Paid &amp; Restore Credit
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {editingTermsRow && (
         <div
