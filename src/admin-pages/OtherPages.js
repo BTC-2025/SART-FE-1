@@ -473,8 +473,26 @@ export function AllUsers() {
   const load = async () => {
     setLoading(true);
     try {
-      const r = await getAllUsers();
-      setData(Array.isArray(r.data?.users) ? r.data.users : []);
+      const [legacyRes, localRes] = await Promise.allSettled([
+        getAllUsers(),
+        fetch('/api/superadmin/users').then((res) => res.json()),
+      ]);
+      const legacyUsers =
+        legacyRes.status === 'fulfilled' && Array.isArray(legacyRes.value?.data?.users)
+          ? legacyRes.value.data.users
+          : [];
+      const localUsers =
+        localRes.status === 'fulfilled' && Array.isArray(localRes.value?.users)
+          ? localRes.value.users
+          : [];
+      const byKey = new Map();
+      [...legacyUsers, ...localUsers].forEach((u) => {
+        const uid = u.userId || u._id || u.id || u.email || u.phone;
+        if (!uid) return;
+        const prev = byKey.get(uid) || {};
+        byKey.set(uid, { ...prev, ...u, userId: u.userId || u._id || u.id || prev.userId });
+      });
+      setData(Array.from(byKey.values()));
     } catch {
       toast.error("Failed to load users.");
     } finally {
@@ -500,17 +518,35 @@ export function AllUsers() {
 
   const columns = [
     {
+      key: "userId",
+      label: "User ID",
+      searchable: true,
+      render: (r) => (
+        <span className="font-mono text-xs font-bold text-indigo-700">
+          {r.userId || r._id || r.id || "—"}
+        </span>
+      ),
+    },
+    {
       key: "name",
       label: "Name",
       searchable: true,
       render: (r) => (
         <div className="flex items-center gap-2">
-          <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-            style={{ backgroundColor: "#52378A" }}
-          >
-            {(r.name || r.phone || "?")[0].toUpperCase()}
-          </div>
+          {r.avatar ? (
+            <img
+              src={r.avatar}
+              alt={r.name || "User"}
+              className="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-slate-200"
+            />
+          ) : (
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+              style={{ backgroundColor: "#52378A" }}
+            >
+              {(r.name || r.phone || "?")[0].toUpperCase()}
+            </div>
+          )}
           <span className="font-medium">{r.name || "—"}</span>
         </div>
       ),

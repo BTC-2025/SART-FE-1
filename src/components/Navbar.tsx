@@ -118,6 +118,27 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
+    if (!userSession) return;
+    const uid =
+      userSession.userId ||
+      userSession.id ||
+      userSession._id ||
+      `USR-${String(userSession.phone || userSession.email || '001').replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase()}`;
+    fetch('/api/superadmin/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: uid,
+        name: userSession.name || userSession.fullName || '',
+        email: userSession.email || userSession.primaryEmail || '',
+        phone: userSession.phone || '',
+        avatar: userSession.avatar || '',
+        createdAt: userSession.createdAt,
+      }),
+    }).catch(() => {});
+  }, [userSession]);
+
+  useEffect(() => {
     try {
       if (typeof window !== 'undefined') {
         const stored = localStorage.getItem('sart_captain_session');
@@ -644,6 +665,17 @@ export default function Navbar() {
                         setUserSession(updated);
                         localStorage.setItem('sart_user_session', JSON.stringify(updated));
                         window.dispatchEvent(new CustomEvent('user-photo-updated', { detail: base64 }));
+                        fetch('/api/superadmin/users', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            userId: updated.userId || updated.id || updated._id,
+                            name: updated.name || updated.fullName,
+                            email: updated.email || updated.primaryEmail,
+                            phone: updated.phone,
+                            avatar: base64,
+                          }),
+                        }).catch(() => {});
                       };
                       reader.readAsDataURL(file);
                     }} />
@@ -652,6 +684,9 @@ export default function Navbar() {
                 <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#111827' }}>
                   {userSession.name || userSession.fullName || '—'}
                 </h3>
+                <p style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 700, color: '#2563eb' }}>
+                  User ID : {userSession.userId || userSession.id || userSession._id || `USR-${String(userSession.phone || userSession.email || '001').replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase()}`}
+                </p>
                 <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#4b5563' }}>
                   Email Id : {userSession.email || userSession.primaryEmail || '—'}
                 </p>
