@@ -52,6 +52,47 @@ export default function Login() {
     }
     setLoading(true);
     try {
+      // 1. Check SuperAdmin-provisioned RBAC admins first (/api/admin/rbac)
+      try {
+        const rbacRes = await fetch('/api/admin/rbac', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'ADMIN_LOGIN',
+            email: form.email.trim().toLowerCase(),
+            password: form.password,
+          }),
+        });
+        const rbacData = await rbacRes.json().catch(() => ({}));
+        if (rbacRes.ok && rbacData?.success && rbacData?.token && rbacData?.admin) {
+          localStorage.removeItem('superadmin_token');
+          localStorage.removeItem('superadmin');
+          login({
+            ...rbacData,
+            email: rbacData.admin.email,
+            name: rbacData.admin.name,
+            role: rbacData.admin.role || 'ADMIN',
+            adminRole: rbacData.admin.adminRole,
+            department: rbacData.admin.department,
+            permissions: rbacData.admin.permissions || [],
+            assignedVehicleTypes: rbacData.admin.assignedVehicleTypes || ['ALL'],
+          });
+          toast.success('Login successful!');
+          const firstPath =
+            Array.isArray(rbacData.admin.allowedPaths) && rbacData.admin.allowedPaths.length > 0
+              ? rbacData.admin.allowedPaths[0]
+              : '/dashboard';
+          navigate(firstPath);
+          return;
+        }
+        if (rbacRes.status === 401 || rbacRes.status === 403) {
+          toast.error(rbacData?.message || 'Invalid email or password.');
+          return;
+        }
+      } catch {
+        // fall through to legacy loginAdmin
+      }
+
       const { data } = await loginAdmin(form);
       if (data?.responseCode !== 200 || !data?.token) {
         toast.error(data?.error || data?.message || 'Invalid email or password.');

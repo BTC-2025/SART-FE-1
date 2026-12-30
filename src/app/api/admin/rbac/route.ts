@@ -83,6 +83,50 @@ export async function POST(req: NextRequest) {
     const store = readStore();
     const now = new Date().toISOString();
 
+    if (action === 'ADMIN_LOGIN') {
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      const admin = store.admins.find((a) => String(a.email || '').toLowerCase() === email);
+      if (!admin) {
+        return NextResponse.json({ success: false, message: 'Admin not found' }, { status: 404 });
+      }
+      if (admin.isActive === false) {
+        return NextResponse.json({ success: false, message: 'This admin account is disabled.' }, { status: 403 });
+      }
+      if (admin.password && admin.password !== password) {
+        return NextResponse.json({ success: false, message: 'Invalid email or password.' }, { status: 401 });
+      }
+      const sessionId = `SES-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+      store.presence.unshift({
+        sessionId,
+        adminEmail: admin.email,
+        adminName: admin.name,
+        adminRole: admin.adminRole || 'ADMIN',
+        loginAt: now,
+        logoutAt: null,
+        currentStatus: 'ACTIVE',
+        lastStateChangedAt: now,
+        lastHeartbeatAt: now,
+        totalActiveSeconds: 0,
+        totalInactiveSeconds: 0,
+        stateHistory: [{ status: 'ACTIVE', reason: 'LOGIN', at: now }],
+      });
+      store.presence = store.presence.slice(0, 100);
+      writeStore(store);
+
+      const template = (ADMIN_ROLE_TEMPLATES as Record<string, any>)[admin.adminRole] || {};
+      return NextResponse.json({
+        success: true,
+        responseCode: 200,
+        token: `rbac-admin-${admin.id}`,
+        sessionId,
+        admin: {
+          ...admin,
+          allowedPaths: template.allowedPaths || ['/dashboard'],
+        },
+      });
+    }
+
     if (action === 'CREATE_ADMIN') {
       const name = String(body.name || '').trim();
       const email = String(body.email || '').trim().toLowerCase();
