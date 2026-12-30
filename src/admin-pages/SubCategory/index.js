@@ -193,11 +193,13 @@ export function SubCategoryList() {
                   className="btn-edit btn-icon"
                   onClick={() => {
                     const p = window.location.pathname;
-                    const target = p.includes("/superadmin/dashboard")
-                      ? `/superadmin/dashboard/New/category/sub-category/edit?id=${row._id}`
-                      : p.includes("/dashboard/New")
-                        ? `/dashboard/New/category/sub-category/edit?id=${row._id}`
-                        : "/dashboard/sub-category/update";
+                    const target = p.includes("/superadmin/vehicles-services")
+                      ? `/superadmin/vehicles-services/catalog-subcategory/edit?id=${row._id}`
+                      : p.includes("/superadmin/dashboard")
+                        ? `/superadmin/dashboard/New/category/sub-category/edit?id=${row._id}`
+                        : p.includes("/dashboard/New")
+                          ? `/dashboard/New/category/sub-category/edit?id=${row._id}`
+                          : "/dashboard/sub-category/update";
                     navigate(target, {
                       state: { item: row },
                     });
@@ -496,7 +498,18 @@ export function SubCategoryCreate() {
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => navigate(window.location.pathname.startsWith("/dashboard/New") ? "/dashboard/New/category/sub-category" : "/dashboard/sub-category")}
+              onClick={() => {
+                const p = window.location.pathname;
+                navigate(
+                  p.includes("/superadmin/vehicles-services")
+                    ? "/superadmin/vehicles-services/catalog-subcategory"
+                    : p.includes("/superadmin/dashboard")
+                      ? "/superadmin/dashboard/New/category/sub-category"
+                      : p.startsWith("/dashboard/New")
+                        ? "/dashboard/New/category/sub-category"
+                        : "/dashboard/sub-category"
+                );
+              }}
             >
               Back
             </button>
@@ -629,7 +642,16 @@ export function SubCategoryUpdate() {
     try {
       await updateSubCategory(form);
       toast.success("Updated!");
-      navigate(window.location.pathname.startsWith("/dashboard/New") ? "/dashboard/New/category/sub-category" : "/dashboard/sub-category");
+      const p = window.location.pathname;
+      navigate(
+        p.includes("/superadmin/vehicles-services")
+          ? "/superadmin/vehicles-services/catalog-subcategory"
+          : p.includes("/superadmin/dashboard")
+            ? "/superadmin/dashboard/New/category/sub-category"
+            : p.startsWith("/dashboard/New")
+              ? "/dashboard/New/category/sub-category"
+              : "/dashboard/sub-category"
+      );
     } catch {
       toast.error("Failed to update.");
     } finally {
@@ -643,7 +665,13 @@ export function SubCategoryUpdate() {
         No data found.{" "}
         <button
           className="text-red-700 underline"
-          onClick={() => navigate("/dashboard/sub-category")}
+          onClick={() =>
+            navigate(
+              window.location.pathname.includes("/superadmin/vehicles-services")
+                ? "/superadmin/vehicles-services/catalog-subcategory"
+                : "/dashboard/sub-category"
+            )
+          }
         >
           Go back
         </button>
@@ -824,7 +852,18 @@ export function SubCategoryUpdate() {
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => navigate(window.location.pathname.startsWith("/dashboard/New") ? "/dashboard/New/category/sub-category" : "/dashboard/sub-category")}
+              onClick={() => {
+                const p = window.location.pathname;
+                navigate(
+                  p.includes("/superadmin/vehicles-services")
+                    ? "/superadmin/vehicles-services/catalog-subcategory"
+                    : p.includes("/superadmin/dashboard")
+                      ? "/superadmin/dashboard/New/category/sub-category"
+                      : p.startsWith("/dashboard/New")
+                        ? "/dashboard/New/category/sub-category"
+                        : "/dashboard/sub-category"
+                );
+              }}
             >
               Back
             </button>

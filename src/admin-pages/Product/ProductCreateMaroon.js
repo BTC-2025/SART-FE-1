@@ -917,7 +917,15 @@ export default function ProductCreateMaroon() {
         await createProduct(payload);
         toast.success(status === "draft" ? "Product saved as draft" : "Product created successfully");
       }
-      navigate("/dashboard/New/category/sub-category/products");
+      const p = window.location.pathname;
+      const listPath = p.includes("/superadmin/vehicles-services/new-vehicles-catalog")
+        ? "/superadmin/vehicles-services/new-vehicles-catalog"
+        : p.includes("/superadmin/vehicles-services/catalog-products")
+          ? "/superadmin/vehicles-services/catalog-products"
+          : p.includes("/superadmin/dashboard")
+            ? "/superadmin/dashboard/New/category/sub-category/products"
+            : "/dashboard/New/category/sub-category/products";
+      navigate(listPath);
     } catch (err) {
       toast.error(err?.response?.data?.message || "Failed to create product");
     } finally {
@@ -995,7 +1003,15 @@ export default function ProductCreateMaroon() {
                 await createProduct(payload);
                 toast.success("Bus product published!");
               }
-              navigate("/dashboard/New/category/sub-category/products");
+              const p = window.location.pathname;
+      const listPath = p.includes("/superadmin/vehicles-services/new-vehicles-catalog")
+        ? "/superadmin/vehicles-services/new-vehicles-catalog"
+        : p.includes("/superadmin/vehicles-services/catalog-products")
+          ? "/superadmin/vehicles-services/catalog-products"
+          : p.includes("/superadmin/dashboard")
+            ? "/superadmin/dashboard/New/category/sub-category/products"
+            : "/dashboard/New/category/sub-category/products";
+      navigate(listPath);
             } catch (err) {
               console.error("Bus submit error:", err);
               const msg = err?.response?.data?.message || err?.message;
@@ -1023,7 +1039,15 @@ export default function ProductCreateMaroon() {
                 await createProduct(payload);
                 toast.success("Truck product published!");
               }
-              navigate("/dashboard/New/category/sub-category/products");
+              const p = window.location.pathname;
+      const listPath = p.includes("/superadmin/vehicles-services/new-vehicles-catalog")
+        ? "/superadmin/vehicles-services/new-vehicles-catalog"
+        : p.includes("/superadmin/vehicles-services/catalog-products")
+          ? "/superadmin/vehicles-services/catalog-products"
+          : p.includes("/superadmin/dashboard")
+            ? "/superadmin/dashboard/New/category/sub-category/products"
+            : "/dashboard/New/category/sub-category/products";
+      navigate(listPath);
             } catch (err) {
               toast.error(
                 err?.response?.data?.message ||
@@ -1053,7 +1077,15 @@ export default function ProductCreateMaroon() {
                 await createProduct(payload);
                 toast.success("Bike product published!");
               }
-              navigate("/dashboard/New/category/sub-category/products");
+              const p = window.location.pathname;
+      const listPath = p.includes("/superadmin/vehicles-services/new-vehicles-catalog")
+        ? "/superadmin/vehicles-services/new-vehicles-catalog"
+        : p.includes("/superadmin/vehicles-services/catalog-products")
+          ? "/superadmin/vehicles-services/catalog-products"
+          : p.includes("/superadmin/dashboard")
+            ? "/superadmin/dashboard/New/category/sub-category/products"
+            : "/dashboard/New/category/sub-category/products";
+      navigate(listPath);
             } catch {
               toast.error(editItem?._id ? "Failed to update bike product." : "Failed to publish bike product.");
             }
@@ -1079,7 +1111,15 @@ export default function ProductCreateMaroon() {
                 await createProduct(payload);
                 toast.success("Car product published!");
               }
-              navigate("/dashboard/New/category/sub-category/products");
+              const p = window.location.pathname;
+      const listPath = p.includes("/superadmin/vehicles-services/new-vehicles-catalog")
+        ? "/superadmin/vehicles-services/new-vehicles-catalog"
+        : p.includes("/superadmin/vehicles-services/catalog-products")
+          ? "/superadmin/vehicles-services/catalog-products"
+          : p.includes("/superadmin/dashboard")
+            ? "/superadmin/dashboard/New/category/sub-category/products"
+            : "/dashboard/New/category/sub-category/products";
+      navigate(listPath);
             } catch {
               toast.error(editItem?._id ? "Failed to update car product." : "Failed to publish car product.");
             }
@@ -1103,7 +1143,15 @@ export default function ProductCreateMaroon() {
                 await createProduct(payload);
                 toast.success("Commercial vehicle published!");
               }
-              navigate("/dashboard/New/category/sub-category/products");
+              const p = window.location.pathname;
+      const listPath = p.includes("/superadmin/vehicles-services/new-vehicles-catalog")
+        ? "/superadmin/vehicles-services/new-vehicles-catalog"
+        : p.includes("/superadmin/vehicles-services/catalog-products")
+          ? "/superadmin/vehicles-services/catalog-products"
+          : p.includes("/superadmin/dashboard")
+            ? "/superadmin/dashboard/New/category/sub-category/products"
+            : "/dashboard/New/category/sub-category/products";
+      navigate(listPath);
             } catch {
               toast.error(editItem?._id ? "Failed to update commercial vehicle." : "Failed to publish commercial vehicle.");
             }

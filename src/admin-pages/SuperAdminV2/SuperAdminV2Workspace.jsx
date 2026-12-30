@@ -38,8 +38,8 @@ import UnifiedOrdersPage from '../UnifiedOrdersPage';
 import RideTransitOrdersPage from '../RideTransitOrdersPage';
 import TatkalMonitor from '../Tatkal/TatkalMonitor';
 import { AllUsers, Reviews, Orders, CouponCodes } from '../OtherPages';
-import { CategoryList, CategoryCreate } from '../Category';
-import { SubCategoryList, SubCategoryCreate } from '../SubCategory';
+import { CategoryList, CategoryCreate, CategoryUpdate } from '../Category';
+import { SubCategoryList, SubCategoryCreate, SubCategoryUpdate } from '../SubCategory';
 import { ProductList } from '../Product';
 import ProductCreateMaroon from '../Product/ProductCreateMaroon';
 
@@ -60,6 +60,9 @@ const WAREHOUSE_BAYS = ['Receiving', 'Storage', 'Packing', 'LOADING', 'SHIPPED']
 export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onNavigate, customContent = null }) {
   const location = useLocation();
   const isCreateAction = location.pathname.toLowerCase().endsWith('/create');
+  const isEditAction =
+    location.pathname.toLowerCase().endsWith('/edit') ||
+    location.pathname.toLowerCase().endsWith('/update');
   const activeGroup = SUPERADMIN_V2_GROUPS.find((g) => g.id === activeMain) || SUPERADMIN_V2_GROUPS[0];
   const activeItem = activeGroup.items.find((it) => it.id === activeSub) || activeGroup.items[0];
 
@@ -1495,12 +1498,12 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
 
       // ── 10. VEHICLES MARKETPLACE & SERVICES ──
       case 'catalog-category':
-        return isCreateAction ? <CategoryCreate /> : <CategoryList />;
+        return isCreateAction ? <CategoryCreate /> : isEditAction ? <CategoryUpdate /> : <CategoryList />;
       case 'catalog-subcategory':
-        return isCreateAction ? <SubCategoryCreate /> : <SubCategoryList />;
+        return isCreateAction ? <SubCategoryCreate /> : isEditAction ? <SubCategoryUpdate /> : <SubCategoryList />;
       case 'catalog-products':
       case 'new-vehicles-catalog':
-        return isCreateAction ? <ProductCreateMaroon /> : <ProductList />;
+        return (isCreateAction || isEditAction) ? <ProductCreateMaroon /> : <ProductList />;
       case 'used-vehicles-queue':
         return <UsedVehiclesManager />;
       case 'spare-parts':

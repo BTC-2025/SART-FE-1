@@ -158,7 +158,9 @@ export function CategoryList() {
               <>
                 <button className="btn-edit btn-icon" onClick={() => {
                   const p = window.location.pathname.toLowerCase();
-                  if (p.includes('/superadmin')) {
+                  if (p.includes('/superadmin/vehicles-services')) {
+                    navigate('/superadmin/vehicles-services/catalog-category/edit', { state: { item: row } });
+                  } else if (p.includes('/superadmin')) {
                     navigate('/superadmin/dashboard/New/category/update', { state: { item: row } });
                   } else {
                     navigate(p.includes('/dashboard/new') ? '/dashboard/New/category/update' : '/dashboard/category/update', { state: { item: row } });
@@ -309,15 +311,31 @@ export function CategoryUpdate() {
         slug: createCategorySlug(form.name, form.brandName),
       });
       toast.success('Category updated!');
-      navigate(window.location.pathname.startsWith('/dashboard/New') ? '/dashboard/New/category' : '/dashboard/category');
+      const p = window.location.pathname.toLowerCase();
+      navigate(
+        p.includes('/superadmin/vehicles-services')
+          ? '/superadmin/vehicles-services/catalog-category'
+          : p.includes('/superadmin/dashboard')
+            ? '/superadmin/dashboard/New/category'
+            : p.startsWith('/dashboard/new')
+              ? '/dashboard/New/category'
+              : '/dashboard/category'
+      );
     } catch { toast.error('Failed to update category.'); }
     finally { setLoading(false); }
   };
 
+  const backTarget = (() => {
+    const p = window.location.pathname.toLowerCase();
+    if (p.includes('/superadmin/vehicles-services')) return '/superadmin/vehicles-services/catalog-category';
+    if (p.includes('/superadmin/dashboard')) return '/superadmin/dashboard/New/category';
+    return p.startsWith('/dashboard/new') ? '/dashboard/New/category' : '/dashboard/category';
+  })();
+
   return (
     <div>
-      <PageHeader title="Update Category" backPath="/dashboard/category" navigate={navigate} />
-      <FormCard title="Edit Category" onSubmit={handleSubmit} onCancel={() => navigate(window.location.pathname.startsWith('/dashboard/New') ? '/dashboard/New/category' : '/dashboard/category')} submitLabel="Update Category" loading={loading}>
+      <PageHeader title="Update Category" backPath={backTarget} navigate={navigate} />
+      <FormCard title="Edit Category" onSubmit={handleSubmit} onCancel={() => navigate(backTarget)} submitLabel="Update Category" loading={loading}>
         <Field label="Vehicle Type" required error={errors.name}>
           <VehicleTypeCombobox
             value={form.name}

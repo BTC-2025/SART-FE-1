@@ -475,9 +475,13 @@ export function ProductList() {
                   className="btn-icon bg-blue-500 hover:bg-blue-600"
                   onClick={() => {
                     const p = window.location.pathname;
-                    const base = p.includes("/superadmin/dashboard")
-                      ? "/superadmin/dashboard/New/category/sub-category/products/edit"
-                      : "/dashboard/New/category/sub-category/products/edit";
+                    const base = p.includes("/superadmin/vehicles-services/new-vehicles-catalog")
+                      ? "/superadmin/vehicles-services/new-vehicles-catalog/edit"
+                      : p.includes("/superadmin/vehicles-services/catalog-products")
+                        ? "/superadmin/vehicles-services/catalog-products/edit"
+                        : p.includes("/superadmin/dashboard")
+                          ? "/superadmin/dashboard/New/category/sub-category/products/edit"
+                          : "/dashboard/New/category/sub-category/products/edit";
                     navigate(`${base}?id=${row._id}`, {
                       state: { item: row, mode: "view" },
                     });
@@ -491,9 +495,13 @@ export function ProductList() {
                   className="btn-edit btn-icon"
                   onClick={() => {
                     const p = window.location.pathname;
-                    const base = p.includes("/superadmin/dashboard")
-                      ? "/superadmin/dashboard/New/category/sub-category/products/edit"
-                      : "/dashboard/New/category/sub-category/products/edit";
+                    const base = p.includes("/superadmin/vehicles-services/new-vehicles-catalog")
+                      ? "/superadmin/vehicles-services/new-vehicles-catalog/edit"
+                      : p.includes("/superadmin/vehicles-services/catalog-products")
+                        ? "/superadmin/vehicles-services/catalog-products/edit"
+                        : p.includes("/superadmin/dashboard")
+                          ? "/superadmin/dashboard/New/category/sub-category/products/edit"
+                          : "/dashboard/New/category/sub-category/products/edit";
                     navigate(`${base}?id=${row._id}`, {
                       state: { item: row, mode: "edit" },
                     });
