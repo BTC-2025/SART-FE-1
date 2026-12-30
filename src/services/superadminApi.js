@@ -12,18 +12,10 @@ superadminApi.interceptors.request.use((config) => {
   return config;
 });
 
+// Keep Super Admin on the current page; only explicit Logout clears the session
 superadminApi.interceptors.response.use(
   (res) => res,
-  (err) => {
-    const status = err.response?.status;
-    if (status === 401 || status === 403) {
-      localStorage.removeItem("superadmin_token");
-      localStorage.removeItem("superadmin");
-      const prefix = window.location.pathname.startsWith("/AdminSart") ? "/AdminSart" : "";
-      window.location.href = `${prefix}/superadmin/login`;
-    }
-    return Promise.reject(err);
-  },
+  (err) => Promise.reject(err),
 );
 
 // ── AUTH ─────────────────────────────────────────────────────────

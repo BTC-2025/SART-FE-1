@@ -193,6 +193,9 @@ export default function BerthSwapModal({
     : TRAIN_BERTH_OPTIONS;
 
   const [swappedSeatDisplay, setSwappedSeatDisplay] = useState<string | null>(null);
+  const [swapType, setSwapType] = useState<'SINGLE' | 'GROUP' | 'CROSS_COACH' | 'UPGRADE_SPLIT'>('SINGLE');
+  const [swapScope, setSwapScope] = useState<'SAME_COACH' | 'ADJACENT_COACH' | 'ANY_IN_CLASS'>('SAME_COACH');
+  const [splitFeeAmount, setSplitFeeAmount] = useState('0');
   const [desiredBerth, setDesiredBerth] = useState(options[0]);
   const [desiredSeatNumber, setDesiredSeatNumber] = useState('');
   const [note, setNote] = useState('');
@@ -268,6 +271,9 @@ export default function BerthSwapModal({
           currentBerthType: actualBerthType,
           desiredBerth,
           desiredSeatNumber,
+          swapType,
+          swapScope,
+          splitFeeAmount: Number(splitFeeAmount) || 0,
           note,
         }),
       });
@@ -459,6 +465,50 @@ export default function BerthSwapModal({
             <h3 className="text-sm font-bold text-slate-900">
               Post a {unitLabel} Swap Request
             </h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Swap Type
+                </label>
+                <select
+                  value={swapType}
+                  onChange={(e) => setSwapType(e.target.value as any)}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                >
+                  <option value="SINGLE">Single Seat / Berth</option>
+                  <option value="GROUP">Multi-Seat / Group (2+)</option>
+                  <option value="CROSS_COACH">Cross-Coach / Deck</option>
+                  <option value="UPGRADE_SPLIT">Cross-Preference (Split Fee)</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Swap Scope / Range
+                </label>
+                <select
+                  value={swapScope}
+                  onChange={(e) => setSwapScope(e.target.value as any)}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                >
+                  <option value="SAME_COACH">Same Coach / Deck ({defaultCoach})</option>
+                  <option value="ADJACENT_COACH">Adjacent Coach / Deck</option>
+                  <option value="ANY_IN_CLASS">Any Coach in Same Class</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Split / Diff Fee (₹)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={splitFeeAmount}
+                  onChange={(e) => setSplitFeeAmount(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                  placeholder="0"
+                />
+              </div>
+            </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">

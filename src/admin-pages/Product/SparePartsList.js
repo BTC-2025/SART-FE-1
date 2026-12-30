@@ -9,6 +9,8 @@ const INITIAL_FORM = {
   brand: "",
   model: "",
   name: "",
+  productNumber: "",
+  warranty: "",
   category: "Engine & Electricals",
   price: "",
   stock: "10",
@@ -83,7 +85,7 @@ export default function SparePartsList() {
       if (filterModel !== "All" && m !== filterModel) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
-        const hay = `${t} ${b} ${m} ${item.name || ""} ${item.category || ""}`.toLowerCase();
+        const hay = `${t} ${b} ${m} ${item.name || ""} ${item.productNumber || item.partNumber || item.sku || ""} ${item.warranty || ""} ${item.category || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -93,7 +95,9 @@ export default function SparePartsList() {
   const visibleItems = filtered.slice(0, pageSize);
 
   const openCreate = () => {
-    navigate("/dashboard/spare-parts/products/CreateProduct");
+    setEditingId(null);
+    setForm(INITIAL_FORM);
+    setShowModal(true);
   };
 
   const openEdit = (item) => {
@@ -103,6 +107,8 @@ export default function SparePartsList() {
       brand: item.brand || item.vehicleBrand || "",
       model: item.model || item.vehicleModel || "",
       name: item.name || "",
+      productNumber: item.productNumber || item.partNumber || item.sku || "",
+      warranty: item.warranty || item.warrantyPeriod || "",
       category: item.category || "Engine & Electricals",
       price: String(item.price || ""),
       stock: String(item.stock ?? "10"),
@@ -157,19 +163,72 @@ export default function SparePartsList() {
   };
 
   return (
-    <div>
-      <div className="page-header">
-        <h1 className="page-title">Product List</h1>
-        <button type="button" className="btn-primary" onClick={openCreate}>
-          <i className="fa fa-plus mr-2" /> Create Product
+    <div style={{ width: "100%" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "16px",
+          flexWrap: "wrap",
+          gap: "12px",
+        }}
+      >
+        <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 700, color: "#0f172a" }}>
+          Spare Parts List
+        </h2>
+        <button
+          type="button"
+          onClick={openCreate}
+          style={{
+            background: "linear-gradient(135deg, #6d28d9, #4f46e5)",
+            color: "#ffffff",
+            border: "none",
+            borderRadius: "999px",
+            padding: "9px 18px",
+            fontSize: "13px",
+            fontWeight: 600,
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            boxShadow: "0 4px 12px rgba(79, 70, 229, 0.25)",
+          }}
+        >
+          <i className="fa fa-plus" />
+          <span>Add Spare Part</span>
         </button>
       </div>
 
-      <div className="kanchira-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "14px",
+          padding: "18px",
+          boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            marginBottom: "16px",
+          }}
+        >
           <select
             className="kanchira-input"
-            style={{ width: "120px" }}
+            style={{
+              width: "120px",
+              padding: "7px 10px",
+              border: "1px solid #cbd5e1",
+              borderRadius: "8px",
+              fontSize: "13px",
+              background: "#ffffff",
+            }}
             value={pageSize}
             onChange={(e) => setPageSize(Number(e.target.value))}
           >
@@ -178,18 +237,22 @@ export default function SparePartsList() {
             <option value={50}>50 / page</option>
           </select>
 
-          <div className="flex flex-wrap items-center gap-2">
-
-
-            <input
-              type="text"
-              className="kanchira-input"
-              style={{ width: "200px" }}
-              placeholder="Search spare parts..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+          <input
+            type="text"
+            className="kanchira-input"
+            style={{
+              width: "240px",
+              maxWidth: "100%",
+              padding: "7px 12px",
+              border: "1px solid #cbd5e1",
+              borderRadius: "8px",
+              fontSize: "13px",
+              background: "#ffffff",
+            }}
+            placeholder="Search spare parts..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
 
         {loading ? (
@@ -206,66 +269,128 @@ export default function SparePartsList() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="kanchira-table">
+          <div style={{ overflowX: "auto", width: "100%" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
               <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Image</th>
-                  <th>Type</th>
-                  <th>Vehicle Brand</th>
-                  <th>Vehicle Model</th>
-                  <th>Product Name</th>
-                  <th>Part Category</th>
-                  <th>Price</th>
-                  <th>Stock</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                <tr
+                  style={{
+                    background: "#f8fafc",
+                    borderBottom: "1px solid #e2e8f0",
+                    color: "#475569",
+                    fontSize: "11.5px",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.03em",
+                  }}
+                >
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Image</th>
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Vehicle Type</th>
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Vehicle Brand</th>
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Vehicle Model</th>
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Spare Part Name</th>
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Product Number</th>
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Warranty</th>
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Price</th>
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Stock</th>
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Status</th>
+                  <th style={{ padding: "11px 12px", textAlign: "left", whiteSpace: "nowrap" }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleItems.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="text-center py-8 text-gray-500">
-                      No spare parts found. Click "+ Create Product" or add from Business portal.
+                    <td colSpan={11} style={{ textAlign: "center", padding: "32px 16px", color: "#64748b" }}>
+                      No spare parts found. Click "+ Add Spare Part" or add from Business portal.
                     </td>
                   </tr>
                 ) : (
                   visibleItems.map((row, idx) => {
                     const rowId = row.id || row._id;
+                    const productNum = row.productNumber || row.partNumber || row.sku || row.id || "—";
+                    const warrantyVal = row.warranty || row.warrantyPeriod || "";
                     return (
-                      <tr key={rowId || idx}>
-                        <td>{idx + 1}</td>
-                        <td>
+                      <tr key={rowId || idx} style={{ borderBottom: "1px solid #f1f5f9", verticalAlign: "middle" }}>
+                        <td style={{ padding: "12px" }}>
                           {row.image ? (
                             <img
                               src={row.image}
                               alt={row.name}
-                              className="w-11 h-11 object-contain rounded border bg-white"
+                              style={{
+                                width: "44px",
+                                height: "44px",
+                                objectFit: "contain",
+                                borderRadius: "8px",
+                                border: "1px solid #e2e8f0",
+                                background: "#ffffff",
+                                padding: "2px",
+                              }}
                             />
                           ) : (
-                            <div className="w-11 h-11 rounded border bg-gray-100 flex items-center justify-center text-gray-400 text-xs">
+                            <div
+                              style={{
+                                width: "44px",
+                                height: "44px",
+                                borderRadius: "8px",
+                                border: "1px solid #e2e8f0",
+                                background: "#f8fafc",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                color: "#94a3b8",
+                                fontSize: "13px",
+                              }}
+                            >
                               <i className="fa fa-cog" />
                             </div>
                           )}
                         </td>
-                        <td>{row.vehicleType || row.type || "—"}</td>
-                        <td className="font-bold">{(row.brand || row.vehicleBrand || "—").toUpperCase()}</td>
-                        <td>{row.model || row.vehicleModel || row.compatibility || "—"}</td>
-                        <td className="font-medium">{row.name || "—"}</td>
-                        <td>{row.category || row.partCategory || row.subCategory || "—"}</td>
-                        <td>
-                          <div className="font-semibold">₹{Number(row.price || 0).toLocaleString("en-IN")}</div>
+                        <td style={{ padding: "12px", whiteSpace: "nowrap", textTransform: "capitalize", color: "#334155" }}>
+                          {row.vehicleType || row.type || "—"}
+                        </td>
+                        <td style={{ padding: "12px", fontWeight: 700, color: "#0f172a", whiteSpace: "nowrap" }}>
+                          {(row.brand || row.vehicleBrand || "—").toUpperCase()}
+                        </td>
+                        <td style={{ padding: "12px", color: "#334155", minWidth: "150px" }}>
+                          {row.model || row.vehicleModel || (Array.isArray(row.compatible) ? row.compatible.join(", ") : row.compatibility) || "—"}
+                        </td>
+                        <td style={{ padding: "12px", fontWeight: 600, color: "#0f172a", minWidth: "180px" }}>
+                          {row.name || "—"}
+                        </td>
+                        <td style={{ padding: "12px", fontFamily: "monospace", fontSize: "12px", color: "#475569", whiteSpace: "nowrap" }}>
+                          {productNum}
+                        </td>
+                        <td style={{ padding: "12px", whiteSpace: "nowrap" }}>
+                          {warrantyVal ? (
+                            <span
+                              style={{
+                                display: "inline-block",
+                                padding: "3px 10px",
+                                borderRadius: "999px",
+                                fontSize: "11.5px",
+                                fontWeight: 600,
+                                background: "#eff6ff",
+                                color: "#1d4ed8",
+                              }}
+                            >
+                              {warrantyVal}
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: "12px", color: "#94a3b8" }}>No Warranty</span>
+                          )}
+                        </td>
+                        <td style={{ padding: "12px", whiteSpace: "nowrap", fontWeight: 700, color: "#0f172a" }}>
+                          <div>₹{Number(row.price || 0).toLocaleString("en-IN")}</div>
                           {Number(row.totalPrice) > Number(row.price) && (
-                            <div className="text-xs text-gray-500">
-                              <span className="line-through mr-1">₹{Number(row.totalPrice).toLocaleString("en-IN")}</span>
+                            <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 500 }}>
+                              <span style={{ textDecoration: "line-through", marginRight: "4px" }}>
+                                ₹{Number(row.totalPrice).toLocaleString("en-IN")}
+                              </span>
                               {Number(row.discountPercent) > 0 && (
-                                <span className="text-green-700 font-semibold">({row.discountPercent}% off)</span>
+                                <span style={{ color: "#15803d", fontWeight: 600 }}>({row.discountPercent}% off)</span>
                               )}
                             </div>
                           )}
                         </td>
-                        <td>
+                        <td style={{ padding: "12px", whiteSpace: "nowrap", color: "#334155" }}>
                           {row.stock !== undefined && row.stock !== null
                             ? `${row.stock} pcs`
                             : row.quantity !== undefined
@@ -274,36 +399,79 @@ export default function SparePartsList() {
                                 ? "In Stock"
                                 : "0 pcs"}
                         </td>
-                        <td>
-                          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                        <td style={{ padding: "12px", whiteSpace: "nowrap" }}>
+                          <span
+                            style={{
+                              display: "inline-block",
+                              padding: "3px 10px",
+                              borderRadius: "999px",
+                              fontSize: "11.5px",
+                              fontWeight: 600,
+                              background: "#dcfce7",
+                              color: "#15803d",
+                            }}
+                          >
                             {row.status || "Active"}
                           </span>
                         </td>
-                        <td>
-                          <div className="flex items-center gap-1.5">
+                        <td style={{ padding: "12px", whiteSpace: "nowrap" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                             <button
                               type="button"
-                              className="btn-icon bg-blue-600 hover:bg-blue-700"
                               title="View"
                               onClick={() => setViewItem(row)}
+                              style={{
+                                width: "28px",
+                                height: "28px",
+                                borderRadius: "7px",
+                                border: "none",
+                                background: "#2563eb",
+                                color: "#ffffff",
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
                             >
-                              <i className="fa fa-eye text-xs" />
+                              <i className="fa fa-eye" style={{ fontSize: "12px" }} />
                             </button>
                             <button
                               type="button"
-                              className="btn-edit btn-icon"
                               title="Edit"
                               onClick={() => openEdit(row)}
+                              style={{
+                                width: "28px",
+                                height: "28px",
+                                borderRadius: "7px",
+                                border: "1px solid #cbd5e1",
+                                background: "#ffffff",
+                                color: "#334155",
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
                             >
-                              <i className="fa fa-pencil text-xs" />
+                              <i className="fa fa-pencil" style={{ fontSize: "12px" }} />
                             </button>
                             <button
                               type="button"
-                              className="btn-danger btn-icon"
                               title="Delete"
                               onClick={() => handleDelete(rowId)}
+                              style={{
+                                width: "28px",
+                                height: "28px",
+                                borderRadius: "7px",
+                                border: "none",
+                                background: "#dc2626",
+                                color: "#ffffff",
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
                             >
-                              <i className="fa fa-trash text-xs" />
+                              <i className="fa fa-trash" style={{ fontSize: "12px" }} />
                             </button>
                           </div>
                         </td>
@@ -373,13 +541,31 @@ export default function SparePartsList() {
                 />
               </div>
               <div className="col-span-2">
-                <label className="block text-xs font-semibold mb-1">Product Name *</label>
+                <label className="block text-xs font-semibold mb-1">Spare Part Name *</label>
                 <input
                   className="kanchira-input"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="e.g. Front Disc Brake Pad Kit"
                   required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Product Number</label>
+                <input
+                  className="kanchira-input"
+                  value={form.productNumber}
+                  onChange={(e) => setForm({ ...form, productNumber: e.target.value })}
+                  placeholder="e.g. SP-TVS-4021"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Warranty (if any)</label>
+                <input
+                  className="kanchira-input"
+                  value={form.warranty}
+                  onChange={(e) => setForm({ ...form, warranty: e.target.value })}
+                  placeholder="e.g. 6 Months, 1 Year, or leave blank"
                 />
               </div>
               <div>

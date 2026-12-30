@@ -5,7 +5,7 @@ export function Spinner({ fullScreen = false }) {
   if (fullScreen) return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
       <div className="bg-white rounded-xl p-8 flex flex-col items-center gap-3 shadow-xl">
-        <div className="spinner" style={{ borderTopColor: '#52378A', borderColor: 'rgba(100,1,1,0.2)', width: 40, height: 40, borderWidth: 4 }} />
+        <div className="spinner" style={{ width: 40, height: 40 }} />
         <p className="text-sm text-gray-500">Loading...</p>
       </div>
     </div>

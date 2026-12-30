@@ -161,7 +161,7 @@ export default function TourBuilderView({
           code = data.trip.tripCode;
           setCreatedGroupCode(code);
         }
-      } catch {}
+      } catch { }
     }
     if (code && typeof window !== 'undefined') {
       const link = `${window.location.origin}/group-trip?group=${code}`;
@@ -169,7 +169,7 @@ export default function TourBuilderView({
         await navigator.clipboard.writeText(link);
         setGroupInviteCopied(true);
         setTimeout(() => setGroupInviteCopied(false), 2500);
-      } catch {}
+      } catch { }
     }
   };
 
@@ -229,7 +229,7 @@ export default function TourBuilderView({
   const maxDays = (() => {
     const diff = Math.round(
       (new Date(`${endDate}T00:00:00`).getTime() - new Date(`${startDate}T00:00:00`).getTime()) /
-        (24 * 60 * 60 * 1000)
+      (24 * 60 * 60 * 1000)
     );
     return Math.max(1, Math.min(60, Number.isNaN(diff) ? 7 : diff + 1));
   })();
@@ -251,7 +251,7 @@ export default function TourBuilderView({
     const diffDays = Math.round(
       (new Date(`${(endDate < nextDate ? addDaysToDateStr(nextDate, 6) : endDate)}T00:00:00`).getTime() -
         new Date(`${nextDate}T00:00:00`).getTime()) /
-        (24 * 60 * 60 * 1000)
+      (24 * 60 * 60 * 1000)
     );
     setPlanWindow(diffDays > 7 ? '1_MONTH' : '1_WEEK');
   };
@@ -266,7 +266,7 @@ export default function TourBuilderView({
     setEndDate(nextEnd);
     const diffDays = Math.round(
       (new Date(`${nextEnd}T00:00:00`).getTime() - new Date(`${startDate}T00:00:00`).getTime()) /
-        (24 * 60 * 60 * 1000)
+      (24 * 60 * 60 * 1000)
     );
     if (dayNumber > diffDays + 1) setDayNumber(1);
     setPlanWindow(diffDays > 7 ? '1_MONTH' : '1_WEEK');
@@ -644,7 +644,7 @@ export default function TourBuilderView({
           }
         }
       }
-    } catch {}
+    } catch { }
   };
 
   const handleConfirmSinglePayment = async () => {
@@ -698,8 +698,8 @@ export default function TourBuilderView({
     const groupSection =
       tripType === 'group' && groupMembers.length > 0
         ? `<h3 style="margin-top:20px;">Per-Person Confirmed Price (${groupMembers.length} Travelers)</h3><ul>${groupMembers
-            .map((m, mIdx) => `<li><strong>${m.name}</strong> (${mIdx === 0 ? 'HOST' : 'MEMBER'}): ₹${perPersonShare}</li>`)
-            .join('')}</ul>`
+          .map((m, mIdx) => `<li><strong>${m.name}</strong> (${mIdx === 0 ? 'HOST' : 'MEMBER'}): ₹${perPersonShare}</li>`)
+          .join('')}</ul>`
         : '';
     const userLine = `Booked By: ${bookedUser.name || 'Traveler'}${bookedUser.mobile ? ` | Mobile: ${bookedUser.mobile}` : ''}${bookedUser.email ? ` | Email: ${bookedUser.email}` : ''}`;
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>${tourBookingId}</title></head><body style="font-family:Arial,sans-serif;padding:24px;"><h2>${tourTitle} (Trip ID: ${tourBookingId})</h2><p>${userLine}</p><p>${startDate} → ${endDate} (${maxDays} Days) | Total Paid: ₹${totalFare}</p><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Day/Leg</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Mode</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Route</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Timings</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Ref</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Fare</th></tr></thead><tbody>${rows}</tbody></table>${groupSection}</body></html>`;
@@ -936,651 +936,651 @@ export default function TourBuilderView({
           )}
         </div>
       ) : (
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT SIDE: Planning UI (Before the Plan to Start the Trip — Future Dates Only) */}
-        <div className="lg:col-span-8 space-y-4">
-          {/* Top Tour Header */}
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '18px 20px', boxShadow: '0 1px 3px rgba(15,23,42,0.04)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <input
-                    type="text"
-                    value={tourTitle}
-                    onChange={(e) => setTourTitle(e.target.value)}
-                    disabled={overallStatus !== 'PLANNING'}
-                    style={{ fontSize: '17px', fontWeight: 800, color: '#0f172a', border: 'none', outline: 'none', background: 'transparent', width: 'auto', minWidth: '210px' }}
-                  />
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
-                    Status:{' '}
-                    <span
-                      style={{
-                        padding: '3px 10px',
-                        borderRadius: '9999px',
-                        background: overallStatus === 'PAYMENT_PENDING' ? '#fef3c7' : '#e0f2fe',
-                        color: overallStatus === 'PAYMENT_PENDING' ? '#92400e' : '#0369a1',
-                        fontWeight: 800,
-                      }}
-                    >
-                      {overallStatus}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT SIDE: Planning UI (Before the Plan to Start the Trip — Future Dates Only) */}
+          <div className="lg:col-span-8 space-y-4">
+            {/* Top Tour Header */}
+            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '18px 20px', boxShadow: '0 1px 3px rgba(15,23,42,0.04)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      value={tourTitle}
+                      onChange={(e) => setTourTitle(e.target.value)}
+                      disabled={overallStatus !== 'PLANNING'}
+                      style={{ fontSize: '17px', fontWeight: 800, color: '#0f172a', border: 'none', outline: 'none', background: 'transparent', width: 'auto', minWidth: '210px' }}
+                    />
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>
+                      Status:{' '}
+                      <span
+                        style={{
+                          padding: '3px 10px',
+                          borderRadius: '9999px',
+                          background: overallStatus === 'PAYMENT_PENDING' ? '#fef3c7' : '#e0f2fe',
+                          color: overallStatus === 'PAYMENT_PENDING' ? '#92400e' : '#0369a1',
+                          fontWeight: 800,
+                        }}
+                      >
+                        {overallStatus}
+                      </span>
                     </span>
-                  </span>
+                  </div>
                 </div>
-              </div>
 
-              {/* Single vs Group Trip Toggle */}
-              <div style={{ display: 'inline-flex', alignItems: 'center', background: '#f1f5f9', borderRadius: '9999px', padding: '3px', gap: '3px' }}>
-                <button
-                  type="button"
-                  disabled={overallStatus !== 'PLANNING'}
-                  onClick={() => handleToggleTripType('single')}
-                  style={{
-                    border: 'none',
-                    borderRadius: '9999px',
-                    padding: '5px 14px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: overallStatus === 'PLANNING' ? 'pointer' : 'default',
-                    background: tripType === 'single' ? '#2a1373' : 'transparent',
-                    color: tripType === 'single' ? '#ffffff' : '#475569',
-                  }}
-                >
-                  Single
-                </button>
-                <button
-                  type="button"
-                  disabled={overallStatus !== 'PLANNING'}
-                  onClick={() => handleToggleTripType('group')}
-                  style={{
-                    border: 'none',
-                    borderRadius: '9999px',
-                    padding: '5px 14px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: overallStatus === 'PLANNING' ? 'pointer' : 'default',
-                    background: tripType === 'group' ? '#FF5201' : 'transparent',
-                    color: tripType === 'group' ? '#ffffff' : '#475569',
-                  }}
-                >
-                  Group Trip
-                </button>
-              </div>
-            </div>
-
-            {/* Dual Calendar Bar: Start Date & End Date (Future Dates Only) */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#475569' }}>
-                <span style={{ fontWeight: 700, color: '#0f172a' }}>Start Date:</span>
-                <input
-                  type="date"
-                  min={tomorrowStr}
-                  value={startDate}
-                  disabled={overallStatus !== 'PLANNING'}
-                  onChange={(e) => handleStartDateChange(e.target.value)}
-                  style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: 600 }}
-                />
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#475569' }}>
-                <span style={{ fontWeight: 700, color: '#0f172a' }}>End Date:</span>
-                <input
-                  type="date"
-                  min={startDate}
-                  value={endDate}
-                  disabled={overallStatus !== 'PLANNING'}
-                  onChange={(e) => handleEndDateChange(e.target.value)}
-                  style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: 600 }}
-                />
-                <span style={{ background: '#f1f5f9', color: '#2a1373', fontWeight: 700, padding: '4px 10px', borderRadius: '9999px', fontSize: '11.5px' }}>
-                  {maxDays} {maxDays === 1 ? 'Day' : 'Days'}
-                </span>
-              </div>
-            </div>
-            {dateNotice && (
-              <div style={{ marginTop: '8px', fontSize: '11.5px', fontWeight: 700, color: '#b45309', background: '#fef3c7', padding: '6px 10px', borderRadius: '8px' }}>
-                {dateNotice}
-              </div>
-            )}
-
-            {/* Group Trip Members & Invite Bar (shown when Group Trip is selected) */}
-            {tripType === 'group' && (
-              <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 800, color: '#2a1373' }}>
-                    Group Members ({groupMembers.length}) {createdGroupCode ? `• ${createdGroupCode}` : ''}
-                  </span>
+                {/* Single vs Group Trip Toggle */}
+                <div style={{ display: 'inline-flex', alignItems: 'center', background: '#f1f5f9', borderRadius: '9999px', padding: '3px', gap: '3px' }}>
                   <button
                     type="button"
-                    onClick={handleCreateAndCopyGroupInvite}
+                    disabled={overallStatus !== 'PLANNING'}
+                    onClick={() => handleToggleTripType('single')}
                     style={{
-                      border: '1px solid #cbd5e1',
-                      borderRadius: '8px',
-                      background: '#f8fafc',
-                      color: '#2a1373',
-                      padding: '5px 10px',
-                      fontSize: '11.5px',
+                      border: 'none',
+                      borderRadius: '9999px',
+                      padding: '5px 14px',
+                      fontSize: '12px',
                       fontWeight: 700,
-                      cursor: 'pointer',
+                      cursor: overallStatus === 'PLANNING' ? 'pointer' : 'default',
+                      background: tripType === 'single' ? '#2a1373' : 'transparent',
+                      color: tripType === 'single' ? '#ffffff' : '#475569',
                     }}
                   >
-                    {groupInviteCopied ? 'Copied Invite Link!' : createdGroupCode ? `Copy Invite (${createdGroupCode})` : '+ Invite Link'}
+                    Single
+                  </button>
+                  <button
+                    type="button"
+                    disabled={overallStatus !== 'PLANNING'}
+                    onClick={() => handleToggleTripType('group')}
+                    style={{
+                      border: 'none',
+                      borderRadius: '9999px',
+                      padding: '5px 14px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: overallStatus === 'PLANNING' ? 'pointer' : 'default',
+                      background: tripType === 'group' ? '#FF5201' : 'transparent',
+                      color: tripType === 'group' ? '#ffffff' : '#475569',
+                    }}
+                  >
+                    Group Trip
                   </button>
                 </div>
+              </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
-                  {groupMembers.map((m, mIdx) => (
-                    <span
-                      key={m.id}
+              {/* Dual Calendar Bar: Start Date & End Date (Future Dates Only) */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#475569' }}>
+                  <span style={{ fontWeight: 700, color: '#0f172a' }}>Start Date:</span>
+                  <input
+                    type="date"
+                    min={tomorrowStr}
+                    value={startDate}
+                    disabled={overallStatus !== 'PLANNING'}
+                    onChange={(e) => handleStartDateChange(e.target.value)}
+                    style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: 600 }}
+                  />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#475569' }}>
+                  <span style={{ fontWeight: 700, color: '#0f172a' }}>End Date:</span>
+                  <input
+                    type="date"
+                    min={startDate}
+                    value={endDate}
+                    disabled={overallStatus !== 'PLANNING'}
+                    onChange={(e) => handleEndDateChange(e.target.value)}
+                    style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: 600 }}
+                  />
+                  <span style={{ background: '#f1f5f9', color: '#2a1373', fontWeight: 700, padding: '4px 10px', borderRadius: '9999px', fontSize: '11.5px' }}>
+                    {maxDays} {maxDays === 1 ? 'Day' : 'Days'}
+                  </span>
+                </div>
+              </div>
+              {dateNotice && (
+                <div style={{ marginTop: '8px', fontSize: '11.5px', fontWeight: 700, color: '#b45309', background: '#fef3c7', padding: '6px 10px', borderRadius: '8px' }}>
+                  {dateNotice}
+                </div>
+              )}
+
+              {/* Group Trip Members & Invite Bar (shown when Group Trip is selected) */}
+              {tripType === 'group' && (
+                <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 800, color: '#2a1373' }}>
+                      Group Members ({groupMembers.length}) {createdGroupCode ? `• ${createdGroupCode}` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCreateAndCopyGroupInvite}
                       style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        background: '#f1f5f9',
-                        borderRadius: '9999px',
-                        padding: '4px 10px',
+                        border: '1px solid #cbd5e1',
+                        borderRadius: '8px',
+                        background: '#f8fafc',
+                        color: '#2a1373',
+                        padding: '5px 10px',
                         fontSize: '11.5px',
                         fontWeight: 700,
-                        color: '#0f172a',
+                        cursor: 'pointer',
                       }}
                     >
-                      <span>{m.name}</span>
-                      {mIdx === 0 ? (
-                        <span style={{ fontSize: '9.5px', color: '#FF5201', fontWeight: 800 }}>HOST</span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setGroupMembers((prev) => prev.filter((x) => x.id !== m.id))}
-                          style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer', fontWeight: 800, padding: 0 }}
-                        >
-                          ×
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                  {overallStatus === 'PLANNING' && (
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}>
-                      <input
-                        type="text"
-                        value={newGroupMemberName}
-                        onChange={(e) => setNewGroupMemberName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleAddGroupMember();
-                          }
-                        }}
-                        placeholder="Add person name..."
-                        style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '4px 10px', fontSize: '11.5px', width: '150px' }}
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAddGroupMember}
-                        style={{ border: 'none', borderRadius: '8px', background: '#2a1373', color: '#ffffff', padding: '5px 10px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
-                      >
-                        + Add
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Add Leg Form (in PLANNING) */}
-          {overallStatus === 'PLANNING' && (
-            <form
-              ref={formRef}
-              onSubmit={handleAddLeg}
-              style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '16px 20px' }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-                <div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>
-                    + Add Leg {legs.length + 1} ({isManualTimingMode ? 'Timings & Fare' : 'Select Service Schedule'})
+                      {groupInviteCopied ? 'Copied Invite Link!' : createdGroupCode ? `Copy Invite (${createdGroupCode})` : '+ Invite Link'}
+                    </button>
                   </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '12px', color: '#475569' }}>
-                    Date: <strong style={{ color: '#0f172a' }}>{currentLegDate}</strong>
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>Day:</span>
-                    <select
-                      value={dayNumber}
-                      onChange={(e) => setDayNumber(Number(e.target.value))}
-                      style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '4px 10px', fontSize: '12px', fontWeight: 700, color: '#2a1373' }}
-                    >
-                      {Array.from({ length: maxDays }, (_, idx) => idx + 1).map((d) => (
-                        <option key={d} value={d}>Day {d}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
 
-              {/* Show inline mode pills only when standalone (not controlled by top TrainSearchBar) */}
-              {!selectedMode && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
-                  {MODE_OPTIONS.map((m) => {
-                    const active = mode === m.id;
-                    return (
-                      <button
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+                    {groupMembers.map((m, mIdx) => (
+                      <span
                         key={m.id}
-                        type="button"
-                        onClick={() => handleModePick(m.id)}
                         style={{
-                          padding: '5px 11px',
-                          borderRadius: '8px',
-                          border: active ? '1.5px solid #2a1373' : '1px solid #cbd5e1',
-                          background: active ? '#2a1373' : '#ffffff',
-                          color: active ? '#ffffff' : '#334155',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '5px',
+                          gap: '6px',
+                          background: '#f1f5f9',
+                          borderRadius: '9999px',
+                          padding: '4px 10px',
+                          fontSize: '11.5px',
+                          fontWeight: 700,
+                          color: '#0f172a',
                         }}
                       >
-                        <i className={`fa-solid ${m.icon}`} />
-                        <span>{m.label}</span>
-                      </button>
+                        <span>{m.name}</span>
+                        {mIdx === 0 ? (
+                          <span style={{ fontSize: '9.5px', color: '#FF5201', fontWeight: 800 }}>HOST</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setGroupMembers((prev) => prev.filter((x) => x.id !== m.id))}
+                            style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer', fontWeight: 800, padding: 0 }}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                    {overallStatus === 'PLANNING' && (
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}>
+                        <input
+                          type="text"
+                          value={newGroupMemberName}
+                          onChange={(e) => setNewGroupMemberName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddGroupMember();
+                            }
+                          }}
+                          placeholder="Add person name..."
+                          style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '4px 10px', fontSize: '11.5px', width: '150px' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddGroupMember}
+                          style={{ border: 'none', borderRadius: '8px', background: '#2a1373', color: '#ffffff', padding: '5px 10px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          + Add
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Add Leg Form (in PLANNING) */}
+            {overallStatus === 'PLANNING' && (
+              <form
+                ref={formRef}
+                onSubmit={handleAddLeg}
+                style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '16px 20px' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                  <div>
+                    <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>
+                      + Add Leg {legs.length + 1} ({isManualTimingMode ? 'Timings & Fare' : 'Select Service Schedule'})
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '12px', color: '#475569' }}>
+                      Date: <strong style={{ color: '#0f172a' }}>{currentLegDate}</strong>
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>Day:</span>
+                      <select
+                        value={dayNumber}
+                        onChange={(e) => setDayNumber(Number(e.target.value))}
+                        style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '4px 10px', fontSize: '12px', fontWeight: 700, color: '#2a1373' }}
+                      >
+                        {Array.from({ length: maxDays }, (_, idx) => idx + 1).map((d) => (
+                          <option key={d} value={d}>Day {d}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Show inline mode pills only when standalone (not controlled by top TrainSearchBar) */}
+                {!selectedMode && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+                    {MODE_OPTIONS.map((m) => {
+                      const active = mode === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => handleModePick(m.id)}
+                          style={{
+                            padding: '5px 11px',
+                            borderRadius: '8px',
+                            border: active ? '1.5px solid #2a1373' : '1px solid #cbd5e1',
+                            background: active ? '#2a1373' : '#ffffff',
+                            color: active ? '#ffffff' : '#334155',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                          }}
+                        >
+                          <i className={`fa-solid ${m.icon}`} />
+                          <span>{m.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* From / To Inputs (only shown in standalone /tours page; hidden when top TrainSearchBar provides Source/Destination) */}
+                {!selectedMode && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                    <div>
+                      <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>From</label>
+                      <input type="text" required value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder="From Location" style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '12.5px' }} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>To</label>
+                      <input type="text" required value={toName} onChange={(e) => setToName(e.target.value)} placeholder="To Location" style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '12.5px' }} />
+                    </div>
+                  </div>
+                )}
+
+                {isManualTimingMode ? (
+                  /* Manual Start Time / Reach Time ONLY for Bike, Auto, Car (and Stop); Fare is read-only */
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                    <div>
+                      <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>Start Time</label>
+                      <input type="text" value={startTime} onChange={(e) => setStartTime(e.target.value)} placeholder="06:00 AM" style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '12.5px' }} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>Reach Time</label>
+                      <input type="text" value={reachTime} onChange={(e) => setReachTime(e.target.value)} placeholder="09:30 AM" style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '12.5px' }} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>Fare (Fixed)</label>
+                      <div
+                        style={{
+                          width: '100%',
+                          border: '1px solid #e2e8f0',
+                          background: '#f8fafc',
+                          borderRadius: '8px',
+                          padding: '8px 10px',
+                          fontSize: '13px',
+                          fontWeight: 800,
+                          color: '#2a1373',
+                          userSelect: 'none',
+                        }}
+                      >
+                        {mode === 'VISIT_STOP' ? 'Free' : `₹${Number(fare || 0).toLocaleString('en-IN')}`}
+                      </div>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={(mode === 'BIKE' || mode === 'AUTO' || mode === 'CAR') && Number(fare || 0) <= 0}
+                      style={{
+                        border: 'none',
+                        borderRadius: '8px',
+                        background: (mode === 'BIKE' || mode === 'AUTO' || mode === 'CAR') && Number(fare || 0) <= 0 ? '#cbd5e1' : '#2a1373',
+                        color: '#ffffff',
+                        fontWeight: 700,
+                        fontSize: '12.5px',
+                        cursor: (mode === 'BIKE' || mode === 'AUTO' || mode === 'CAR') && Number(fare || 0) <= 0 ? 'not-allowed' : 'pointer',
+                        padding: '9px 12px',
+                      }}
+                    >
+                      + Add Leg
+                    </button>
+                  </div>
+                ) : (
+                  /* Schedule Picker for Train, Flight, Ship, Bus, Metro (auto-fills From/To/Time/Fare) */
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'flex-end' }}>
+                    <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+                      <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 900, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>
+                        Select {getModeMeta(mode).label} (Auto-fills From, To, Departure &amp; Arrival Timings)
+                      </label>
+                      <select
+                        value={selectedScheduleId}
+                        onChange={(e) => handleScheduleSelect(e.target.value)}
+                        style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 12px', fontSize: '12.5px', fontWeight: 600, color: '#0f172a', background: '#f8fafc' }}
+                      >
+                        {getSchedulesForMode(mode, fromName, toName).map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label} • {s.startTime} → {s.reachTime} • ₹{s.fare}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="submit"
+                      style={{ border: 'none', borderRadius: '8px', background: '#2a1373', color: '#ffffff', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer', padding: '10px 18px', flexShrink: 0, whiteSpace: 'nowrap' }}
+                    >
+                      + Add Leg
+                    </button>
+                  </div>
+                )}
+
+                <div style={{ marginTop: '10px', fontSize: '11px', color: '#64748b' }}>
+                  <i className="fa-solid fa-circle-info" style={{ marginRight: '5px', color: '#2a1373' }} />
+                  {isManualTimingMode
+                    ? 'Custom start & reach time selection is enabled for Bikes, Autos, Cars, and Stops.'
+                    : `Selected ${getModeMeta(mode).label} timing: ${startTime} → ${reachTime} • Fare: ₹${fare}`}
+                </div>
+
+                {(mode === 'BIKE' || mode === 'AUTO' || mode === 'CAR') && (
+                  <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
+                    <RideBookingView
+                      mode={mode.toLowerCase() as 'bike' | 'auto' | 'car'}
+                      sourceLocation={fromName || defaultFrom}
+                      destinationLocation={toName || defaultTo}
+                      onSourceChange={setFromName}
+                      onDestinationChange={setToName}
+                      onTourEstimateChange={(info) => {
+                        if (info.fromName) setFromName(info.fromName);
+                        if (info.toName) setToName(info.toName);
+                        setFare(info.distanceKm !== null && info.fare > 0 ? String(info.fare) : '0');
+                      }}
+                    />
+                  </div>
+                )}
+              </form>
+            )}
+
+            {/* Vertical Timeline Cards (Image 2 Exact Style) */}
+            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '18px 20px' }}>
+              {legs.length === 0 ? (
+                <div style={{ padding: '32px', textAlign: 'center', color: '#64748b', fontSize: '13px', border: '1px dashed #cbd5e1', borderRadius: '12px' }}>
+                  Add your first leg above (Train, Bike, Auto, Car, Bus, Metro, Flight, Ship, or Stop / Landmark) to build your travel route.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {legs.map((leg, idx) => {
+                    const meta = getModeMeta(leg.mode);
+                    const isVisit = leg.mode === 'VISIT_STOP';
+                    return (
+                      <div key={leg.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', position: 'relative' }}>
+                        {/* Vertical connector line */}
+                        {idx < legs.length - 1 && (
+                          <div style={{ position: 'absolute', left: '24px', top: '52px', bottom: '-16px', width: '2px', background: '#e2e8f0' }} />
+                        )}
+
+                        {/* Left Mode Icon Box */}
+                        <div
+                          style={{
+                            width: '48px',
+                            height: '52px',
+                            borderRadius: '10px',
+                            border: isVisit ? '1px solid #fed7aa' : '1px solid #cbd5e1',
+                            background: isVisit ? '#fff7ed' : '#f8fafc',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            color: isVisit ? '#c2410c' : '#2a1373',
+                            gap: '2px',
+                          }}
+                        >
+                          <i className={`fa-solid ${meta.icon}`} style={{ fontSize: '15px' }} />
+                          <span style={{ fontSize: '9px', fontWeight: 700, textAlign: 'center', lineHeight: 1.1 }}>
+                            {isVisit ? 'Stop' : meta.label.split(' ')[0]}
+                          </span>
+                        </div>
+
+                        {/* Middle Details */}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600 }}>
+                            {isVisit ? `Stop — VISIT / SIGHTSEEING STOP` : `Leg ${leg.legOrder} — ${leg.mode}`} ({leg.startTime} - {leg.reachTime}) • Day {leg.dayNumber}
+                          </div>
+                          <div style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
+                            {leg.fromName} → {leg.toName}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
+                            Start: {leg.startTime} • Reach: {leg.reachTime}
+                            {leg.bookingRef ? ` • Reference: ${leg.bookingRef}` : ''}
+                          </div>
+                        </div>
+
+                        {/* Right Status Pill + Remove */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              padding: '4px 10px',
+                              borderRadius: '9999px',
+                              border: '1px solid',
+                              borderColor: leg.bookingStatus === 'CONFIRMED' ? '#86efac' : '#cbd5e1',
+                              background: leg.bookingStatus === 'CONFIRMED' ? '#ecfdf5' : '#f8fafc',
+                              color: leg.bookingStatus === 'CONFIRMED' ? '#15803d' : '#475569',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {leg.bookingStatus} • {leg.bufferMinutes} min buffer
+                          </span>
+                          {overallStatus === 'PLANNING' && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveLeg(leg.id)}
+                              style={{ border: 'none', background: '#fee2e2', color: '#dc2626', borderRadius: '6px', padding: '4px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
               )}
 
-              {/* From / To Inputs (only shown in standalone /tours page; hidden when top TrainSearchBar provides Source/Destination) */}
-              {!selectedMode && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-                  <div>
-                    <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>From</label>
-                    <input type="text" required value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder="From Location" style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '12.5px' }} />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>To</label>
-                    <input type="text" required value={toName} onChange={(e) => setToName(e.target.value)} placeholder="To Location" style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '12.5px' }} />
-                  </div>
-                </div>
-              )}
-
-              {isManualTimingMode ? (
-                /* Manual Start Time / Reach Time ONLY for Bike, Auto, Car (and Stop); Fare is read-only */
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                  <div>
-                    <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>Start Time</label>
-                    <input type="text" value={startTime} onChange={(e) => setStartTime(e.target.value)} placeholder="06:00 AM" style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '12.5px' }} />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>Reach Time</label>
-                    <input type="text" value={reachTime} onChange={(e) => setReachTime(e.target.value)} placeholder="09:30 AM" style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '12.5px' }} />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>Fare (Fixed)</label>
-                    <div
-                      style={{
-                        width: '100%',
-                        border: '1px solid #e2e8f0',
-                        background: '#f8fafc',
-                        borderRadius: '8px',
-                        padding: '8px 10px',
-                        fontSize: '13px',
-                        fontWeight: 800,
-                        color: '#2a1373',
-                        userSelect: 'none',
-                      }}
-                    >
-                      {mode === 'VISIT_STOP' ? 'Free' : `₹${Number(fare || 0).toLocaleString('en-IN')}`}
-                    </div>
-                  </div>
+              {/* Bottom Add Onward Leg Quick Button */}
+              {overallStatus === 'PLANNING' && (
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
                   <button
-                    type="submit"
-                    disabled={(mode === 'BIKE' || mode === 'AUTO' || mode === 'CAR') && Number(fare || 0) <= 0}
+                    type="button"
+                    onClick={() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                     style={{
-                      border: 'none',
-                      borderRadius: '8px',
-                      background: (mode === 'BIKE' || mode === 'AUTO' || mode === 'CAR') && Number(fare || 0) <= 0 ? '#cbd5e1' : '#2a1373',
-                      color: '#ffffff',
-                      fontWeight: 700,
+                      padding: '10px 16px',
+                      borderRadius: '10px',
+                      border: '1px dashed #cbd5e1',
+                      background: '#f8fafc',
+                      color: '#0f172a',
                       fontSize: '12.5px',
-                      cursor: (mode === 'BIKE' || mode === 'AUTO' || mode === 'CAR') && Number(fare || 0) <= 0 ? 'not-allowed' : 'pointer',
-                      padding: '9px 12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
                     }}
                   >
-                    + Add Leg
-                  </button>
-                </div>
-              ) : (
-                /* Schedule Picker for Train, Flight, Ship, Bus, Metro (auto-fills From/To/Time/Fare) */
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'flex-end' }}>
-                  <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-                    <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: '#64748b', marginBottom: '4px', textTransform: 'uppercase' }}>
-                      Select {getModeMeta(mode).label} (Auto-fills From, To, Departure &amp; Arrival Timings)
-                    </label>
-                    <select
-                      value={selectedScheduleId}
-                      onChange={(e) => handleScheduleSelect(e.target.value)}
-                      style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 12px', fontSize: '12.5px', fontWeight: 600, color: '#0f172a', background: '#f8fafc' }}
-                    >
-                      {getSchedulesForMode(mode, fromName, toName).map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.label} • {s.startTime} → {s.reachTime} • ₹{s.fare}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <button
-                    type="submit"
-                    style={{ border: 'none', borderRadius: '8px', background: '#2a1373', color: '#ffffff', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer', padding: '10px 18px', flexShrink: 0, whiteSpace: 'nowrap' }}
-                  >
-                    + Add Leg
+                    + Add Onward Leg (Flight / Bus / Ship / Metro)
                   </button>
                 </div>
               )}
-
-              <div style={{ marginTop: '10px', fontSize: '11px', color: '#64748b' }}>
-                <i className="fa-solid fa-circle-info" style={{ marginRight: '5px', color: '#2a1373' }} />
-                {isManualTimingMode
-                  ? 'Custom start & reach time selection is enabled for Bikes, Autos, Cars, and Stops.'
-                  : `Selected ${getModeMeta(mode).label} timing: ${startTime} → ${reachTime} • Fare: ₹${fare}`}
-              </div>
-
-              {(mode === 'BIKE' || mode === 'AUTO' || mode === 'CAR') && (
-                <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
-                  <RideBookingView
-                    mode={mode.toLowerCase() as 'bike' | 'auto' | 'car'}
-                    sourceLocation={fromName || defaultFrom}
-                    destinationLocation={toName || defaultTo}
-                    onSourceChange={setFromName}
-                    onDestinationChange={setToName}
-                    onTourEstimateChange={(info) => {
-                      if (info.fromName) setFromName(info.fromName);
-                      if (info.toName) setToName(info.toName);
-                      setFare(info.distanceKm !== null && info.fare > 0 ? String(info.fare) : '0');
-                    }}
-                  />
-                </div>
-              )}
-            </form>
-          )}
-
-          {/* Vertical Timeline Cards (Image 2 Exact Style) */}
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '18px 20px' }}>
-            {legs.length === 0 ? (
-              <div style={{ padding: '32px', textAlign: 'center', color: '#64748b', fontSize: '13px', border: '1px dashed #cbd5e1', borderRadius: '12px' }}>
-                Add your first leg above (Train, Bike, Auto, Car, Bus, Metro, Flight, Ship, or Stop / Landmark) to build your travel route.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {legs.map((leg, idx) => {
-                  const meta = getModeMeta(leg.mode);
-                  const isVisit = leg.mode === 'VISIT_STOP';
-                  return (
-                    <div key={leg.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', position: 'relative' }}>
-                      {/* Vertical connector line */}
-                      {idx < legs.length - 1 && (
-                        <div style={{ position: 'absolute', left: '24px', top: '52px', bottom: '-16px', width: '2px', background: '#e2e8f0' }} />
-                      )}
-
-                      {/* Left Mode Icon Box */}
-                      <div
-                        style={{
-                          width: '48px',
-                          height: '52px',
-                          borderRadius: '10px',
-                          border: isVisit ? '1px solid #fed7aa' : '1px solid #cbd5e1',
-                          background: isVisit ? '#fff7ed' : '#f8fafc',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                          color: isVisit ? '#c2410c' : '#2a1373',
-                          gap: '2px',
-                        }}
-                      >
-                        <i className={`fa-solid ${meta.icon}`} style={{ fontSize: '15px' }} />
-                        <span style={{ fontSize: '9px', fontWeight: 700, textAlign: 'center', lineHeight: 1.1 }}>
-                          {isVisit ? 'Stop' : meta.label.split(' ')[0]}
-                        </span>
-                      </div>
-
-                      {/* Middle Details */}
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600 }}>
-                          {isVisit ? `Stop — VISIT / SIGHTSEEING STOP` : `Leg ${leg.legOrder} — ${leg.mode}`} ({leg.startTime} - {leg.reachTime}) • Day {leg.dayNumber}
-                        </div>
-                        <div style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
-                          {leg.fromName} → {leg.toName}
-                        </div>
-                        <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-                          Start: {leg.startTime} • Reach: {leg.reachTime}
-                          {leg.bookingRef ? ` • Reference: ${leg.bookingRef}` : ''}
-                        </div>
-                      </div>
-
-                      {/* Right Status Pill + Remove */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '4px 10px',
-                            borderRadius: '9999px',
-                            border: '1px solid',
-                            borderColor: leg.bookingStatus === 'CONFIRMED' ? '#86efac' : '#cbd5e1',
-                            background: leg.bookingStatus === 'CONFIRMED' ? '#ecfdf5' : '#f8fafc',
-                            color: leg.bookingStatus === 'CONFIRMED' ? '#15803d' : '#475569',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {leg.bookingStatus} • {leg.bufferMinutes} min buffer
-                        </span>
-                        {overallStatus === 'PLANNING' && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveLeg(leg.id)}
-                            style={{ border: 'none', background: '#fee2e2', color: '#dc2626', borderRadius: '6px', padding: '4px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Bottom Add Onward Leg Quick Button */}
-            {overallStatus === 'PLANNING' && (
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
-                <button
-                  type="button"
-                  onClick={() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                  style={{
-                    padding: '10px 16px',
-                    borderRadius: '10px',
-                    border: '1px dashed #cbd5e1',
-                    background: '#f8fafc',
-                    color: '#0f172a',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  + Add Onward Leg (Flight / Bus / Ship / Metro)
-                </button>
-              </div>
-            )}
+            </div>
           </div>
-        </div>
 
-        {/* RIGHT SIDE: Payment Breakdown for Each Vehicle Price (Single Checkout) */}
-        <div className="lg:col-span-4">
-          <div
-            style={{
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              borderRadius: '16px',
-              padding: '18px 20px',
-              position: 'sticky',
-              top: '96px',
-              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.06)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#0f172a' }}>
-                Tour Payment Summary
-              </h3>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#2a1373', background: '#ede9fe', padding: '3px 8px', borderRadius: '9999px' }}>
-                Single Checkout
-              </span>
-            </div>
+          {/* RIGHT SIDE: Payment Breakdown for Each Vehicle Price (Single Checkout) */}
+          <div className="lg:col-span-4">
+            <div
+              style={{
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '16px',
+                padding: '18px 20px',
+                position: 'sticky',
+                top: '96px',
+                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.06)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#0f172a' }}>
+                  Tour Payment Summary
+                </h3>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#2a1373', background: '#ede9fe', padding: '3px 8px', borderRadius: '9999px' }}>
+                  Single Checkout
+                </span>
+              </div>
 
-            <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '12px' }}>
-              {payableLegs.length} Travel {payableLegs.length === 1 ? 'Leg' : 'Legs'}
-            </div>
+              <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '12px' }}>
+                {payableLegs.length} Travel {payableLegs.length === 1 ? 'Leg' : 'Legs'}
+              </div>
 
-            {/* Itemized Price for Each Vehicle */}
-            <div style={{ borderTop: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9', padding: '10px 0', display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '280px', overflowY: 'auto' }}>
-              {legs.length === 0 ? (
-                <div style={{ fontSize: '12.5px', color: '#94a3b8', textAlign: 'center', padding: '12px 0' }}>
-                  Vehicle prices will appear here as you add legs.
-                </div>
-              ) : (
-                legs.map((leg) => {
-                  const effFare = getEffectiveLegFare(leg, tripType, memberCount);
-                  const mult = getLegMultiplier(leg.mode, tripType, memberCount);
-                  const isMultiplied = mult > 1 && leg.fare > 0;
-                  return (
-                    <div key={leg.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', gap: '8px' }}>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          Day {leg.dayNumber} · {leg.mode}
+              {/* Itemized Price for Each Vehicle */}
+              <div style={{ borderTop: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9', padding: '10px 0', display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '280px', overflowY: 'auto' }}>
+                {legs.length === 0 ? (
+                  <div style={{ fontSize: '12.5px', color: '#94a3b8', textAlign: 'center', padding: '12px 0' }}>
+                    Vehicle prices will appear here as you add legs.
+                  </div>
+                ) : (
+                  legs.map((leg) => {
+                    const effFare = getEffectiveLegFare(leg, tripType, memberCount);
+                    const mult = getLegMultiplier(leg.mode, tripType, memberCount);
+                    const isMultiplied = mult > 1 && leg.fare > 0;
+                    return (
+                      <div key={leg.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', gap: '8px' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            Day {leg.dayNumber} · {leg.mode}
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {leg.fromName} → {leg.toName}
+                            {isMultiplied ? ` (₹${leg.fare.toLocaleString('en-IN')} × ${mult}${leg.mode === 'AUTO' ? ' autos' : ''})` : ''}
+                          </div>
                         </div>
-                        <div style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {leg.fromName} → {leg.toName}
-                          {isMultiplied ? ` (₹${leg.fare.toLocaleString('en-IN')} × ${mult}${leg.mode === 'AUTO' ? ' autos' : ''})` : ''}
-                        </div>
+                        <span style={{ fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>
+                          {leg.mode === 'VISIT_STOP' ? 'Free' : `₹${effFare.toLocaleString('en-IN')}`}
+                        </span>
                       </div>
-                      <span style={{ fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>
-                        {leg.mode === 'VISIT_STOP' ? 'Free' : `₹${effFare.toLocaleString('en-IN')}`}
-                      </span>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Grand Total */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '14px', marginBottom: '14px' }}>
-              <div>
-                <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
-                  Grand Total
-                </div>
-                <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>All-in-One Single Payment</div>
-              </div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: '#2a1373' }}>
-                ₹{totalFare.toLocaleString('en-IN')}
-              </div>
-            </div>
-
-            {/* Payment Method Selector */}
-            {legs.length > 0 && (
-              <div style={{ marginBottom: '14px' }}>
-                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-                  Select Payment Method
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                  {(['UPI', 'Card', 'NetBanking', 'Wallet'] as const).map((pm) => (
-                    <button
-                      key={pm}
-                      type="button"
-                      onClick={() => setPaymentMethod(pm)}
-                      style={{
-                        padding: '7px 10px',
-                        borderRadius: '8px',
-                        border: paymentMethod === pm ? '1.5px solid #2a1373' : '1px solid #cbd5e1',
-                        background: paymentMethod === pm ? '#f5f3ff' : '#ffffff',
-                        color: paymentMethod === pm ? '#2a1373' : '#475569',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {pm}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Group Split Share Box */}
-            {tripType === 'group' && groupMembers.length > 0 && (
-              <div style={{ background: '#f5f3ff', border: '1px solid #ddd6fe', borderRadius: '10px', padding: '10px 12px', marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#2a1373' }}>
-                    Group Split ({groupMembers.length} {groupMembers.length === 1 ? 'person' : 'people'})
-                  </div>
-                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#2a1373' }}>
-                    ₹{formatExactSplit(totalFare, groupMembers.length)} <span style={{ fontSize: '11px', fontWeight: 600 }}>/ person</span>
-                  </div>
-                </div>
-                {createdGroupCode && (
-                  <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#FF5201' }}>{createdGroupCode}</span>
+                    );
+                  })
                 )}
               </div>
-            )}
 
-            {/* Checkout Action Button */}
-            {overallStatus === 'PLANNING' && (
-              <button
-                type="button"
-                disabled={legs.length === 0}
-                onClick={handleFinalizeCheckout}
-                style={{
-                  width: '100%',
-                  border: 'none',
-                  borderRadius: '10px',
-                  background: legs.length === 0 ? '#cbd5e1' : '#f97316',
-                  color: '#ffffff',
-                  padding: '12px 16px',
-                  fontSize: '14px',
-                  fontWeight: 800,
-                  cursor: legs.length === 0 ? 'not-allowed' : 'pointer',
-                }}
-              >
-                Finalize Tour &amp; Pay ₹{totalFare.toLocaleString('en-IN')}
-              </button>
-            )}
-
-            {overallStatus === 'PAYMENT_PENDING' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ textAlign: 'center', fontSize: '12px', fontWeight: 700, color: '#b45309', background: '#fef3c7', padding: '6px', borderRadius: '8px' }}>
-                  Seats Held • Complete {paymentMethod} payment in {holdSeconds}s
+              {/* Grand Total */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '14px', marginBottom: '14px' }}>
+                <div>
+                  <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+                    Grand Total
+                  </div>
+                  <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>All-in-One Single Payment</div>
                 </div>
+                <div style={{ fontSize: '20px', fontWeight: 900, color: '#2a1373' }}>
+                  ₹{totalFare.toLocaleString('en-IN')}
+                </div>
+              </div>
+
+              {/* Payment Method Selector */}
+              {legs.length > 0 && (
+                <div style={{ marginBottom: '14px' }}>
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                    Select Payment Method
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                    {(['UPI', 'Card', 'NetBanking', 'Wallet'] as const).map((pm) => (
+                      <button
+                        key={pm}
+                        type="button"
+                        onClick={() => setPaymentMethod(pm)}
+                        style={{
+                          padding: '7px 10px',
+                          borderRadius: '8px',
+                          border: paymentMethod === pm ? '1.5px solid #2a1373' : '1px solid #cbd5e1',
+                          background: paymentMethod === pm ? '#f5f3ff' : '#ffffff',
+                          color: paymentMethod === pm ? '#2a1373' : '#475569',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {pm}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Group Split Share Box */}
+              {tripType === 'group' && groupMembers.length > 0 && (
+                <div style={{ background: '#f5f3ff', border: '1px solid #ddd6fe', borderRadius: '10px', padding: '10px 12px', marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#2a1373' }}>
+                      Group Split ({groupMembers.length} {groupMembers.length === 1 ? 'person' : 'people'})
+                    </div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#2a1373' }}>
+                      ₹{formatExactSplit(totalFare, groupMembers.length)} <span style={{ fontSize: '11px', fontWeight: 600 }}>/ person</span>
+                    </div>
+                  </div>
+                  {createdGroupCode && (
+                    <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#FF5201' }}>{createdGroupCode}</span>
+                  )}
+                </div>
+              )}
+
+              {/* Checkout Action Button */}
+              {overallStatus === 'PLANNING' && (
                 <button
                   type="button"
-                  onClick={handleConfirmSinglePayment}
+                  disabled={legs.length === 0}
+                  onClick={handleFinalizeCheckout}
                   style={{
                     width: '100%',
                     border: 'none',
                     borderRadius: '10px',
-                    background: '#10b981',
+                    background: legs.length === 0 ? '#cbd5e1' : '#f97316',
                     color: '#ffffff',
                     padding: '12px 16px',
                     fontSize: '14px',
                     fontWeight: 800,
-                    cursor: 'pointer',
+                    cursor: legs.length === 0 ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  Pay ₹{totalFare.toLocaleString('en-IN')} via {paymentMethod} &amp; Confirm
+                  Finalize Tour &amp; Pay ₹{totalFare.toLocaleString('en-IN')}
                 </button>
-              </div>
-            )}
+              )}
+
+              {overallStatus === 'PAYMENT_PENDING' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ textAlign: 'center', fontSize: '12px', fontWeight: 700, color: '#b45309', background: '#fef3c7', padding: '6px', borderRadius: '8px' }}>
+                    Seats Held • Complete {paymentMethod} payment in {holdSeconds}s
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleConfirmSinglePayment}
+                    style={{
+                      width: '100%',
+                      border: 'none',
+                      borderRadius: '10px',
+                      background: '#10b981',
+                      color: '#ffffff',
+                      padding: '12px 16px',
+                      fontSize: '14px',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Pay ₹{totalFare.toLocaleString('en-IN')} via {paymentMethod} &amp; Confirm
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
       )}
     </div>
   );

@@ -15,25 +15,10 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Auto logout on 401
+// Keep user on the current page on 401; only explicit Logout clears the session
 api.interceptors.response.use(
   (res) => res,
-  (err) => {
-    if (err.response?.status === 401) {
-      const pathname = window.location.pathname || "";
-      const prefix = pathname.startsWith("/AdminSart") ? "/AdminSart" : "";
-      if (pathname.includes("/superadmin")) {
-        localStorage.removeItem("superadmin_token");
-        localStorage.removeItem("superadmin");
-        window.location.href = `${prefix}/superadmin/login`;
-      } else {
-        localStorage.removeItem("token");
-        localStorage.removeItem("admin");
-        window.location.href = `${prefix}/login`;
-      }
-    }
-    return Promise.reject(err);
-  },
+  (err) => Promise.reject(err),
 );
 
 // ── AUTH ─────────────────────────────────────────────────────────

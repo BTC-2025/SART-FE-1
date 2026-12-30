@@ -4,6 +4,16 @@ import path from 'path';
 
 export const dynamic = 'force-dynamic';
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-admin-role',
+};
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: corsHeaders });
+}
+
 const DATA_DIR = path.join(process.cwd(), '.sart-data');
 const B2B_FILE = path.join(DATA_DIR, 'b2b-clients.json');
 
@@ -56,7 +66,7 @@ export async function GET(req: NextRequest) {
         gstin: c.gstin ? maskValue(c.gstin, 2, 7) : null,
       }));
 
-  return NextResponse.json({ success: true, clients: output });
+  return NextResponse.json({ success: true, clients: output }, { headers: corsHeaders });
 }
 
 export async function POST(req: NextRequest) {
@@ -106,6 +116,10 @@ export async function POST(req: NextRequest) {
         : 'PREPAID',
       rateCardName: String(b.rateCardName || (discount > 0 ? `Custom -${discount}%` : 'Standard')),
       discountPercent: discount,
+      providerBusinessId: b.providerBusinessId ? String(b.providerBusinessId) : undefined,
+      providerBusinessName: b.providerBusinessName ? String(b.providerBusinessName) : undefined,
+      providerEmail: b.providerEmail ? String(b.providerEmail).toLowerCase() : undefined,
+      clientBusinessId: b.clientBusinessId ? String(b.clientBusinessId) : undefined,
       paymentHistory: [],
       createdAt: now,
       updatedAt: now,
@@ -113,7 +127,7 @@ export async function POST(req: NextRequest) {
 
     clients.unshift(newClient);
     writeClients(clients);
-    return NextResponse.json({ success: true, client: newClient }, { status: 201 });
+    return NextResponse.json({ success: true, client: newClient }, { status: 201, headers: corsHeaders });
   } catch (err: any) {
     return NextResponse.json({ success: false, message: err?.message || 'Failed' }, { status: 500 });
   }
@@ -157,8 +171,8 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id') || '';
-  if (!id) return NextResponse.json({ success: false, message: 'id required' }, { status: 400 });
+  if (!id) return NextResponse.json({ success: false, message: 'id required' }, { status: 400, headers: corsHeaders });
   const next = readClients().filter((c) => c.id !== id && c._id !== id);
   writeClients(next);
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true }, { headers: corsHeaders });
 }

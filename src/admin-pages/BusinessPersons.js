@@ -49,14 +49,15 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
   const load = async () => {
     setLoading(true);
     try {
+      const shouldFetchB2B = accountTypeFilter === "b2b" || !accountTypeFilter;
       const [bizRes, b2b3005Res, b2b5000Res] = await Promise.allSettled([
         getAllBusinessUsers(),
-        accountTypeFilter === "b2b"
+        shouldFetchB2B
           ? fetch("/api/b2b/clients", {
             headers: { "x-admin-role": isSuperAdminView ? "SUPER_ADMIN" : "ADMIN" },
           }).then((r) => r.json())
           : Promise.resolve({ clients: [] }),
-        accountTypeFilter === "b2b"
+        shouldFetchB2B
           ? fetch("http://localhost:5000/api/b2b/clients", {
             headers: { "x-admin-role": isSuperAdminView ? "SUPER_ADMIN" : "ADMIN" },
           }).then((r) => r.json())
@@ -85,7 +86,10 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
 
       const mergedMap = new Map();
       [...bizList, ...b2bClients].forEach((u) => {
-        const key = String(u.email || u._id || u.id || "").toLowerCase();
+        const isLinkedRequest = Boolean(u.isB2BBackendRecord && (u.providerBusinessName || u.providerEmail || u.clientBusinessId));
+        const key = isLinkedRequest
+          ? `b2b:${String(u.id || u._id || u.email || "").toLowerCase()}`
+          : String(u.email || u._id || u.id || "").toLowerCase();
         if (!key) return;
         const prev = mergedMap.get(key) || {};
         mergedMap.set(key, { ...prev, ...u });
@@ -105,14 +109,21 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
 
   const handleApprove = async (rowOrId) => {
     const row = typeof rowOrId === "object" ? rowOrId : items.find((i) => i._id === rowOrId);
-    const id = typeof rowOrId === "object" ? rowOrId._id : rowOrId;
+    const id = typeof rowOrId === "object" ? (rowOrId.id || rowOrId._id) : rowOrId;
     try {
       if (row?.isB2BBackendRecord) {
-        await fetch(`http://localhost:5000/api/b2b/clients/${encodeURIComponent(id)}/status`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "APPROVED" }),
-        });
+        await Promise.allSettled([
+          fetch(`http://localhost:5000/api/b2b/clients/${encodeURIComponent(id)}/status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "APPROVED" }),
+          }),
+          fetch("/api/b2b/clients", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, action: "STATUS", status: "APPROVED" }),
+          }),
+        ]);
       } else {
         await approveBusinessUser(id);
       }
@@ -125,14 +136,21 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
 
   const handleReject = async (rowOrId) => {
     const row = typeof rowOrId === "object" ? rowOrId : items.find((i) => i._id === rowOrId);
-    const id = typeof rowOrId === "object" ? rowOrId._id : rowOrId;
+    const id = typeof rowOrId === "object" ? (rowOrId.id || rowOrId._id) : rowOrId;
     try {
       if (row?.isB2BBackendRecord) {
-        await fetch(`http://localhost:5000/api/b2b/clients/${encodeURIComponent(id)}/status`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "SUSPENDED" }),
-        });
+        await Promise.allSettled([
+          fetch(`http://localhost:5000/api/b2b/clients/${encodeURIComponent(id)}/status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "SUSPENDED" }),
+          }),
+          fetch("/api/b2b/clients", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, action: "STATUS", status: "SUSPENDED" }),
+          }),
+        ]);
       } else {
         await rejectBusinessUser(id);
       }
@@ -145,12 +163,17 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
 
   const handleDelete = async (rowOrId) => {
     const row = typeof rowOrId === "object" ? rowOrId : items.find((i) => i._id === rowOrId);
-    const id = typeof rowOrId === "object" ? rowOrId._id : rowOrId;
+    const id = typeof rowOrId === "object" ? (rowOrId.id || rowOrId._id) : rowOrId;
     try {
       if (row?.isB2BBackendRecord) {
-        await fetch(`http://localhost:5000/api/b2b/clients/${encodeURIComponent(id)}`, {
-          method: "DELETE",
-        });
+        await Promise.allSettled([
+          fetch(`http://localhost:5000/api/b2b/clients/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+          }),
+          fetch(`/api/b2b/clients?id=${encodeURIComponent(id)}`, {
+            method: "DELETE",
+          }),
+        ]);
       } else {
         await deleteBusinessUser(id);
       }
@@ -166,7 +189,7 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
     const accType = (u.accountType || "").toLowerCase();
     const bizType = String(u.businessType || "").toLowerCase();
     if (accountTypeFilter === "b2b") {
-      return accType === "b2b" || accType === "primary" || bizType.includes("b2b") || bizType.includes("organization");
+      return Boolean(u.isB2BBackendRecord) || accType === "b2b" || accType === "primary" || bizType.includes("b2b") || bizType.includes("organization");
     }
     return (accType || "secondary") === accountTypeFilter.toLowerCase();
   });
@@ -300,6 +323,25 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
       </div>
 
       <div className="kanchira-card w-full">
+        {scopedItems.some((u) => String(u.approvalStatus || u.status || "").toLowerCase() === "pending") && (
+          <div
+            className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold text-amber-900">
+              <i className="fa fa-bell text-amber-600" />
+              <span>
+                {scopedItems.filter((u) => String(u.approvalStatus || u.status || "").toLowerCase() === "pending").length} B2B / Business request(s) pending Super Admin approval.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={load}
+              className="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-semibold border-0 cursor-pointer hover:bg-amber-700"
+            >
+              Refresh Queue
+            </button>
+          </div>
+        )}
         <div className="flex justify-end items-center gap-2 mb-4 flex-wrap">
           {accountTypeFilter === "b2b" && isSuperAdminView && (
             <button
@@ -386,8 +428,13 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
                           </span>
                           <div className="text-[10px] text-gray-500 leading-tight">{row.businessType}</div>
                         </td>
-                        <td className="px-2 py-2">
+                        <td className="px-1.5 py-2 whitespace-nowrap">
                           <div className="font-semibold text-[11px]">{ownerName}</div>
+                          {(row.providerBusinessName || row.providerEmail) && (
+                            <div className="text-[10px] text-indigo-700 font-semibold mt-0.5 whitespace-nowrap">
+                              B2B Link: {row.providerBusinessName || row.providerEmail} → {row.businessName || ownerName}
+                            </div>
+                          )}
                         </td>
                         <td className="px-2 py-2 whitespace-nowrap">{isSuperAdminView ? (row.phone || "—") : maskMobile(row.phone)}</td>
                         <td className="px-2 py-2 whitespace-nowrap">{row.email}</td>
@@ -427,26 +474,28 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
                             </span>
                           )}
                         </td>
-                        <td className="px-2 py-2 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
+                        <td className="px-1.5 py-2 whitespace-nowrap">
+                          <div className="flex items-center gap-1 flex-nowrap">
                             {!isApproved && (
                               <button
                                 type="button"
-                                className="btn-icon bg-green-600 hover:bg-green-700 text-white"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border-0 text-[10px] font-semibold bg-green-600 hover:bg-green-700 text-white cursor-pointer whitespace-nowrap"
                                 title="Approve & Grant Dashboard Access"
                                 onClick={() => handleApprove(row)}
                               >
-                                <i className="fa fa-check text-xs" />
+                                <i className="fa fa-check text-[9.5px]" />
+                                <span>Approve</span>
                               </button>
                             )}
                             {isApproved && accountTypeFilter === "b2b" && (
                               <button
                                 type="button"
-                                className="btn-icon bg-amber-500 hover:bg-amber-600 text-white"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border-0 text-[10px] font-semibold bg-amber-500 hover:bg-amber-600 text-white cursor-pointer whitespace-nowrap"
                                 title="Suspend Client"
                                 onClick={() => handleReject(row)}
                               >
-                                <i className="fa fa-pause text-xs" />
+                                <i className="fa fa-ban text-[9.5px]" />
+                                <span>Suspend</span>
                               </button>
                             )}
                             {accountTypeFilter === "b2b" && (
@@ -454,35 +503,38 @@ export default function BusinessPersons({ accountTypeFilter = "" }) {
                                 {isSuperAdminView && (
                                   <button
                                     type="button"
-                                    className="btn-icon bg-indigo-600 hover:bg-indigo-700 text-white"
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border-0 text-[10px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer whitespace-nowrap"
                                     title="Edit Credit Limit & Rate Card"
                                     onClick={() => handleOpenTermsModal(row)}
                                   >
-                                    <i className="fa fa-sliders text-xs" />
+                                    <i className="fa fa-sliders text-[9.5px]" />
+                                    <span>Terms</span>
                                   </button>
                                 )}
                                 {row.isB2BBackendRecord && (
                                   <button
                                     type="button"
-                                    className="btn-icon bg-emerald-600 hover:bg-emerald-700 text-white"
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border-0 text-[10px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer whitespace-nowrap"
                                     title="Record Manual UTR Payment"
                                     onClick={() => {
                                       setPaymentForm({ utrNumber: "", amount: terms.creditUsed || 0 });
                                       setPaymentModalRow(row);
                                     }}
                                   >
-                                    <i className="fa fa-indian-rupee-sign text-xs" />
+                                    <i className="fa fa-indian-rupee-sign text-[9.5px]" />
+                                    <span>Settle</span>
                                   </button>
                                 )}
                               </>
                             )}
                             <button
                               type="button"
-                              className="btn-danger btn-icon"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border-0 text-[10px] font-semibold bg-red-600 hover:bg-red-700 text-white cursor-pointer whitespace-nowrap"
                               title="Delete"
                               onClick={() => handleDelete(row)}
                             >
-                              <i className="fa fa-trash text-xs" />
+                              <i className="fa fa-trash text-[9.5px]" />
+                              <span>Delete</span>
                             </button>
                           </div>
                         </td>

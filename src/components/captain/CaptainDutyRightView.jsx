@@ -1432,35 +1432,8 @@ export default function CaptainDutyRightView({
               <form onSubmit={handleVerifyOtpAndStartTrip}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
                   <label style={{ fontSize: '12.5px', fontWeight: 800, color: '#0f172a' }}>
-                    Enter Customer 4-Digit Ride OTP
+                    Enter Customer 4-Digit Ride OTP (from User WhatsApp / SMS)
                   </label>
-                  {(displayOrder.otp || '2746') && (
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#dcfce7', border: '1px solid #86efac', padding: '3px 8px', borderRadius: '8px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 800, color: '#166534' }}>Customer OTP:</span>
-                      <strong style={{ fontSize: '13px', fontWeight: 900, color: '#15803d', letterSpacing: '1px' }}>{displayOrder.otp || '2746'}</strong>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const code = String(displayOrder.otp || '2746').trim();
-                          setEnteredOtp(code);
-                          setOtpError('');
-                        }}
-                        style={{
-                          background: '#16a34a',
-                          color: '#ffffff',
-                          border: 'none',
-                          borderRadius: '6px',
-                          padding: '2px 6px',
-                          fontSize: '10px',
-                          fontWeight: 800,
-                          cursor: 'pointer'
-                        }}
-                        title="Auto-fill OTP"
-                      >
-                        Auto-fill
-                      </button>
-                    </div>
-                  )}
                 </div>
 
                 {/* 4 Digit Boxes */}

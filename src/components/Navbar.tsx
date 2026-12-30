@@ -684,9 +684,6 @@ export default function Navbar() {
                 <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#111827' }}>
                   {userSession.name || userSession.fullName || '—'}
                 </h3>
-                <p style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 700, color: '#2563eb' }}>
-                  User ID : {userSession.userId || userSession.id || userSession._id || `USR-${String(userSession.phone || userSession.email || '001').replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase()}`}
-                </p>
                 <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#4b5563' }}>
                   Email Id : {userSession.email || userSession.primaryEmail || '—'}
                 </p>

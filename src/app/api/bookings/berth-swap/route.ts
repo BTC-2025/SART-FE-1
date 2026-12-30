@@ -36,6 +36,10 @@ export interface SwapParty {
 export interface BerthSwapRecord {
   swapId: string;
   mode: SwapMode;
+  swapType?: 'SINGLE' | 'GROUP' | 'CROSS_COACH' | 'UPGRADE_SPLIT';
+  swapScope?: 'SAME_COACH' | 'ADJACENT_COACH' | 'ANY_IN_CLASS';
+  splitFeeAmount?: number;
+  splitSettled?: boolean;
   vehicleId: string;
   vehicleName: string;
   journeyDate: string;
@@ -129,7 +133,21 @@ export async function GET(req: NextRequest) {
   const mode = (req.nextUrl.searchParams.get('mode') || '').trim().toUpperCase();
   const userId = (req.nextUrl.searchParams.get('userId') || '').trim();
 
+  const isSuperAdmin = req.nextUrl.searchParams.get('all') === 'true' || String(req.headers.get('x-admin-role') || '').toUpperCase() === 'SUPER_ADMIN';
+
   const all = readSwaps().filter((s) => s && s.swapId && s.requester);
+  if (isSuperAdmin && !vehicleId && !journeyDate && !userId) {
+    const adminSwaps = all
+      .filter((s) => !mode || s.mode === mode)
+      .map((s) => ({
+        ...s,
+        requesterOtp: s.requester?.devOtp || null,
+        acceptorOtp: s.acceptor?.devOtp || null,
+        requester: sanitizeParty(s.requester, false),
+        acceptor: sanitizeParty(s.acceptor, false),
+      }));
+    return NextResponse.json({ success: true, swaps: adminSwaps });
+  }
   const matching = all.filter((s) => {
     if (s.status === 'EXPIRED' || s.status === 'REJECTED' || s.status === 'CANCELLED') return false;
     if (mode && s.mode !== mode) return false;
@@ -178,6 +196,14 @@ export async function POST(req: NextRequest) {
       const swap: BerthSwapRecord = {
         swapId,
         mode: validMode,
+        swapType: (['SINGLE', 'GROUP', 'CROSS_COACH', 'UPGRADE_SPLIT'].includes(String(body.swapType || '').toUpperCase())
+          ? String(body.swapType).toUpperCase()
+          : 'SINGLE') as BerthSwapRecord['swapType'],
+        swapScope: (['SAME_COACH', 'ADJACENT_COACH', 'ANY_IN_CLASS'].includes(String(body.swapScope || '').toUpperCase())
+          ? String(body.swapScope).toUpperCase()
+          : 'SAME_COACH') as BerthSwapRecord['swapScope'],
+        splitFeeAmount: Number(body.splitFeeAmount || 0),
+        splitSettled: false,
         vehicleId: String(body.vehicleId || body.vehicleNumber || '').trim(),
         vehicleName: String(body.vehicleName || '').trim(),
         journeyDate,
@@ -391,6 +417,80 @@ export async function POST(req: NextRequest) {
       all[idx] = { ...all[idx], status: 'OPEN', acceptor: null };
       writeSwaps(all);
       return NextResponse.json({ success: true, status: 'OPEN', message: 'Request rejected. Your offer is open again.' });
+    }
+
+    if (action === 'ADMIN_SEND_OTP') {
+      const swapId = String(body.swapId || '');
+      const idx = all.findIndex((s) => s.swapId === swapId);
+      if (idx === -1) {
+        return NextResponse.json({ success: false, error: 'Swap request not found.' }, { status: 404 });
+      }
+      const target = all[idx];
+      if (!target.acceptor) {
+        return NextResponse.json({ success: false, error: 'Waiting for Passenger B to accept before sending OTP.' }, { status: 400 });
+      }
+      const otpA = String(crypto.randomInt(100000, 999999));
+      const otpB = String(crypto.randomInt(100000, 999999));
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+      all[idx] = {
+        ...target,
+        status: 'OTP_PENDING',
+        otpExpiresAt: expiresAt,
+        requester: { ...target.requester, otpHash: hashOtp(otpA), devOtp: otpA, otpVerified: false, otpAttempts: 0 },
+        acceptor: { ...target.acceptor, otpHash: hashOtp(otpB), devOtp: otpB, otpVerified: false, otpAttempts: 0 },
+      };
+      writeSwaps(all);
+      return NextResponse.json({
+        success: true,
+        status: 'OTP_PENDING',
+        requesterOtp: otpA,
+        acceptorOtp: otpB,
+        message: `6-digit OTPs generated for ${target.requester.passengerName} (${otpA}) & ${target.acceptor.passengerName} (${otpB}).`,
+      });
+    }
+
+    if (action === 'ADMIN_VERIFY_OTP') {
+      const swapId = String(body.swapId || '');
+      const otp = String(body.otp || '').trim();
+      const idx = all.findIndex((s) => s.swapId === swapId);
+      if (idx === -1) {
+        return NextResponse.json({ success: false, error: 'Swap request not found.' }, { status: 404 });
+      }
+      const target = all[idx];
+      if (!target.acceptor) {
+        return NextResponse.json({ success: false, error: 'Both passengers must accept first.' }, { status: 400 });
+      }
+      const validA = target.requester.otpHash && hashOtp(otp) === target.requester.otpHash;
+      const validB = target.acceptor.otpHash && hashOtp(otp) === target.acceptor.otpHash;
+      if (!validA && !validB) {
+        return NextResponse.json({ success: false, error: 'Invalid OTP. Enter either passenger OTP to complete verification.' }, { status: 400 });
+      }
+      all[idx] = {
+        ...target,
+        status: 'COMPLETED',
+        splitSettled: true,
+        completedAt: new Date().toISOString(),
+        requester: { ...target.requester, otpVerified: true },
+        acceptor: { ...target.acceptor, otpVerified: true },
+      };
+      writeSwaps(all);
+      return NextResponse.json({
+        success: true,
+        status: 'COMPLETED',
+        message: `Swap ${swapId} verified & completed! Seats swapped atomically.`,
+      });
+    }
+
+    if (action === 'ADMIN_REJECT') {
+      const swapId = String(body.swapId || '');
+      const idx = all.findIndex((s) => s.swapId === swapId);
+      if (idx === -1) {
+        return NextResponse.json({ success: false, error: 'Swap request not found.' }, { status: 404 });
+      }
+      all[idx] = { ...all[idx], status: 'REJECTED' };
+      writeSwaps(all);
+      return NextResponse.json({ success: true, status: 'REJECTED', message: `Swap ${swapId} rejected.` });
     }
 
     if (action === 'CANCEL_REQUEST') {

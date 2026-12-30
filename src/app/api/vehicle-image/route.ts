@@ -120,7 +120,7 @@ async function resolveFromWikipedia(query: string): Promise<string | null> {
   try {
     const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=640&format=json&origin=*`;
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'SART-Mobility-App/1.0 (https://localhost:3005)' },
+      headers: { 'User-Agent': 'SART-Mobility-App/1.0 (https://sart-fe-1.vercel.app)' },
       signal: AbortSignal.timeout(6000)
     });
     if (!res.ok) return null;
@@ -143,7 +143,7 @@ async function resolveFromCommons(query: string): Promise<string | null> {
   try {
     const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=5&prop=imageinfo&iiprop=url|mime&iiurlwidth=640&format=json&origin=*`;
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'SART-Mobility-App/1.0 (https://localhost:3005)' },
+      headers: { 'User-Agent': 'SART-Mobility-App/1.0 (https://sart-fe-1.vercel.app)' },
       signal: AbortSignal.timeout(6000)
     });
     if (!res.ok) return null;

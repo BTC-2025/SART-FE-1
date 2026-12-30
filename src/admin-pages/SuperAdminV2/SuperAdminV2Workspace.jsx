@@ -21,6 +21,9 @@ import B2BPassesManager from './B2BPassesManager';
 import SalesPipelineTracker from './SalesPipelineTracker';
 import MultiBranchControls from './MultiBranchControls';
 import B2BInvoicesTracker from './B2BInvoicesTracker';
+import FinanceOverviewPL from './FinanceOverviewPL';
+import SeatBerthSwapsAdmin from './SeatBerthSwapsAdmin';
+import LiveWarehouseMonitor from './LiveWarehouseMonitor';
 import {
   EXACT_DEPARTMENTS,
   VALID_DEPARTMENT_NAMES,
@@ -1697,6 +1700,8 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
         return <SparePartsHub />;
 
       // ── 11. FINANCE & FTL CARRIER ──
+      case 'finance-pl':
+        return <FinanceOverviewPL />;
       case 'b2b-invoices':
         return <B2BInvoicesTracker />;
       case 'captain-business-payouts':
@@ -1750,6 +1755,10 @@ export default function SuperAdminV2Workspace({ activeMain, activeSub, user, onN
               <RideCaptainsPage />
             ) : activeGroup.id === 'rides-transit' && activeItem.id === 'multi-leg-group' ? (
               <RideTransitOrdersPage onlyGroupTours />
+            ) : activeGroup.id === 'rides-transit' && activeItem.id === 'seat-berth-swaps' ? (
+              <SeatBerthSwapsAdmin />
+            ) : activeGroup.id === 'warehouse-inventory' && activeItem.id === 'warehouse-monitor' ? (
+              <LiveWarehouseMonitor />
             ) : (
               <div style={{ padding: 16, borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 12.5, color: '#334155' }}>
                 Module <strong>{activeGroup.number}. {activeGroup.title} → {activeItem.label}</strong> is active and ready for live operational records.

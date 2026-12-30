@@ -110,6 +110,7 @@ export const SUPERADMIN_V2_GROUPS = [
       { id: 'metro-systems', label: 'Metro Systems', desc: 'Chennai, Bengaluru, Hyderabad + station/platform alerts' },
       { id: 'flights-ships-heli', label: 'Flights, Ships & Helicopters', desc: 'Schedules, charters & weather delay broadcasts' },
       { id: 'multi-leg-group', label: 'Multi-Leg & Group Tours', desc: 'Chained Booking IDs & shared bill-split oversight' },
+      { id: 'seat-berth-swaps', label: 'Seat & Berth Swaps (OTP)', desc: 'Train, Bus & Flight seat/berth swaps with OTP verification' },
     ],
   },
   {

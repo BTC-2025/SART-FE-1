@@ -30,6 +30,48 @@ export default function RideCaptainsPage() {
   const [search, setSearch] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
+  const [rideOtps, setRideOtps] = useState([]);
+  const [sendingOtpId, setSendingOtpId] = useState(null);
+
+  const loadRideOtps = useCallback(async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/rides/admin/ride-otps');
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.rides)) {
+        setRideOtps(data.rides);
+      }
+    } catch {}
+  }, []);
+
+  const handleSendRideOtp = async (orderId) => {
+    setSendingOtpId(orderId);
+    try {
+      let adminLabel = 'Super Admin';
+      try {
+        const raw = localStorage.getItem('superadmin') || localStorage.getItem('admin');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          adminLabel = parsed?.department ? `${parsed.name || parsed.email} (${parsed.department})` : (parsed?.name || parsed?.email || 'Super Admin');
+        }
+      } catch {}
+      const res = await fetch('http://localhost:5000/api/rides/admin/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, sentBy: adminLabel }),
+      });
+      const data = await res.json();
+      if (data?.success) {
+        toast.success(data.message || `OTP ${data.otp} sent via WhatsApp & SMS!`);
+        loadRideOtps();
+      } else {
+        toast.error(data?.message || 'Failed to send OTP.');
+      }
+    } catch {
+      toast.error('Failed to dispatch Ride OTP.');
+    } finally {
+      setSendingOtpId(null);
+    }
+  };
 
   const loadCaptains = useCallback(async () => {
     try {
@@ -43,9 +85,12 @@ export default function RideCaptainsPage() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => loadCaptains(), 0);
+    const timer = window.setTimeout(() => {
+      loadCaptains();
+      loadRideOtps();
+    }, 0);
     return () => window.clearTimeout(timer);
-  }, [loadCaptains]);
+  }, [loadCaptains, loadRideOtps]);
 
   // Real-time Socket.io sync for captain:registered and captain:updated
   useEffect(() => {
@@ -146,7 +191,7 @@ export default function RideCaptainsPage() {
             Review live camera photos, generated @bnxmail.com emails, vehicle/RC/DL details, and approve captains
           </p>
         </div>
-        <button type="button" onClick={loadCaptains} className="btn-secondary text-xs">
+        <button type="button" onClick={() => { loadCaptains(); loadRideOtps(); }} className="btn-secondary text-xs">
           <i className="fa fa-refresh mr-1" /> Refresh
         </button>
       </div>
@@ -171,6 +216,78 @@ export default function RideCaptainsPage() {
             </div>
           </div>
         ))}
+      </div>
+
+      {/* Live Ride OTPs & WhatsApp / SMS Dispatch (Super Admin & Dept Admins) */}
+      <div className="bg-white border border-slate-200 rounded-xl p-3.5">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-wide">
+              Live Ride OTPs &amp; WhatsApp / SMS Dispatch
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              Super Admin &amp; assigned Department Admins can view the 4-digit Ride OTP and send it to the customer&apos;s WhatsApp &amp; SMS.
+            </p>
+          </div>
+          <button type="button" onClick={loadRideOtps} className="btn-secondary text-[11px]">
+            <i className="fa fa-refresh mr-1" /> Refresh OTPs
+          </button>
+        </div>
+        {rideOtps.length === 0 ? (
+          <div className="text-xs text-slate-500 py-3">No active or accepted ride bookings right now.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="kanchira-table text-[11px] w-full">
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>Customer</th>
+                  <th>Captain</th>
+                  <th>Route</th>
+                  <th>Status</th>
+                  <th>Ride OTP</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rideOtps.map((r) => (
+                  <tr key={r.orderId}>
+                    <td className="font-mono font-bold text-indigo-700">{r.orderId}</td>
+                    <td>
+                      <div className="font-semibold">{r.customerName}</div>
+                      <div className="text-[10px] text-slate-500">{r.customerPhone || '—'}</div>
+                    </td>
+                    <td>{r.captainName}</td>
+                    <td className="max-w-[220px] truncate" title={`${r.pickupLoc} -> ${r.dropLoc}`}>
+                      {r.pickupLoc} → {r.dropLoc}
+                    </td>
+                    <td>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
+                        {r.status}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 font-mono font-extrabold text-emerald-700 text-xs">
+                        {r.otp}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        disabled={sendingOtpId === r.orderId}
+                        onClick={() => handleSendRideOtp(r.orderId)}
+                        className="px-2.5 py-1 rounded-md border-0 bg-green-600 hover:bg-green-700 text-white text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        <i className="fa fa-whatsapp mr-1" />
+                        {sendingOtpId === r.orderId ? 'Sending...' : 'Send OTP (WhatsApp & SMS)'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Category & Search Controls */}
